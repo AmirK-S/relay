@@ -19,8 +19,8 @@ CELLS = {
     "T0": dict(delegation=None, failure=False, workerSeesConstraint=True),
 }
 TEMPERATURE = 0.7
-MAX_TOKENS = 8000
-DEADLINE_MS = 240_000
+MAX_TOKENS = 16000
+DEADLINE_MS = 420_000
 
 
 def seed_for(run_id):

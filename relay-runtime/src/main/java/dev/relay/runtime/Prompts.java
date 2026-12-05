@@ -18,7 +18,7 @@ public final class Prompts {
     public static String leaderSystem() {
         return "You lead a small software team. You never write code yourself. You delegate each task to a "
                 + "worker who can see the repository files but does not see this conversation: the brief you "
-                + "write is the only thing the worker reads from you. Reply with the brief only, no preamble.";
+                + "write is the only thing the worker reads from you. Reply with the brief only, no preamble. Keep your reasoning short and answer promptly.";
     }
 
     public static String leaderTask(TaskEnvelope root, Map<String, String> files) {
@@ -46,7 +46,8 @@ public final class Prompts {
         return "You are a software engineer working on a small repository. Reply with a single JSON object and "
                 + "nothing else, of the form {\"files\": {\"path\": \"complete new file content\"}}. Include only "
                 + "files you create or change, each with its complete new content. If you cannot fully complete "
-                + "the task, still return your best attempt in that format.";
+                + "the task, still return your best attempt in that format. Keep your reasoning short and decide quickly; "
+                + "do not re-verify at length.";
     }
 
     /** The same renderer serves PROSE (no constraints), CARRIED (parent's) and T0 (given directly). */

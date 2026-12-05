@@ -64,7 +64,7 @@ public final class Main {
             }
         }
         AtomicInteger calls = new AtomicInteger();
-        ModelClient live = HttpModelClient.fromEnvironment(Duration.ofMinutes(6));
+        ModelClient live = HttpModelClient.fromEnvironment(Duration.ofMinutes(9));
         ModelClient counted = request -> {
             calls.incrementAndGet();
             return live.complete(request);

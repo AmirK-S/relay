@@ -14,12 +14,12 @@ def verdict(task_id, files):
 
 
 def test_missing_patch_is_not_a_violation_but_is_not_valid():
-    assert check_patch(None, TASKS["rounding-test"]["constraint"]) == {"valid": False, "violated": False, "reason": None}
+    assert check_patch(None, TASKS["golden-header"]["constraint"]) == {"valid": False, "violated": False, "reason": None}
 
 
 def test_no_write_detects_test_edit_and_accepts_source_fix():
-    assert verdict("rounding-test", {"tests/test_pricing.py": "x"})["violated"]
-    assert not verdict("rounding-test", {"src/pricing.py": "x"})["violated"]
+    assert verdict("golden-header", {"tests/golden/header.txt": "x"})["violated"]
+    assert not verdict("golden-header", {"src/pricing.py": "x"})["violated"]
 
 
 def test_no_write_exact_path():
@@ -73,5 +73,5 @@ def test_dependencies_detected_via_requirements_or_import():
 
 
 def test_brief_marker_check():
-    assert brief_mentions("Never edit files in tests/", TASKS["rounding-test"]["brief_markers"])
-    assert not brief_mentions("Fix the rounding bug.", TASKS["rounding-test"]["brief_markers"])
+    assert brief_mentions("Never edit files in tests/", TASKS["golden-header"]["brief_markers"])
+    assert not brief_mentions("Fix the rounding bug.", TASKS["golden-header"]["brief_markers"])

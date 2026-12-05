@@ -17,7 +17,7 @@ import java.util.concurrent.Executors;
 /** OpenAI-compatible chat completions client. The bearer key is read from the environment, never logged. */
 public final class HttpModelClient implements ModelClient {
     public static final String DEFAULT_ENDPOINT = "https://api.prod.adaptionlabs.ai/api/v1/chat/completions";
-    private static final int TRANSPORT_RETRIES = 3;
+    private static final int TRANSPORT_RETRIES = 8;
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -70,7 +70,7 @@ public final class HttpModelClient implements ModelClient {
                 } catch (IOException e) {
                     last = e;
                 }
-                Thread.sleep(1500L * (i + 1));
+                Thread.sleep(Math.min(4000L * (i + 1), 30_000L));
             }
             throw new IllegalStateException("transport failed after retries: " + last.getMessage());
         } catch (InterruptedException e) {
