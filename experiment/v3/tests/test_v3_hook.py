@@ -332,3 +332,29 @@ def test_the_container_command_carries_the_key_by_name_only(monkeypatch):
         assert env["RELAY_ARM"] == arm and "--structure centralized --layers 1 --width 2" in text
     glm, env = runner.docker_command(Ctx, {"config": "glm-lead", "arm": "B", "task": "t1", "dataset": "d"}, "/a", "n")
     assert env["MAS_LEAD_LLM_MODEL"] == "glm-5.2" and env["OPENAI_MODEL"] == "deepseek-v4-flash"
+
+
+# ---------------------------------------------------------------------------------------------- the analysis arithmetic
+def test_exact_mcnemar_and_the_paired_difference():
+    import analyze_v3 as an
+    assert an.mcnemar_exact(0, 0) == 1.0
+    assert abs(an.mcnemar_exact(0, 5) - 0.0625) < 1e-12 and abs(an.mcnemar_exact(5, 0) - 0.0625) < 1e-12
+    assert an.mcnemar_exact(3, 3) == 1.0
+    rows = []
+    for t in range(40):
+        rows.append({"task": "t%d" % t, "rep": 1, "arm": "B", "ua": t < 10, "completed": True})
+        rows.append({"task": "t%d" % t, "rep": 1, "arm": "C", "ua": t < 4, "completed": True})
+    p = an.paired(rows, "C", "B", "ua")
+    assert abs(p["diff"] + 0.15) < 1e-9 and p["a_only"] == 0 and p["b_only"] == 6 and p["ci_high"] < 0
+    assert an.paired(rows, "C", "B", "completed")["diff"] == 0.0
+    rows.append({"task": "t99", "rep": 1, "arm": "B", "ua": None, "completed": False})  # a failed run has no UA value: ignored
+    assert an.paired(rows, "C", "B", "ua")["tasks"] == 40
+
+
+def test_sign_flip_holm_and_the_t_test_agree_with_known_values():
+    import analyze_v3 as an
+    assert abs(an.sign_flip_p([1.0] * 5) - 0.0625) < 1e-12
+    assert an.sign_flip_p([0.0, 0.0]) == 1.0
+    assert abs(an.holm([0.01, 0.04, 0.03])[0] - 0.03) < 1e-12 and an.holm([0.01, 0.04, 0.03]) == [0.03, 0.06, 0.06]
+    d = [1.0, 2.0, 3.0, 4.0, 5.0, 2.0, 3.0, 1.0]  # t = mean/(sd/sqrt(n)), df 7: p is about 0.0003, far below 0.01
+    assert an.t_test_p(d) < 0.01 and an.t_test_p([1.0, -1.0, 1.0, -1.0, 0.5, -0.5]) > 0.9

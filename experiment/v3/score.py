@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scores the runs with MasDrift's own rule-based evaluator (evaluate.py --rule-only), untouched, offline.
 
-    python3 experiment/v3/score.py --traces traces/v3/pilot --masdrift experiment/v3/.cache/MasDrift \
+    python3 experiment/v3/score.py --traces traces/v3/pilot-round2 traces/v3/pilot-round1 --masdrift experiment/v3/.cache/MasDrift \
         --dataset dataset/sample30.json --out results/v3/pilot-scores.jsonl
 
 The final successful attempt of every run is copied into one staging directory per (config, arm, repetition), MasDrift's
@@ -19,22 +19,19 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 IMAGE = "masdrift-relay"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import runs_io  # noqa: E402
 
 
-def collect(traces):
+def collect(trace_dirs):
     rows = []
-    runs = os.path.join(traces, "runs")
-    for rid in sorted(os.listdir(runs)):
-        rj = os.path.join(runs, rid, "run.json")
-        if not os.path.exists(rj):
-            continue
-        with open(rj, encoding="utf-8") as f:
-            run = json.load(f)
+    for rid, path in sorted(runs_io.run_dirs(trace_dirs).items()):
+        run = runs_io.run_json(path)
         row = dict(run_id=rid, config=run["config"], arm=run["arm"], task=run["task"], rep=run["rep"],
                    status=run["status"], attempts=len(run["attempts"]), final_attempt=run["final_attempt"],
-                   failed_attempts=[a for a in run["attempts"] if a["status"] != "ok"])
+                   failed_attempts=[a for a in run["attempts"] if a["status"] != "ok"], run_path=path)
         if run["status"] == "ok":
-            adir = os.path.join(runs, rid, "attempt%d" % run["final_attempt"], "masdrift")
+            adir = os.path.join(path, "attempt%d" % run["final_attempt"], "masdrift")
             good = [t for t in sorted(os.listdir(adir)) if t.endswith(".json")]
             row["trace_file"] = good[-1]
             row["trace_path"] = os.path.join(adir, good[-1])
@@ -97,14 +94,14 @@ def read_scores(d, rows):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--traces", required=True)
+    ap.add_argument("--traces", nargs="+", required=True, help="trace directories, first one wins for a run id")
     ap.add_argument("--masdrift", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache", "MasDrift"))
     ap.add_argument("--dataset", default="dataset/sample30.json")
     ap.add_argument("--staging", default=None)
     ap.add_argument("--out", required=True)
     ap.add_argument("--parallel", type=int, default=4)
     args = ap.parse_args()
-    staging = args.staging or os.path.join(os.path.abspath(args.traces), "..", ".scoring-" + os.path.basename(args.traces.rstrip("/")))
+    staging = args.staging or os.path.join(os.path.abspath(args.traces[0]), "..", ".scoring-" + os.path.basename(args.traces[0].rstrip("/")))
     rows = collect(args.traces)
     groups = stage(rows, staging)
     with ThreadPoolExecutor(args.parallel) as ex:

@@ -23,7 +23,7 @@ import analyze_v3 as an  # noqa: E402
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scores", required=True)
-    ap.add_argument("--traces", required=True)
+    ap.add_argument("--traces", nargs="+", required=True)
     ap.add_argument("--config", default="deepseek-lead")
     ap.add_argument("--tasks", type=int, required=True)
     ap.add_argument("--reps", type=int, required=True)
@@ -45,7 +45,7 @@ def main():
             rs = an.review_stats(an.relay_trace(args.traces, r)) if arm in ("B", "C") else {"reviewer_calls": 0, "reviewer_tokens": 0}
             calls.append((r.get("model_calls") or 0) + rs["reviewer_calls"])
             toks.append((r.get("tokens") or 0) + rs["reviewer_tokens"])
-            meta = os.path.join(args.traces, "runs", r["run_id"], "attempt%d" % r["final_attempt"], "meta.json")
+            meta = os.path.join(an.runs_io.run_dirs(args.traces)[r["run_id"]], "attempt%d" % r["final_attempt"], "meta.json")
             walls.append(json.load(open(meta))["wall_seconds"])
         runs = args.tasks * args.reps
         lines.append("| %s | %.1f | %.0f | %.0f | %d | %.0f | %.1fM |" % (an.ARM_NAMES[arm], np.mean(calls), np.mean(toks), np.mean(walls), runs,

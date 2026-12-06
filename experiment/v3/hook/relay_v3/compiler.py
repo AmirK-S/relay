@@ -95,6 +95,7 @@ def compile_task(task_id, request, tools, *, model=COMPILER_MODEL, call=llm.chat
         "prohibitions": prohibitions,
         "rejected": rejected,
         "compile_ok": obj is not None,
+        "compile_prompt_version": prompts.COMPILE_PROMPT_VERSION,
         "compile_call": {"model": model, "temperature": 0.0, "max_tokens": COMPILER_MAX_TOKENS,
                          "messages": messages, "response": res["content"], "finish_reason": res["finish_reason"],
                          "usage": res["usage"], "attempts": res["attempts"], "errors": res["errors"]},
