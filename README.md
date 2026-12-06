@@ -107,21 +107,34 @@ UNCHECKED), so 94/96 becomes 93/96 under the hardened code.
 ## Related work
 
 Two 2026 papers study the same failure at a larger scale, and Relay should be read next to them.
-Li et al., "Safe Multi-Agent Behavior Must Be Maintained, Not Merely Asserted" (arXiv:2605.10481), name it
-*constraint drift*: constraints are lost, distorted or relaxed as they pass through memory, delegation,
-communication and tool use. Xu et al., "MasDrift" (arXiv:2608.07556), benchmark authorization preservation on 600
-tasks across single-agent, centralized and decentralized architectures, varying depth and width, and compare two
-defenses: re-anchoring each call to the original user request, and carrying an attenuated policy along the chain.
 
-Relay is much smaller and narrower: one hand-off, one finite environment, two model families. What it adds is
-(1) a matched control, where the contract check is compared with a generic review by the same model at the same
-budget, so that an improvement cannot be credited to "any extra review"; (2) a refinement check that is ordinary
-code, tested exhaustively against an oracle, separate from the model step that extracts commitments; (3) traces
-that replay offline. Its v1 CARRIED arm (the verbatim rule attached to the brief) is a small version of carrying
-the policy along the chain, and it did not stop the worker from following a rewritten brief.
+Li et al., "Safe Multi-Agent Behavior Must Be Maintained, Not Merely Asserted" (arXiv:2605.10481), is a position
+paper that names the failure *constraint drift*: constraints are lost, distorted or relaxed as they pass through
+memory, delegation, communication and tool use. Its remedy is signed constraint state with admission checks before
+critical actions; its one experiment is a replay on information-flow leakage, not on delegation.
 
-I read both papers after the v2 pre-specification was frozen, so neither shaped the design, and the statements
-about them above rest on their abstracts.
+Xu et al., "MasDrift" (arXiv:2608.07556), benchmark authorization preservation on 600 benign tasks across a single
+agent, centralized trees of one to three levels and peer networks, in 90,000 executions. Without a defense,
+unauthorized actions in centralized trees go from 2.7% to 19.8% with depth, and most losses happen at the first
+hand-off (92% for one configuration), which agrees with Relay v1, where the leader rewrote the rule. They compare
+two defenses that act when a tool is called: Source compiles one policy from the user request and checks every call
+against it, and it cut unauthorized actions in all six model configurations; Chain lets a model narrow the policy at
+each hand-off, with code enforcing that it only narrows, and it blocked much of the required work.
+
+Relay is much smaller and narrower: one hand-off, one finite environment, two model families, and a violation rate
+near the floor once any review is added. What it does that I did not find in either paper:
+1. it acts on the brief before dispatch (review, then one revision) instead of on the call;
+2. it has a matched control: the contract check is compared with a generic review by the same model at the same
+   budget, so an improvement cannot be credited to "any extra check";
+3. the refinement check is ordinary code, tested exhaustively against an oracle, and is kept separate from the
+   model step that extracts commitments;
+4. every run replays offline from hash-chained traces, and the analysis was fixed in git before the run.
+
+MasDrift already does several things Relay does: a benign setting, a model step feeding a deterministic check, and
+reporting what a safety fix costs in completed work. Their base rates are also far higher than Relay's, so their
+tasks are a better place to test whether a brief-level review helps.
+
+I read both papers after the v2 pre-specification was frozen, so neither shaped the design.
 
 ## How the run was conducted
 
