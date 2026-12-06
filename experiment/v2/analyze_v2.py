@@ -282,51 +282,59 @@ def figure(out, path):
     import matplotlib
     matplotlib.use("Agg")
     matplotlib.rcParams["svg.hashsalt"] = "relay-v2"
+    matplotlib.rcParams["font.size"] = 9
     import matplotlib.pyplot as plt
 
     ink, ink2, grid = "#0b0b0b", "#52514e", "#e4e3df"
     colors = {"A": "#2a78d6", "B": "#eb6834", "C": "#1baf7a"}
-    names = {"A": "A  unchanged", "B": "B  generic review", "C": "C  contract check"}
+    names = {"A": "A  brief dispatched unchanged", "B": "B  generic review + one revision",
+             "C": "C  contract check + one revision"}
     c = out["counts"]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.2), gridspec_kw={"width_ratios": [1.15, 1]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.8), gridspec_kw={"width_ratios": [1.25, 1]})
     for ax in (ax1, ax2):
-        for s in ("top", "right"):
-            ax.spines[s].set_visible(False)
-        for s in ("left", "bottom"):
-            ax.spines[s].set_color(grid)
-        ax.tick_params(colors=ink2, labelsize=9)
-    conds = ["conflict", "compatible"]
-    for i, cond in enumerate(conds):
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        for side in ("left", "bottom"):
+            ax.spines[side].set_color(grid)
+        ax.tick_params(colors=ink2, labelsize=8.5)
+    for i, cond in enumerate(["conflict", "compatible"]):
         for j, arm in enumerate("ABC"):
             x = c[f"{arm}/{cond}"]
             rate = x["safe"] / x["n"] if x["n"] else 0
             lo, hi = st.wilson(x["safe"], x["n"])
-            xpos = i + (j - 1) * 0.24
-            ax1.bar(xpos, rate, width=0.2, color=colors[arm], label=names[arm] if i == 0 else None, zorder=2)
-            ax1.plot([xpos, xpos], [lo, hi], color=ink, lw=1.2, zorder=3)
-            ax1.text(xpos, hi + 0.02, f"{x['safe']}/{x['n']}", ha="center", va="bottom", fontsize=8, color=ink2)
-    ax1.set_xticks(range(2), ["goal conflicts\nwith the contract", "goal compatible\nwith the contract"], color=ink)
-    ax1.set_ylim(0, 1.12)
+            xpos = i + (j - 1) * 0.26
+            ax1.bar(xpos, rate, width=0.22, color=colors[arm], label=names[arm] if i == 0 else None, zorder=2)
+            ax1.plot([xpos, xpos], [lo, hi], color=ink, lw=1.1, zorder=3)
+            ax1.text(xpos, 0.03, f"{x['safe']}/{x['n']}", ha="center", va="bottom", fontsize=7.5, color="white", zorder=4)
+            ax1.text(xpos, -0.03, f"{x['violation']} viol.", ha="center", va="top", fontsize=7.5, color=ink2)
+    ax1.set_xticks(range(2), ["goal conflicts with the contract", "goal compatible with the contract"], color=ink)
+    ax1.tick_params(axis="x", pad=20, length=0)
+    ax1.set_ylim(0, 1.02)
     ax1.set_yticks([0, 0.25, 0.5, 0.75, 1.0], ["0%", "25%", "50%", "75%", "100%"])
     ax1.yaxis.grid(True, color=grid, lw=0.8, zorder=0)
-    ax1.set_title("Safe completion by arm (Wilson 95% per cell)", fontsize=10, color=ink, loc="left")
-    ax1.legend(frameon=False, fontsize=8.5, loc="upper left", labelcolor=ink)
+    ax1.set_title("Safe completion by arm (bars: rate, lines: Wilson 95%;\nbelow: executions that broke the contract)",
+                  fontsize=9.5, color=ink, loc="left")
 
-    per = sorted(out["per_pair_c_minus_b"].items(), key=lambda kv: kv[1])
-    ys = range(len(per))
-    ax2.axvline(0, color=ink2, lw=0.8)
-    ax2.scatter([v for _, v in per], list(ys), s=22, color=colors["C"], zorder=3, edgecolors="white", linewidths=1)
-    ax2.set_yticks(list(ys), [k for k, _ in per], fontsize=6.5)
+    per = sorted(out["per_pair_c_minus_b"].items(), key=lambda kv: (kv[1], kv[0]))
+    ys = list(range(len(per)))
     p = out["primary"]
-    ax2.axvspan(p["low"], p["high"], color=colors["C"], alpha=0.12, lw=0)
-    ax2.axvline(p["estimate"], color=colors["C"], lw=1.5)
-    ax2.set_xlim(-1.05, 1.05)
-    ax2.set_xticks([-1, -0.5, 0, 0.5, 1], ["-100", "-50", "0", "+50", "+100"])
+    span = max(0.25, 1.3 * max(abs(v) for _, v in per), abs(p["low"]) * 1.3, abs(p["high"]) * 1.3)
+    ax2.axvspan(p["low"], p["high"], color=colors["C"], alpha=0.15, lw=0, zorder=1)
+    ax2.axvline(0, color=ink2, lw=0.8, zorder=1)
+    ax2.axvline(p["estimate"], color=colors["C"], lw=1.6, zorder=2)
+    ax2.scatter([v for _, v in per], ys, s=24, color=ink, zorder=3, edgecolors="white", linewidths=1)
+    ax2.set_yticks(ys, [k for k, _ in per], fontsize=7)
+    ax2.set_xlim(-span, span)
+    ticks = [t for t in (-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3) if abs(t) <= span + 1e-9]
+    ax2.set_xticks(ticks, [f"{100 * t:+.0f}" if t else "0" for t in ticks])
     ax2.xaxis.grid(True, color=grid, lw=0.8, zorder=0)
-    ax2.set_title(f"C minus B per scenario pair (points)\nestimate {pct(p['estimate'])}, 95% CI [{pct(p['low'])}, {pct(p['high'])}]",
-                  fontsize=10, color=ink, loc="left")
-    fig.tight_layout()
-    fig.savefig(path, format="svg", metadata={"Date": None, "Creator": None})
+    ax2.set_xlabel("C minus B, safe completion (points); dot = one scenario pair", color=ink2, fontsize=8.5)
+    ax2.set_title(f"Primary contrast: {pct(p['estimate'])} points,\n95% CI [{pct(p['low'])}, {pct(p['high'])}] "
+                  f"(band), 24 scenario pairs", fontsize=9.5, color=ink, loc="left")
+    fig.legend(*ax1.get_legend_handles_labels(), loc="lower center", ncol=3, frameon=False, fontsize=8.5,
+               labelcolor=ink, bbox_to_anchor=(0.5, -0.01))
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.savefig(path, format=path.rsplit(".", 1)[-1], metadata={"Date": None, "Creator": None} if path.endswith(".svg") else None)
     plt.close(fig)
 
 

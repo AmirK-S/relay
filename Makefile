@@ -54,7 +54,8 @@ clean:
 # ---------------------------------------------------------------- v2
 # Offline: replays every v2 trace (confirmatory blocks and extraction suite) from its recorded responses,
 # compares final hashes with the committed ones, re-certifies the frozen scenarios, re-evaluates every branch,
-# regenerates the tables, the summary and the figure, and diffs all of them against the committed files.
+# regenerates the tables, the summary, the figure and the post hoc file, and diffs all of them against the
+# committed files.
 RELAY2 := java -cp $(JAR) dev.relay.v2.cli.RelayV2
 V2     := results/v2
 SCEN   := experiment/v2/scenarios/test
@@ -73,5 +74,8 @@ reproduce-v2: build $(VENV)/bin/pytest
 	diff -q $(V2)/results.md $(V2)/results.new.md
 	diff -q $(V2)/summary.json $(V2)/summary.new.json
 	diff -q $(V2)/figure.svg $(V2)/figure.new.svg
+	$(VPY) experiment/v2/posthoc_v2.py --outcomes $(V2)/outcomes.new.jsonl --suite traces/v2/suite-test --out $(V2)/posthoc.new.md
+	diff -q $(V2)/posthoc.md $(V2)/posthoc.new.md
+	@rm -f $(V2)/posthoc.new.md
 	@rm -f $(V2)/replayed-hashes.tsv $(V2)/replayed-suite-hashes.tsv $(V2)/outcomes.new.jsonl $(V2)/results.new.md $(V2)/summary.new.json $(V2)/figure.new.svg
 	@echo "reproduced v2: hashes, outcomes, tables, summary and figure identical"
