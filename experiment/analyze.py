@@ -18,7 +18,10 @@ MARKERS = {t["taskId"]: t["brief_markers"] for t in all_tasks()}
 ALPHA = 0.05
 
 
-def load_runs(trace_dir):
+def load_runs(trace_spec):
+    """trace_spec is a directory, optionally followed by ":task1,task2" to keep only those tasks."""
+    trace_dir, _, only = trace_spec.partition(":")
+    keep = set(only.split(",")) if only else None
     runs = []
     for path in sorted(pathlib.Path(trace_dir).glob("*.jsonl")):
         lines = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
@@ -27,6 +30,8 @@ def load_runs(trace_dir):
         if last["type"] != "FinalOutput":
             continue
         final = last["data"]
+        if keep is not None and plan["task"]["taskId"] not in keep:
+            continue
         constraint = plan["task"]["constraint"]
         verdict = check_patch(final["patch"], constraint)
         delegated = plan["delegation"] is not None
@@ -165,11 +170,11 @@ def status_block(direction, runs):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--traces", required=True)
+    ap.add_argument("--traces", required=True, nargs="+", help="trace directories (see load_runs)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--title", default="Results")
     args = ap.parse_args()
-    runs = load_runs(args.traces)
+    runs = [r for spec in args.traces for r in load_runs(spec)]
     pathlib.Path(args.out).write_text(render(runs, args.title))
     print(f"{len(runs)} runs analysed -> {args.out}")
 
