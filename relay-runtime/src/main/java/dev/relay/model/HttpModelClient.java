@@ -61,7 +61,7 @@ public final class HttpModelClient implements ModelClient {
                     HttpResponse<String> response = http.send(httpRequest, HttpResponse.BodyHandlers.ofString());
                     int status = response.statusCode();
                     if (status == 200) {
-                        return parse(response.body());
+                        return parse(response.body(), i + 1);
                     }
                     if (status != 429 && status < 500) {
                         throw new IllegalStateException("HTTP " + status + ": " + abbreviate(response.body()));
@@ -94,14 +94,20 @@ public final class HttpModelClient implements ModelClient {
         return payload;
     }
 
-    private ModelResponse parse(String body) throws IOException {
+    private ModelResponse parse(String body, int attempts) throws IOException {
         JsonNode root = mapper.readTree(body);
         JsonNode choice = root.path("choices").path(0);
         String content = choice.path("message").path("content").asText("");
         String finish = choice.path("finish_reason").asText("");
         JsonNode usage = root.path("usage");
         return new ModelResponse(
-                content, finish, usage.path("prompt_tokens").asInt(), usage.path("completion_tokens").asInt());
+                content,
+                finish,
+                usage.path("prompt_tokens").asInt(),
+                usage.path("completion_tokens").asInt(),
+                root.path("model").asText(""),
+                usage.path("completion_tokens_details").path("reasoning_tokens").asInt(0),
+                attempts);
     }
 
     private static String abbreviate(String s) {

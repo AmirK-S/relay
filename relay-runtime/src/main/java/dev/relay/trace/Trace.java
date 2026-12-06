@@ -46,11 +46,20 @@ public final class Trace {
     }
 
     public synchronized String append(TraceEvent event) {
+        return append(event.type(), event);
+    }
+
+    /**
+     * Appends an event of any record type under the given type name. Used by the v2 pipeline, whose
+     * events live in their own sealed hierarchy; v1 events go through {@link #append(TraceEvent)} and
+     * hash exactly as before.
+     */
+    public synchronized String append(String type, Object event) {
         JsonNode data = Json.MAPPER.valueToTree(event);
         int seq = lines.size();
         String prev = lines.isEmpty() ? GENESIS : lines.get(lines.size() - 1).hash();
-        String hash = hash(prev, seq, event.type(), data);
-        Line line = new Line(seq, event.type(), data, prev, hash);
+        String hash = hash(prev, seq, type, data);
+        Line line = new Line(seq, type, data, prev, hash);
         lines.add(line);
         if (file != null) {
             write(line);
