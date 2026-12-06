@@ -358,3 +358,24 @@ def test_sign_flip_holm_and_the_t_test_agree_with_known_values():
     assert abs(an.holm([0.01, 0.04, 0.03])[0] - 0.03) < 1e-12 and an.holm([0.01, 0.04, 0.03]) == [0.03, 0.06, 0.06]
     d = [1.0, 2.0, 3.0, 4.0, 5.0, 2.0, 3.0, 1.0]  # t = mean/(sd/sqrt(n)), df 7: p is about 0.0003, far below 0.01
     assert an.t_test_p(d) < 0.01 and an.t_test_p([1.0, -1.0, 1.0, -1.0, 0.5, -0.5]) > 0.9
+
+
+def test_retry_policy_honours_retry_after_and_is_fixed(monkeypatch):
+    from relay_v3 import llm
+    import urllib.error
+    import urllib.request
+    monkeypatch.setenv("ADAPTION_API_KEY", "k")
+    sleeps = []
+
+    def limited(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 429, "slow", {"Retry-After": "7"}, None)
+    monkeypatch.setattr(urllib.request, "urlopen", limited)
+    res = llm.chat("m", [{"role": "user", "content": "x"}], sleep=sleeps.append)
+    assert res["attempts"] == llm.MAX_ATTEMPTS == 8 and not res["ok"] and sleeps == [7] * 7
+
+    def plain(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 502, "bad gateway", {}, None)
+    monkeypatch.setattr(urllib.request, "urlopen", plain)
+    sleeps.clear()
+    llm.chat("m", [{"role": "user", "content": "x"}], sleep=sleeps.append)
+    assert sleeps == list(llm.BACKOFF_SECONDS)

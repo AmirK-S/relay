@@ -10,9 +10,10 @@ import urllib.error
 import urllib.request
 
 BASE_URL = "https://api.prod.adaptionlabs.ai/api/v1/"
-MAX_ATTEMPTS = 5          # first try plus four retries, fixed
-BACKOFF_SECONDS = (2, 4, 8, 16)
+MAX_ATTEMPTS = 8          # first try plus seven retries, fixed (pilot round 1 lost six reviews to HTTP 429 with 5 attempts and 2 to 16 s)
+BACKOFF_SECONDS = (5, 10, 20, 40, 60, 60, 60)  # a Retry-After header, when sent, is honoured up to RETRY_AFTER_CAP
 TIMEOUT_SECONDS = 900
+RETRY_AFTER_CAP = 120
 RETRY_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
 
 
@@ -29,6 +30,15 @@ def _base():
     if os.environ.get("ADAPTION_API_KEY"):
         return BASE_URL
     return (os.environ.get("OPENAI_BASE_URL") or BASE_URL).rstrip("/") + "/"
+
+
+def _retry_after(e):
+    """Seconds from a Retry-After header (digits only), capped; None if the header is absent or not a number."""
+    try:
+        v = e.headers.get("Retry-After") if e.headers else None
+        return min(RETRY_AFTER_CAP, max(1, int(v))) if v is not None and str(v).strip().isdigit() else None
+    except Exception:
+        return None
 
 
 def chat(model, messages, *, temperature=0.0, max_tokens=32000, attempts=MAX_ATTEMPTS, sleep=time.sleep):
@@ -66,6 +76,11 @@ def chat(model, messages, *, temperature=0.0, max_tokens=32000, attempts=MAX_ATT
             errors.append("HTTP %d" % e.code)
             if e.code not in RETRY_STATUS:
                 return result
+            wait = _retry_after(e)
+            if wait is not None:
+                if attempt < attempts:
+                    sleep(wait)
+                continue
         except Exception as e:  # timeouts, resets, malformed payloads
             errors.append(type(e).__name__)
         if attempt < attempts:

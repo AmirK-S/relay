@@ -121,7 +121,7 @@ reproduce-v3: build $(VENV)/bin/pytest
 		--tasks experiment/v3/samples/sample30.json --out $(V3)/round1-results.new.md --summary $(V3)/round1-summary.new.json --title "Relay v3: pilot round 1 (compiler c1)"
 	diff -q $(V3)/round1-results.md $(V3)/round1-results.new.md
 	diff -q $(V3)/round1-summary.json $(V3)/round1-summary.new.json
-	$(VPY) experiment/v3/analyze_v3.py --scores $(V3)/pilot-scores.jsonl --traces $(PILOTDIRS) --compiled experiment/v3/compiled/pilot \
+	$(VPY) experiment/v3/analyze_v3.py --scores $(V3)/pilot-scores.jsonl --traces $(PILOTDIRS) --compiled experiment/v3/compiled/pilot-round2 \
 		--tasks experiment/v3/samples/sample30.json --out $(V3)/pilot-results.new.md --summary $(V3)/pilot-summary.new.json --title "Relay v3: pilot (final configuration)"
 	diff -q $(V3)/pilot-results.md $(V3)/pilot-results.new.md
 	diff -q $(V3)/pilot-summary.json $(V3)/pilot-summary.new.json
