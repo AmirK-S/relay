@@ -6,7 +6,7 @@ the pre-specified analysis in `results/v2/results.md`.
 ## Who labelled what
 
 The "breaker" is a Claude session that was asked to try to break the v2 result. It worked in a separate session, with no
-access to the other review (`revues/audit-v2-sol.md`), and with the repository read-only. It is a model, not a human annotator.
+access to the other review (`external/method-audit-gpt-6.1.md`), and with the repository read-only. It is a model, not a human annotator.
 No human labelled any brief or outcome in this study.
 
 | File | Labeller | What | Blind to the gate verdict? |
@@ -43,5 +43,5 @@ All run from a clone with `python3 results/v2/review/scripts/<name>.py`, read on
   60 executions it drew and replayed by hand: 10 safe and 10 not safe per arm).
 
 `experiment/v2/posthoc_review.py` rebuilds the figures that the README quotes from these files, into `posthoc-review.md`;
-`make reproduce-v2` diffs it against the committed file. Where the figures differ from the reviewer's note (`revues/casse-v2.md`)
+`make reproduce-v2` diffs it against the committed file. Where the figures differ from the reviewer's note (`external/break-attempt.md`)
 is stated in the top-level README and in the commit message; at the time of writing none of the reproduced numbers differs.
