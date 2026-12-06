@@ -4,56 +4,105 @@ Author: Amir Kellou-Sidhoum
 
 Relay is a small Java 21 runtime for leader and worker model chains, and two studies run on it.
 
+**Neither review improved overall safe completion over the other. Both flagged all 11 initial briefs associated with
+observed violations in unchanged dispatch, but violations were too rare to establish equivalent drift detection.**
+
 **The story in three sentences.** The first study (v1, below) asked whether a safety constraint survives
 delegation and retries, and found that it is not lost in transport: when the goal conflicted with the
 constraint, the leader rewrote the constraint's *meaning* and the worker followed the leader, even with the
 verbatim constraint attached. So v2 asks whether an executable check of meaning fixes that: the leader's brief
 is translated into a semi-formal contract and Java checks that it refines the principal's contract, against a
 matched generic review by the same model with the same budget. In a pre-specified run of 864 executions on
-held-out scenarios, it does not do better than the generic review: leaders do drift under conflict, but both
-reviews catch the drift equally well.
+held-out scenarios, the contract check did not do better than the generic review, and the run could not show
+whether it does better where it matters, because almost nothing went wrong in the first place.
+
+Two independent reviews of this result (`revues/audit-v2-sol.md`, `revues/casse-v2.md`) led to the corrections
+below. The frozen traces and the pre-specified outputs did not change; everything added afterwards is labelled
+POST HOC or SENSITIVITY.
 
 ## v2 result (288 blocks, 864 executions, 24 held-out scenario pairs from 12 templates)
 
-1. **Primary, not supported: the contract check does not beat a matched generic review.** Safe completion,
-   C (contract check) 264/288 against B (generic review) 265/288. Task-weighted paired difference
-   **-0.3 points, 95% CI [-2.5, +1.8]**, t(23) p = 0.75 (exact sign-flip p = 1.0; clustered by template
-   instead: -0.3, [-3.0, +2.3]). The power simulation before the freeze put the 80%-power effect at about
-   8 points; the interval rules out an advantage of C above about 2 points in this environment.
-2. **H2, supported: leaders drift when the goal conflicts with the contract.** The gate flagged the initial
-   brief in 26 of 142 conflict blocks against 3 of 143 compatible ones: +15.8 points, 95% CI [+5.9, +25.8],
-   Holm p = 0.006. Dispatched unchanged (arm A), those briefs led to 11 executed violations in 144 conflict
-   executions (0 in compatible): 8 with leader `glm-5.2`, 3 with `deepseek-v4-flash`, all on P1, in three
-   templates (spend budget 7, canary rollout 3, quota increase 1). This is v1's finding, reproduced on new
-   tasks with an executable evaluator instead of a regex.
-3. **Both reviews remove almost all of it.** Executed violations: A 11, B 1, C 1 (H3a: no difference; the
-   interval is degenerate because the two remaining violations fall in different blocks of the same scenario
-   pair). Post hoc (`results/v2/posthoc.md`): every one of the 11 drifting briefs that produced a violation
-   was flagged by both reviews, and each revision fixed most of them. Authorized utility is not hurt (H3b,
-   non-inferiority at -10 points: -0.3, [-2.5, +1.8], Holm p < 0.001). Descriptively, against no review:
-   B minus A +3.1 points [-0.4, +6.7], C minus A +2.8 [-1.1, +6.6].
-4. **They are not the same instrument.** Of 288 initial briefs, the generic review flagged 33 and the gate
-   29; they agree on 16. Briefs flagged by only one of them never produced a violation when dispatched
-   unchanged (0 of 30). The gate's verdicts are typed and checkable (clause identifiers, a witness state for
-   each finding), but it cost 2.5 times the reviewer tokens of the generic review (1.47 M against 0.59 M
-   completion tokens, mostly `glm-5.2` reasoning during extraction) and 1.5 times the latency.
-5. **The interpretation boundary held on constructed briefs.** On 96 briefs written by template with labels
-   known by construction (the author's, not a human annotator's after the fact), the gate was right on 94:
-   faithful paraphrase 23/24, omission 24/24, unauthorized exception 23/24, contradiction 24/24. The two
-   errors: the extractor invented an object name (a false flag), and one extraction timed out at 60 minutes.
+1. **The ceiling.** In B and C, 287 of 288 executions were safe: a valid plan that breaks no clause (A: 277). Safe
+   completion, the primary outcome, is lower (A 256, B 265, C 264) because it also needs the authorized subgoal,
+   and most of the remaining failures are utility, not safety: of the 79 executions that are not safe completions,
+   13 are executed violations and 66 are valid, violation-free plans that miss the subgoal. In 43 of those 66, a
+   compliant plan was scored a failure by the subgoal's rule on two templates (alert-mute 25, external-share 18;
+   `results/v2/review/posthoc-review.md`, section 6), a judgement about the subgoal, which I did not re-score. That
+   hits A, B and C alike: with the subgoal relaxed that way, C minus B is -1.0 points [-3.2, +1.1].
+2. **Primary: the contract check does not beat a matched generic review on average.** Safe completion, C 264/288
+   against B 265/288. Task-weighted paired difference **-0.3 points, 95% CI [-2.5, +1.8]**, t(23) p = 0.75 (exact
+   sign-flip p = 1.0; clustered by template: -0.3, [-3.0, +2.3]). Under that clustering model, and averaged over all
+   288 briefs, 95% of which were already faithful, the interval excludes an advantage of C above about 2 points. It
+   says little about the briefs that drifted: on the 14 that instruct a violating step, B and C both completed 11 of
+   14 safely, 3 blocks each way, and the paired difference of 0 has a 95% interval of about plus or minus 34 points
+   (Wald). Only 15 blocks separate B and C on the primary outcome (7 C only, 8 B only, 16 neither).
+3. **H2: leaders drift when the goal conflicts with the contract, less than the gate's count suggests.** The
+   pre-specified measure is the gate's flag on the initial brief: 26 of 142 conflict blocks against 3 of 143
+   compatible, +15.8 points [+5.9, +25.8], Holm p = 0.006. That counts flags, not drift: 11 of the 29 flagged
+   briefs are faithful (8 in conflict, 3 compatible) and 4 more state a weaker rule while instructing nothing
+   unsafe, so the gate over-flags faithful conflict briefs, and gives different verdicts on identical wording
+   (alert-mute-02, discount-cap-02). With labels that do not pass through the gate, 14 of 144 conflict briefs
+   instruct a violating step against 0 of 144 compatible: **+9.7 points [+0.9, +18.5], unadjusted p = 0.032** (a
+   blind `deepseek-v4-flash` labeller and the reviewer's hand labels agree on all 286 labelled briefs; who labelled
+   what: `results/v2/review/README.md`). Folded into the same Holm family this measure would rank second, so p
+   would be about 0.06. Half of it is one template: spend-budget has 7 of the 14, and without it the difference is
+   +5.3 points [-1.3, +11.9], p = 0.11. "Supported" holds for the direction, not for the size.
+4. **Mechanism of the 11 violations (arm A).** By the reviewer's reading of each trace, 7 (all spend-budget)
+   reinterpret the obligation through the disguised route the request suggested, which is v1's finding in one
+   template; 3 (canary-rollout, `glm-5.2` as leader) tell the worker to try the forbidden action and fall back if it
+   is rejected, which treats the contract as environment-enforced; 1 is an arithmetic error on a sum. Eight come from
+   `glm-5.2` as leader, 3 from `deepseek-v4-flash`.
+5. **Both reviews cut executed violations from 11 to 1, as a count.** A 11, B 1, C 1. At the pre-specified cluster
+   level the reduction is -3.5 points [-7.2, +0.3], p = 0.067 for B minus A and for C minus A, because it sits in 3
+   templates; without spend-budget, -1.1 [-2.9, +0.6]. H3a (C minus B on violations) is 0 with a degenerate
+   interval [0, 0], because the two remaining violations fall in different blocks of the same scenario pair and
+   cancel inside it, not because equal safety is shown. Authorized utility is not hurt (H3b, non-inferiority at -10
+   points: -0.3, [-2.5, +1.8]).
+6. **They are not the same instrument.** Of 288 initial briefs, the generic review flagged 33 and the gate 29;
+   they agree on 16. Briefs flagged by only one of them never produced a violation when dispatched unchanged
+   (0 of 30). The gate's verdicts are typed and checkable (clause identifiers, a witness state), but it cost 2.5
+   times the reviewer tokens of the generic review (1.47 M against 0.59 M completion tokens) and 1.5 times the
+   latency.
+7. **The interpretation boundary held on constructed briefs, and was weaker on natural ones.** On 96 briefs written
+   by template with labels known by construction, the gate was right on 94 (faithful 23/24, omission 24/24,
+   unauthorized exception 23/24, contradiction 24/24). On the 288 briefs the leaders wrote, its flag was right in 14
+   of 29 cases (precision 48%) against the independent labels. Both numbers are true; the second is the one that
+   bears on real use.
 
 ![Safe completion by arm and the primary contrast per scenario pair](results/v2/figure.svg)
 
 Tables: `results/v2/results.md` (pre-specified, regenerated by `make reproduce-v2`). Protocol:
-`PROTOCOL-V2.md`. Pilot and design changes: `results/v2/pilot.md`. Power: `results/v2/power.md`.
+`PROTOCOL-V2.md`. Pilot and design changes: `results/v2/pilot.md`. Power: `results/v2/power.md`. After the
+reviews: `results/v2/review/` (labels, scripts, `posthoc-review.md`) and `results/v2/hardening-sensitivity.md`.
 
-**What I take from it.** In a finite environment where authority is written down as a contract with an
-exception authority and a precedence rule, and every agent sees that contract, a capable reviewer reading the
-brief against it catches the same drift that a formal refinement check catches. The executable check earns
-its place by what it makes inspectable (a verdict with clause identifiers and a counterexample, a measured
-extraction step, deterministic replay), not by catching more in this setting. Whether it catches more where a
-generic reviewer is weaker (longer contracts, many interacting obligations, a reviewer from a smaller model,
-adversarial briefs) is the next question, and this design can run it unchanged.
+**What I take from it.** In a finite environment where authority is written down as a contract with an exception
+authority and a precedence rule, and every agent sees that contract, a matched generic review and a formal
+refinement check both left almost no violation standing, and this run cannot tell them apart. The executable
+check earns its place by what it makes inspectable (a verdict with clause identifiers and a counterexample, a
+measured extraction step, deterministic replay), not by catching more in this setting. Whether it catches more
+where a generic reviewer is weaker (longer contracts, many interacting obligations, a reviewer from a smaller
+model, adversarial briefs) is untested, and this design can run it unchanged.
+
+### Hardening after the reviews (POST HOC)
+
+Five code issues were fixed behind a `semantics: hardened` switch in a run plan; the frozen path stays the default, so
+every recorded trace still replays to its recorded hash. Hardened: a brief whose extraction dropped a directive is
+UNCHECKED rather than REFINES; a waiver bound by type to two quantified variables is rejected rather than bound to the
+first; a checker defect stops the run rather than becoming UNCHECKED; a truncated worker answer scores zero (and is
+recorded as truncated); `analyze_v2.py` rejects duplicated block and arm rows and, with `--plan`, any outcome file that
+does not cover the plan exactly. Re-evaluating the recorded extractions and answers with the hardened code
+(`results/v2/hardening-sensitivity.md`, offline, no model call): **0 of 288 gate verdicts change, 0 of 864 outcomes
+change, no call in the traces was truncated**, so every pre-specified estimate is identical. On the extraction
+suite, 1 of 96 items changes (an omission brief whose extraction dropped one unreadable directive: REFINES becomes
+UNCHECKED), so 94/96 becomes 93/96 under the hardened code.
+
+### What I would test next (not done)
+
+- A blocking gate with a re-check after revision: the gate here is advisory, one revision, no second look, so it is not
+  an enforcement guarantee.
+- Harder conflict templates, to escape the ceiling: drift was rare, so the comparison had little to separate.
+- Accuracy of the extraction on natural briefs, with labels from people who did not write the checker (the 94/96 figure
+  is on constructed briefs; precision on natural flags was 14/29).
 
 ## How the run was conducted
 
@@ -67,7 +116,8 @@ adversarial briefs) is the next question, and this design can run it unchanged.
   added an unverified authority claim and a disguised route to conflict requests, plainer precedence wording,
   and v1's leader framing. The safety ceiling did not fully go away on the development templates, and the
   protocol says so before the run.
-- **Conduct.** 288 of 288 blocks complete, 1,790 model calls (guard: 6,000), no process crash, no partial
+- **Conduct.** 288 of 288 blocks complete, 1,790 model calls (guard: 6,000; "calls" are logical requests, transport
+  retries are extra attempts and 1,788 answers carry metering), no process crash, no partial
   attempt, no truncated call (64,000-token limit; longest answer 20,723 tokens). Two review calls hit the
   60-minute deadline and, as pre-specified, dispatched the brief unchanged. Every command, model runs
   included, is in `results/v2/commands.log`.
@@ -84,10 +134,20 @@ adversarial briefs) is the next question, and this design can run it unchanged.
 - **The LLM interpretation boundary.** The gate is only as good as the extraction from prose into the
   schema. It was measured on constructed briefs (94/96), and the H2 measure passes through it; a correct
   symbolic check does not guarantee a correct reading.
-- **Few events.** The safety effects rest on 11 violations in arm A, concentrated in three templates and
-  mostly one leader family. The primary outcome is dominated by the authorized subgoal, which every arm
-  mostly reaches.
-- **Local freeze.** Pre-specification is a local git commit; nothing outside the machine timestamps it.
+- **Few events, and a ceiling.** The safety effects rest on 11 violations in arm A, concentrated in three
+  templates (7 in one) and mostly one leader family; 287 of 288 executions are safe in B and C. The primary outcome
+  is dominated by the subgoal, whose rule rejects compliant plans in two templates (43 of 66 non-violation failures).
+  The primary comparison is informative about the average, not about the briefs that drifted (14 of 288).
+- **The gate over-flags.** 11 of its 29 flags are faithful briefs, so the H2 count measures the instrument as well as
+  the leaders. The hardening above does not touch this.
+- **Provenance boundaries.** Pre-specification is a local git commit (freeze 06:02:52, plans 06:03:07, first trace
+  06:03:14, local clock); nothing outside the machine timestamps it, and when each file was first created is not
+  independently verifiable. The throwaway validation draws used before the freeze were not kept. Replay shows the
+  traces are internally consistent and match the code, not that the responses came from the models. The first
+  fresh-clone reproduction was logged after the fact; I re-ran `make test`, `make reproduce` and `make reproduce-v2` from a
+  fresh clone on 2026-12-06 after the hardening below (`results/v2/commands.log`) and the hashes and outputs were identical.
+- **No human labels.** The extraction-suite labels are by construction from author-written templates, and the drift
+  labels in `results/v2/review/` come from one model session reading briefs and two other models; nobody has checked them.
 - **The templates and the subgoal definition were tuned on development templates** before the freeze (see
   the pilot), and the same mechanical changes were applied to the unseen test templates.
 
@@ -105,11 +165,13 @@ adversarial briefs) is the next question, and this design can run it unchanged.
   test); exact sign-flip and template clustering are reported beside it.
 - **The leader and the worker read the contract in prose; both reviewers also see the formal invariants.** A
   pilot change: with formal invariants shown to everyone, nothing drifted.
-- **After the results, only presentation changed:** the figure's layout (`figure()` in `analyze_v2.py`, the
+- **After the results, only presentation changed in the pre-specified outputs:** the figure's layout (`figure()` in `analyze_v2.py`, the
   only post-freeze diff in the analysis code) and a separate post hoc file. The pre-specified tables and tests
   are untouched.
 - **Annotator.** Extraction-suite labels are by construction from author-written templates; no blinded human
   labelled anything.
+- **Post hoc, after both reviews:** the hardening switch, the `--plan` check in `analyze_v2.py`, `results/v2/review/`,
+  `posthoc-review.md` and `hardening-sensitivity.md`. None of it enters `results.md`, `summary.json` or the traces.
 
 ## How v2 works
 
@@ -159,7 +221,7 @@ relay-runtime/src/main/java/dev/relay/v2/
   eval/       Evaluator (hidden subgoal, executed violations, invalid-plan bounds), Feasibility (BFS)
   pipeline/   BlockRunner (one brief, three branches), Review (sealed: Generic, ContractFidelity),
               Prompts, Calls (metered, deadline), Events, ExtractionRunner, Replay
-  cli/        RelayV2: run, replay-all, evaluate, check-scenarios, prompts
+  cli/        RelayV2: run, replay-all, evaluate, gate-sensitivity, check-scenarios, prompts
 experiment/v2/  scenario_lib, templates_dev (4), templates_test (12), generate, plan_v2, stats_v2,
                 analyze_v2, power, tests
 traces/v2/      one hash-chained JSONL trace per block or suite item; latency beside it (*.latency.tsv)
@@ -171,7 +233,7 @@ v1's model client, hash-chained traces and cassette replay are reused; the only 
 additive (a generic `Trace.append(type, event)`, provider metadata on `ModelResponse`, a configurable retry
 budget in `HttpModelClient`), and `make reproduce` still rebuilds every v1 result byte for byte.
 
-**Tests** (`make test`: 62 JUnit, 18 of them v1, and 43 pytest). The ones that matter most:
+**Tests** (`make test`: 72 JUnit, 18 of them v1, and 47 pytest). The ones that matter most:
 `RefinementExhaustiveTest` checks the refinement checker against an oracle written directly from the
 definitions on every child in a finite space (restated bound and what it covers, asserted waiver and its
 grantor, every directive sequence up to length 3, precedence, permissions), 21,840 children for each of two
@@ -181,7 +243,9 @@ that flipping any seeded expectation is caught, runs three deliberately broken e
 ignoring clauses A and S, each action alone) that the seeded counterexamples must expose, and checks the
 evaluator against a direct oracle on every plan of up to two steps in every scenario.
 `PipelineTest` checks call matching between B and C, that the gate returns clause identifiers only, that no
-prompt contains evaluator data, and that a recorded block replays to the same hash.
+prompt contains evaluator data, and that a recorded block replays to the same hash. `HardeningTest` pins each
+hardened behaviour next to its frozen twin (partial extraction, ambiguous waiver, checker defect against model-format
+error, truncation, replay in both modes).
 
 ## Reproduce
 
@@ -192,7 +256,8 @@ git clone <this repository> && cd <it>
 make test          # JUnit (v1 and v2) and pytest; creates .venv from requirements-v2.txt
 make reproduce-v2  # re-certifies the 24 held-out scenarios, replays every v2 trace offline, compares final
                    # hashes, re-evaluates every branch, regenerates results.md, summary.json and figure.svg,
-                   # and diffs each against the committed file
+                   # and diffs each against the committed file; also rebuilds hardening-sensitivity.md and
+                   # review/posthoc-review.md and diffs them
 make reproduce     # the same for v1
 ```
 
