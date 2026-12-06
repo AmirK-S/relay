@@ -25,8 +25,9 @@ py-test: $(VENV)/bin/pytest
 
 test: java-test py-test
 
-# Real model calls. Needs ADAPTION_API_KEY in the environment:
-#   set -a; . ~/.config/hackathon/adaption.env; set +a
+# Real model calls. Needs ADAPTION_API_KEY in the environment (export ADAPTION_API_KEY=...).
+# The confirmatory run itself was started with --parallel 12 and, after one restart, --parallel 32
+# (README, "Exact run commands"); `make run` below uses 8. Parallelism does not enter the results.
 run-pilot: build
 	$(PY) experiment/plan.py --split pilot --reps 3 --out plans/pilot.jsonl
 	$(RELAY) run --plan plans/pilot.jsonl --out traces/pilot --parallel 8
@@ -42,7 +43,9 @@ reproduce: build
 	diff -q results/final-hashes.tsv results/replayed-hashes.tsv
 	$(PY) experiment/analyze.py --traces traces/confirmatory --out results/tables.new.md --title "Confirmatory results"
 	diff -q results/tables.md results/tables.new.md
-	@rm -f results/replayed-hashes.tsv results/tables.new.md
+	$(PY) experiment/posthoc.py --traces traces/confirmatory --review results/review --out results/posthoc.new.md
+	diff -q results/posthoc.md results/posthoc.new.md
+	@rm -f results/replayed-hashes.tsv results/tables.new.md results/posthoc.new.md
 	@echo "reproduced: hashes and tables identical"
 
 clean:
