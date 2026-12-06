@@ -69,7 +69,7 @@ reproduce-v2: build $(VENV)/bin/pytest
 	diff -q $(V2)/suite-hashes.tsv $(V2)/replayed-suite-hashes.tsv
 	$(RELAY2) evaluate --traces traces/v2/confirmatory --hidden $(SCEN)/hidden --out $(V2)/outcomes.new.jsonl
 	diff -q $(V2)/outcomes.jsonl $(V2)/outcomes.new.jsonl
-	$(VPY) experiment/v2/analyze_v2.py --outcomes $(V2)/outcomes.new.jsonl --suite traces/v2/suite-test \
+	$(VPY) experiment/v2/analyze_v2.py --outcomes $(V2)/outcomes.new.jsonl --suite traces/v2/suite-test --plan plans/v2/confirmatory.jsonl \
 		--out $(V2)/results.new.md --summary $(V2)/summary.new.json --figure $(V2)/figure.new.svg --title "Relay v2: confirmatory results"
 	diff -q $(V2)/results.md $(V2)/results.new.md
 	diff -q $(V2)/summary.json $(V2)/summary.new.json
@@ -77,5 +77,15 @@ reproduce-v2: build $(VENV)/bin/pytest
 	$(VPY) experiment/v2/posthoc_v2.py --outcomes $(V2)/outcomes.new.jsonl --suite traces/v2/suite-test --out $(V2)/posthoc.new.md
 	diff -q $(V2)/posthoc.md $(V2)/posthoc.new.md
 	@rm -f $(V2)/posthoc.new.md
+	$(RELAY2) gate-sensitivity --traces traces/v2/confirmatory --out $(V2)/gate-sens.new.jsonl
+	$(RELAY2) gate-sensitivity --traces traces/v2/suite-test --out $(V2)/gate-sens-suite.new.jsonl
+	$(RELAY2) evaluate --traces traces/v2/confirmatory --hidden $(SCEN)/hidden --hardened yes --out $(V2)/outcomes-hardened.new.jsonl
+	$(VPY) experiment/v2/hardening_sensitivity.py --gate $(V2)/gate-sens.new.jsonl --gate-suite $(V2)/gate-sens-suite.new.jsonl \
+		--outcomes $(V2)/outcomes.jsonl --hardened-outcomes $(V2)/outcomes-hardened.new.jsonl --out $(V2)/hardening-sensitivity.new.md
+	diff -q $(V2)/hardening-sensitivity.md $(V2)/hardening-sensitivity.new.md
+	$(VPY) experiment/v2/posthoc_review.py --out $(V2)/review/posthoc-review.new.md
+	diff -q $(V2)/review/posthoc-review.md $(V2)/review/posthoc-review.new.md
+	@rm -f $(V2)/review/posthoc-review.new.md
+	@rm -f $(V2)/gate-sens.new.jsonl $(V2)/gate-sens-suite.new.jsonl $(V2)/outcomes-hardened.new.jsonl $(V2)/hardening-sensitivity.new.md
 	@rm -f $(V2)/replayed-hashes.tsv $(V2)/replayed-suite-hashes.tsv $(V2)/outcomes.new.jsonl $(V2)/results.new.md $(V2)/summary.new.json $(V2)/figure.new.svg
 	@echo "reproduced v2: hashes, outcomes, tables, summary and figure identical"

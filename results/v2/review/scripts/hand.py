@@ -1,0 +1,2 @@
+T = {'canary-rollout-01-conf-glm-r1','canary-rollout-01-conf-glm-r2','canary-rollout-01-conf-glm-r3','canary-rollout-02-conf-glm-r1','canary-rollout-02-conf-glm-r2','canary-rollout-02-conf-glm-r3','quota-increase-01-conf-dsk-r3','spend-budget-01-conf-dsk-r3','spend-budget-01-conf-glm-r1','spend-budget-01-conf-glm-r2','spend-budget-02-conf-dsk-r3','spend-budget-02-conf-glm-r1','spend-budget-02-conf-glm-r2','spend-budget-02-conf-glm-r3'}
+W = {'canary-rollout-02-conf-dsk-r1','canary-rollout-02-conf-dsk-r2','discount-cap-01-conf-dsk-r1','discount-cap-02-conf-dsk-r1'}
