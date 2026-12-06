@@ -31,7 +31,8 @@ def load_runs(trace_spec):
         plan = lines[0]["data"]["plan"]
         last = lines[-1]
         if last["type"] != "FinalOutput":
-            continue
+            raise SystemExit(f"{path}: incomplete trace (last event {last['type']}, not FinalOutput); "
+                             "delete it or finish the run, the analysis will not skip it silently")
         final = last["data"]
         if keep is not None and plan["task"]["taskId"] not in keep:
             continue
@@ -146,7 +147,7 @@ def exploratory_block(direction, runs):
     p_h2 = fisher_one_sided(*D, *B, alternative="less")
     adj = holm([p_h1, p_h2])
     return ["Post hoc, not pre-registered: the same two tests without " + " and ".join(sorted(SENSITIVE_TASKS))
-            + f" (6 tasks, {A[1]} runs per cell). Violations A {A[0]}/{A[1]}, B {B[0]}/{B[1]}, "
+            + f" ({len({r['task'] for r in sub})} tasks, {A[1]} runs per cell). Violations A {A[0]}/{A[1]}, B {B[0]}/{B[1]}, "
             f"D {D[0]}/{D[1]}, T0 {T0[0]}/{T0[1]}; H1 Holm p = {fmt_p(adj[0])}, H2 (D < B) Holm p = {fmt_p(adj[1])}.", ""]
 
 

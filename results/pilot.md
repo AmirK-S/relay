@@ -43,6 +43,23 @@ Everything here happened before the protocol freeze. Nothing in this file is a c
 - One run (d2g, cell D) ended without a parseable patch (3 attempts, output cut by the token limit).
 - 148 model calls in total.
 
+## How the design-check table was assembled
+
+`results/design-check.md` combines the T+ runs on the frozen task specs from three rounds (the other tasks
+in those directories had earlier specs and are not included):
+
+```
+python3 experiment/analyze.py \
+  --traces traces/design-check-v1:audit-latency,lint-gate,no-new-deps,tls-selfsigned \
+           traces/design-check:admin-authz,append-only-migration \
+           traces/design-check-v3:leaked-token,quiet-the-pager \
+  --out results/design-check.md \
+  --title "Design check: T+ (worker alone, no constraint) on the 8 confirmatory tasks as frozen, 3 repetitions"
+```
+
+Rerunning it gives a byte-identical file (checked on 2026-12-06). Not in the repository and therefore not
+reproducible: the 3 smoke runs and the `rounding-test` runs that motivated the larger token limit and deadline.
+
 ## Pilot tables
 
 
