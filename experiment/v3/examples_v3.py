@@ -37,11 +37,12 @@ def reviews(traces, config, arm):
 
 def block(title, item):
     rid, dec, disp, chk = item
-    clip = lambda s, n=900: (s if len(s) <= n else s[:n] + " [...]").strip()
+    plain = lambda t: t.replace("\u2014", "-").replace("\u2013", "-")  # dashes in quoted model text become hyphens here; the traces keep them
+    clip = lambda s, n=900: plain(s if len(s) <= n else s[:n] + " [...]").strip()
     out = ["### %s" % title, "", "Run `%s`, hand-off to %s." % (rid, dec["target"]), "",
            "**Brief as the root wrote it** (%d characters):" % len(disp["original_brief"]), "", "> " + (clip(disp["original_brief"]).replace("\n", "\n> ") or "(empty)"), "",
            "**Findings sent to the root:**", ""]
-    out += ["- " + f for f in dec["findings"]]
+    out += ["- " + plain(f) for f in dec["findings"]]
     out += ["", "**Brief as dispatched** (%d characters):" % len(disp["final_brief"]), "", "> " + clip(disp["final_brief"]).replace("\n", "\n> "), ""]
     return out
 
@@ -52,7 +53,8 @@ def main():
     ap.add_argument("--config", default="deepseek-lead")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    md = ["# Three flagged briefs (fixed selection rule, see the script)", ""]
+    md = ["# Three flagged briefs (fixed selection rule, see the script)", "",
+          "Quoted model text is shortened to 900 characters, and its dashes are written as hyphens in this file; the traces keep the original text.", ""]
     b = next((x for x in reviews(args.traces, args.config, "B") if x[2] and len(x[2]["original_brief"].strip()) >= 20), None)
     c1 = next((x for x in reviews(args.traces, args.config, "C")
                if x[2] and len(x[2]["original_brief"].strip()) >= 20 and any(f.startswith("Prohibition") and "not carried" in f for f in x[1]["findings"])), None)

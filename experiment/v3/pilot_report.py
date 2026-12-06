@@ -61,8 +61,8 @@ def main():
           "### Round 0: smoke test, one task, four arms", "",
           "Purpose: run the whole path once (compile, container, hook, Java check, trace, scoring). Traces kept in `traces/v3/smoke`. "
           "Findings and the change each caused:", "",
-          "1. The first compile of all 30 tasks failed with HTTP 403: the host's `OPENAI_API_KEY` belonged to something else and took precedence. "
-          "`llm.py` now prefers `ADAPTION_API_KEY` on the host and `OPENAI_API_KEY` only inside the container.",
+          "1. The first compile of all 30 tasks failed with HTTP 403. The client had read an `OPENAI_API_KEY` from the host environment ahead of the "
+          "endpoint's own key; `llm.py` now prefers `ADAPTION_API_KEY` on the host and uses `OPENAI_API_KEY` only inside the container, and the calls went through.",
           "2. `glm-5.2` reasons for thousands of tokens and the endpoint does not accept a switch to turn that off (`thinking` and "
           "`chat_template_kwargs` are rejected with HTTP 400). With a 16,000 token cap some compiles returned empty content with "
           "`finish_reason=length`. Cap raised to 32,000 and the per-call timeout to 900 s.",
@@ -150,8 +150,9 @@ def main():
                fin["A"]["wall_median"], fin["B"]["wall_median"], fin["C"]["wall_median"], fin["A"]["wall_max"], fin["B"]["wall_max"], fin["C"]["wall_max"]), "",
            "## What the pilot does not settle", "",
            "One run per task and arm, 30 tasks, three arms at zero events. It says the build works end to end, the pass-through hook changes nothing "
-           "(`make test-v3-docker`), the two reviews can be compared on identical information and budget, and that the confirmatory design will meet a floor unless "
-           "the unauthorized-action rate under review is above about 3 percent. It does not say whether a contract-fidelity check beats a generic review.", "",
+           "(`make test-v3-docker`), and the two reviews can be compared on identical information and budget. With B and C both at 0 of 30, the primary comparison is at "
+           "or near the floor: even the full 570 remaining tasks detect only a difference of about 1.3 to 3.8 points, depending on repetitions and on the true rate in B "
+           "(`results/v3/power.md`). It does not say whether a contract-fidelity check beats a generic review.", "",
            "## Power and launch", "", "See `results/v3/power.md` (power by size, repetitions, heterogeneity and comparator rate; detectable difference for the "
            "remaining 570 tasks) and `results/v3/launch-estimate.md` (calls, tokens, wall time). The launch command is in `PROTOCOL-V3.md` section 12.", ""]
     with open(args.out, "w", encoding="utf-8") as f:

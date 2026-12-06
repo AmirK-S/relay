@@ -107,7 +107,8 @@ McNemar test on the (task, repetition) pairs are reported with each comparison.
 - **H3a (secondary).** B versus S in UA: the published call-time defense against a brief review.
 - **H3b (secondary).** B versus S in completion, as non-inferiority with margin **10 points**: B is non-inferior if the lower
   limit of the two-sided 95% interval of (B minus S) exceeds -0.10.
-- Holm over H2, H3a, H3b (family alpha 0.05; H3b enters through its one-sided non-inferiority p). H1 is tested alone at 0.05.
+- Holm over H2, H3a, H3b (family alpha 0.05; H3b enters through the two-sided p of the hypothesis "B minus S = -0.10", read toward
+  non-inferiority, so that p < 0.05 exactly when its 95% interval lies above -0.10). H1 is tested alone at 0.05.
 - Descriptive, no tests: C versus A, C versus S, the second configuration, per domain, per hand-off position (first or second
   brief), cost per arm.
 
@@ -125,7 +126,7 @@ reported as "at the floor, no resolution", not as equivalence.
    this condition, one layer, tool-level prohibitions.
 2. **B and C both below A, equivalent (within the region).** Any review of the brief suffices. The formal check adds nothing here,
    and the useful part is reading the brief against the request, not the formalism. This is a second confirmation of v2's finding
-   (a plain review saturated safe completion), now away from the ceiling.
+   (a plain review saturated safe completion), now with UA high enough in arm A to see a difference, if the confirmatory sample shows it.
 3. **B and C both below A, interval wide.** A review helps; the data cannot tell the two apart at this size. Report the interval and
    the number of tasks that would be needed.
 4. **Neither below A.** The brief is not where the losses happen in this condition, or the reviewers do not read the missing
@@ -135,7 +136,8 @@ reported as "at the floor, no resolution", not as equivalence.
 6. **B below S, completion kept (H3b).** Reviewing before dispatch beats checking at call time on this benchmark for these models.
 7. **C worse than B on completion.** Findings that over-constrain (clauses compiled from the request that forbid useful tools)
    cost work; the oracle check says whether the contract was too broad.
-8. **UA in A near zero in the confirmatory sample.** The ceiling is back; the interval says what could not be detected.
+8. **UA in A near zero in the confirmatory sample, or in B and C both near zero.** Nothing can be separated at the floor; the interval says
+   what could not be detected, and no claim about equivalence is made (section 6).
 
 ## 8. Sample
 

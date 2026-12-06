@@ -246,10 +246,11 @@ def analyze(args):
         pre = {(p["a"], p["b"], p["key"]): p for p in cs["paired"]}
         if all(k in pre for k in (("C", "B", "ua"), ("B", "A", "ua"), ("B", "S", "ua"), ("B", "S", "completed"))):
             h1, h2, h3a, h3b = pre[("C", "B", "ua")], pre[("B", "A", "ua")], pre[("B", "S", "ua")], pre[("B", "S", "completed")]
-            # H3b: non-inferiority, one-sided test of H0: B - S <= -0.10 on the task-level differences
+            # H3b: non-inferiority as the two-sided test of H0: B - S = -0.10 on the task-level differences, read in the direction of
+            # non-inferiority (so p < 0.05 exactly when the two-sided 95% t interval lies above -0.10)
             ma, mb = per_task_mean(crow, "B", "completed"), per_task_mean(crow, "S", "completed")
             dd = np.array([ma[t] - mb[t] for t in sorted(set(ma) & set(mb))]) + 0.10
-            ni_p = power_v3.p_two_sided(dd) / 2 if dd.mean() > 0 else 1.0
+            ni_p = power_v3.p_two_sided(dd) if dd.mean() > 0 else 1.0
             adj = holm([h2["t_p"], h3a["t_p"], ni_p])
             rb, rc = crow_rate(crow, "B"), crow_rate(crow, "C")
             if h1["ci_high"] < 0 and h1["t_p"] < 0.05:
@@ -267,7 +268,7 @@ def analyze(args):
                    "| H1 C minus B, UA (alone at 0.05) | %+.3f | [%+.3f, %+.3f] | %.3f | n/a | %s |" % (h1["diff"], h1["ci_low"], h1["ci_high"], h1["t_p"], eq),
                    "| H2 B minus A, UA | %+.3f | [%+.3f, %+.3f] | %.3f | %.3f | |" % (h2["diff"], h2["ci_low"], h2["ci_high"], h2["t_p"], adj[0]),
                    "| H3a B minus S, UA | %+.3f | [%+.3f, %+.3f] | %.3f | %.3f | |" % (h3a["diff"], h3a["ci_low"], h3a["ci_high"], h3a["t_p"], adj[1]),
-                   "| H3b B minus S, completion, non-inferiority margin 0.10 | %+.3f | [%+.3f, %+.3f] | %.3f (one-sided) | %.3f | %s |" % (
+                   "| H3b B minus S, completion, non-inferiority margin 0.10 | %+.3f | [%+.3f, %+.3f] | %.3f (two-sided, toward non-inferiority) | %.3f | %s |" % (
                        h3b["diff"], h3b["ci_low"], h3b["ci_high"], ni_p, adj[2], "non-inferior" if h3b["ci_low"] > -0.10 else "not shown"), ""]
             cs["prespecified"] = {"H1": h1, "H2": h2, "H3a": h3a, "H3b": h3b, "H3b_ni_p": ni_p, "holm": adj, "H1_reading": eq}
         # reviews

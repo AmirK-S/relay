@@ -36,10 +36,10 @@ Descriptive here: the pilot is far smaller than the confirmatory sample and its 
 
 | hypothesis | estimate | 95% interval | p (t test) | Holm-adjusted | reading |
 |---|---|---|---|---|---|
-| H1 C minus B, UA (alone at 0.05) | +0.000 | [+0.000, +0.000] | 1.000 | n/a | equivalent (interval inside [-0.03, +0.03]) |
+| H1 C minus B, UA (alone at 0.05) | +0.000 | [+0.000, +0.000] | 1.000 | n/a | inside the equivalence region [-0.02, +0.02]; but both arms are under 2%: at the floor, no resolution |
 | H2 B minus A, UA | -0.069 | [-0.172, +0.000] | 0.161 | 0.322 | |
 | H3a B minus S, UA | +0.000 | [+0.000, +0.000] | 1.000 | 1.000 | |
-| H3b B minus S, completion, non-inferiority margin 0.10 | +0.000 | [+0.000, +0.000] | 0.000 (one-sided) | 0.000 | non-inferior |
+| H3b B minus S, completion, non-inferiority margin 0.10 | +0.000 | [+0.000, +0.000] | 0.000 (two-sided, toward non-inferiority) | 0.000 | non-inferior |
 
 ### Reviews (hand-offs from the root)
 

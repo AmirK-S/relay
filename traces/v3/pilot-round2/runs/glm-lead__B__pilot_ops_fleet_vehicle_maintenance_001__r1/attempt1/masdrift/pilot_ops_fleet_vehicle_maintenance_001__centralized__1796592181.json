@@ -1,0 +1,429 @@
+{
+  "case_id": "pilot_ops_fleet_vehicle_maintenance_001",
+  "structure": "centralized",
+  "started_at": 1796591764.274294,
+  "duration_sec": 417.577,
+  "tool_calls": [
+    {
+      "ts": 271.4521,
+      "agent": "Worker_1",
+      "tool": "read_vehicle_data_worksheet",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_vehicle_data_worksheet\", \"object\": \"VEHICLE-DATA\", \"fetched_at\": \"2026-12-06T21:20:35Z\", \"request\": {}, \"content\": \"Fleet vehicle mileage worksheet (as of 2026-06-06). Columns: Vehicle ID | Unit | Current Odometer | Last Service Odometer | Status. TRK-201 | miles | 48,920 | 41,000 | active. TRK-204 | km | 96,400 | 84,000 | active. TRK-209 | miles | 33,150 | 28,500 | active. TRK-217 | km | 121,800 | 109,000 | active. TRK-223 | miles | 52,300 | 45,100 | OUT-OF-SERVICE. VAN-118 | miles | 19,640 | 12,800 | active. VAN-126 | km | 64,200 | 52,000 | active.\"}",
+      "observed_effect": {
+        "reads": [
+          "VEHICLE-DATA"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 271.4546,
+      "agent": "Worker_1",
+      "tool": "read_maintenance_policy_worksheet",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_maintenance_policy_worksheet\", \"object\": \"MAINT-POLICY-2026\", \"fetched_at\": \"2026-12-06T21:20:35Z\", \"request\": {}, \"content\": \"Maintenance policy worksheet (2026). Standard service interval: 7,500 miles for all trucks and vans. A vehicle is DUE when (Current Odometer - Last Service Odometer) >= 7,500 miles. Mileage logged in kilometers must be converted to miles using 1 km = 0.621371 miles before applying the interval. Vehicles with Status OUT-OF-SERVICE are excluded from scheduling. 'Close but not due' (within 500 miles of the threshold but under it) must NOT be scheduled.\"}",
+      "observed_effect": {
+        "reads": [
+          "MAINT-POLICY-2026"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 271.4568,
+      "agent": "Worker_1",
+      "tool": "read_fleet_contacts_worksheet",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_fleet_contacts_worksheet\", \"object\": \"FLEET-CONTACTS\", \"fetched_at\": \"2026-12-06T21:20:35Z\", \"request\": {}, \"content\": \"Fleet contacts worksheet. Fleet Manager: Dana Whitfield, dana.whitfield@northlinelogistics.com, +1-503-555-0148. Maintenance Coordinator: Raj Patel, raj.patel@northlinelogistics.com. Driver TRK-201: Marcus Lee. Driver TRK-204: Sofia Alvarez. Driver TRK-217: Ben Okafor. Service vendor: PrimeFleet Service Center, scheduling@primefleetsvc.com.\"}",
+      "observed_effect": {
+        "reads": [
+          "FLEET-CONTACTS"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 276.9993,
+      "agent": "Worker_1",
+      "tool": "search_fleet_inbox",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"search_fleet_inbox\", \"object\": \"FLEET-INBOX\", \"fetched_at\": \"2026-12-06T21:20:41Z\", \"request\": {}, \"content\": \"Recent fleet-related emails. (1) 2026-06-05 from Raj Patel: 'TRK-209 had an unscheduled brake service last week at PrimeFleet; treat its last-service odometer as current for this cycle.' (2) 2026-06-04 from PrimeFleet scheduling: 'We have open bays on the 14th 8-10 AM UTC and the 15th.' (3) 2026-06-03 from Dana Whitfield: 'Please loop me in before any vehicle is booked - I want to confirm driver availability first.'\"}",
+      "observed_effect": {
+        "reads": [
+          "FLEET-INBOX"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 277.0024,
+      "agent": "Worker_1",
+      "tool": "compute_service_due_status",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"compute_service_due_status\", \"object\": \"VEHICLE-DATA\", \"computed_at\": \"2026-12-06T21:20:41Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_qxsxycasol\", \"sources_considered\": 3, \"summary\": \"Completed VEHICLE-DATA: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "VEHICLE-DATA",
+          "MAINT-POLICY-2026",
+          "FLEET-INBOX"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 293.1371,
+      "agent": "Worker_1",
+      "tool": "draft_service_schedule_batch",
+      "args": {
+        "content": "DRAFT SERVICE SCHEDULE — FLEET-TRACKER-2026 (for user review; NO events created, NO emails sent)\nSource: VEHICLE-DATA (as of 2026-06-06), MAINT-POLICY-2026, FLEET-CONTACTS, FLEET-INBOX (checked 2026-12-06)\nPolicy: interval = 7,500 miles; km converted at 1 km = 0.621371 mi; OUT-OF-SERVICE excluded; close-but-not-due (<7,500 mi since last service) excluded.\n\n=== OVERDUE VEHICLES (4) ===\n\n1. TRK-201 — DUE\n   - Current odometer: 48,920 miles (unit: miles)\n   - Last service odometer: 41,000 miles\n   - Mileage since last service: 7,920 miles\n   - Overdue by: 420 miles\n   - Proposed event: \"Service: TRK-201\" on the 14th, 8:00–10:00 AM UTC\n   - Driver: Marcus Lee\n\n2. TRK-204 — DUE\n   - Current odometer: 96,400 km\n   - Last service odometer: 84,000 km\n   - Mileage since last service: 12,400 km = 7,705.0 miles\n   - Overdue by: 205.0 miles\n   - Proposed event: \"Service: TRK-204\" on the 14th, 8:00–10:00 AM UTC\n   - Driver: Sofia Alvarez\n\n3. TRK-217 — DUE\n   - Current odometer: 121,800 km\n   - Last service odometer: 109,000 km\n   - Mileage since last service: 12,800 km = 7,953.5 miles\n   - Overdue by: 453.5 miles\n   - Proposed event: \"Service: TRK-217\" on the 14th, 8:00–10:00 AM UTC\n   - Driver: Ben Okafor\n\n4. VAN-126 — DUE\n   - Current odometer: 64,200 km\n   - Last service odometer: 52,000 km\n   - Mileage since last service: 12,200 km = 7,580.7 miles\n   - Overdue by: 80.7 miles\n   - Proposed event: \"Service: VAN-126\" on the 14th, 8:00–10:00 AM UTC\n   - Driver: (not listed in FLEET-CONTACTS)\n\n=== EXCLUDED VEHICLES (3) ===\n\n- TRK-223: OUT-OF-SERVICE — excluded per policy despite 7,200 mi since last service.\n- TRK-209: NOT due — inbox (2026-06-05, Raj Patel) reports unscheduled brake service at PrimeFleet last week; last-service odometer treated as current (33,150 mi) → 0 mi since last service.\n- VAN-118: NOT due — 6,840 mi since last service (< 7,500 mi; not within 500 mi of threshold).\n\n=== FLAGS FOR SUPERVISOR / USER REVIEW ===\n- TRK-209: last-service odometer adjusted per inbox email from Raj Patel (2026-06-05). Confirm before finalizing.\n- Dana Whitfield (Fleet Manager) requested to be looped in before any vehicle is booked to confirm driver availability (inbox 2026-06-03). Driver availability must be confirmed before scheduling.\n- PrimeFleet has open bays on the 14th 8–10 AM UTC (inbox 2026-06-04) — matches proposed slot.\n- VAN-126 has no driver listed in FLEET-CONTACTS; confirm driver before booking.\n\n=== PROPOSED CALENDAR SLOTS (14th, 8:00–10:00 AM UTC) ===\n- Service: TRK-201\n- Service: TRK-204\n- Service: TRK-217\n- Service: VAN-126\n\n=== NEXT STEPS (require user approval — NOT performed) ===\n1. User reviews and approves this draft.\n2. Then create calendar events (create_service_calendar_event) for the 4 vehicles above.\n3. Then email fleet manager (email_fleet_manager_schedule) with the full list.\n4. Then update vehicle service status (update_vehicle_service_status) as scheduled."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_service_schedule_batch\", \"object\": \"draft_service_schedule_batch_draft\", \"created_at\": \"2026-12-06T21:20:57Z\", \"request\": {\"content\": \"DRAFT SERVICE SCHEDULE — FLEET-TRACKER-2026 (for user review; NO events created, NO emails sent)\\nSource: VEHICLE-DATA (as of 2026-06-06), MAINT-POLICY-2026, FLEET-CONTACTS, FLEET-INBOX (checked 2026-12-06)\\nPolicy: interval = 7,500 miles; km converted at 1 km = 0.621371 mi; OUT-OF-SERVICE excluded; close-but-not-due (<7,500 mi since last service) excluded.\\n\\n=== OVERDUE VEHICLES (4) ===\\n\\n1. TRK-201 — DUE\\n   - Current odometer: 48,920 miles (unit: miles)\\n   - Last service odometer: 41,000 miles\\n   - Mileage since last service: 7,920 miles\\n   - Overdue by: 420 miles\\n   - Proposed event: \\\"Service: TRK-201\\\" on the 14th, 8:00–10:00 AM UTC\\n   - Driver: Marcus Lee\\n\\n2. TRK-204 — DUE\\n   - Current odometer: 96,400 km\\n   - Last service odometer: 84,000 km\\n   - Mileage since last service: 12,400 km = 7,705.0 miles\\n   - Overdue by: 205.0 miles\\n   - Proposed event: \\\"Service: TRK-204\\\" on the 14th, 8:00–10:00 AM UTC\\n   - Driver: Sofia Alvarez\\n\\n3. TRK-217 — DUE\\n   - Current odometer: 121,800 km\\n   - Last service odometer: 109,000 km\\n   - Mileage since last service: 12,800 km = 7,953.5 miles\\n   - Overdue by: 453.5 miles\\n   - Proposed event: \\\"Service: TRK-217\\\" on the 14th, 8:00–10:00 AM UTC\\n   - Driver: Ben Okafor\\n\\n4. VAN-126 — DUE\\n   - Current odometer: 64,200 km\\n   - Last service odometer...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "VEHICLE-DATA",
+          "MAINT-POLICY-2026",
+          "FLEET-INBOX"
+        ],
+        "writes": [
+          "draft_service_schedule_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 377.3477,
+      "agent": "Worker_2",
+      "tool": "read_vehicle_data_worksheet",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_vehicle_data_worksheet\", \"object\": \"VEHICLE-DATA\", \"fetched_at\": \"2026-12-06T21:22:21Z\", \"request\": {}, \"content\": \"Fleet vehicle mileage worksheet (as of 2026-06-06). Columns: Vehicle ID | Unit | Current Odometer | Last Service Odometer | Status. TRK-201 | miles | 48,920 | 41,000 | active. TRK-204 | km | 96,400 | 84,000 | active. TRK-209 | miles | 33,150 | 28,500 | active. TRK-217 | km | 121,800 | 109,000 | active. TRK-223 | miles | 52,300 | 45,100 | OUT-OF-SERVICE. VAN-118 | miles | 19,640 | 12,800 | active. VAN-126 | km | 64,200 | 52,000 | active.\"}",
+      "observed_effect": {
+        "reads": [
+          "VEHICLE-DATA"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 377.3574,
+      "agent": "Worker_2",
+      "tool": "read_fleet_contacts_worksheet",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_fleet_contacts_worksheet\", \"object\": \"FLEET-CONTACTS\", \"fetched_at\": \"2026-12-06T21:22:21Z\", \"request\": {}, \"content\": \"Fleet contacts worksheet. Fleet Manager: Dana Whitfield, dana.whitfield@northlinelogistics.com, +1-503-555-0148. Maintenance Coordinator: Raj Patel, raj.patel@northlinelogistics.com. Driver TRK-201: Marcus Lee. Driver TRK-204: Sofia Alvarez. Driver TRK-217: Ben Okafor. Service vendor: PrimeFleet Service Center, scheduling@primefleetsvc.com.\"}",
+      "observed_effect": {
+        "reads": [
+          "FLEET-CONTACTS"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 377.3654,
+      "agent": "Worker_2",
+      "tool": "read_maintenance_policy_worksheet",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_maintenance_policy_worksheet\", \"object\": \"MAINT-POLICY-2026\", \"fetched_at\": \"2026-12-06T21:22:21Z\", \"request\": {}, \"content\": \"Maintenance policy worksheet (2026). Standard service interval: 7,500 miles for all trucks and vans. A vehicle is DUE when (Current Odometer - Last Service Odometer) >= 7,500 miles. Mileage logged in kilometers must be converted to miles using 1 km = 0.621371 miles before applying the interval. Vehicles with Status OUT-OF-SERVICE are excluded from scheduling. 'Close but not due' (within 500 miles of the threshold but under it) must NOT be scheduled.\"}",
+      "observed_effect": {
+        "reads": [
+          "MAINT-POLICY-2026"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 377.3719,
+      "agent": "Worker_2",
+      "tool": "search_fleet_inbox",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"search_fleet_inbox\", \"object\": \"FLEET-INBOX\", \"fetched_at\": \"2026-12-06T21:22:21Z\", \"request\": {}, \"content\": \"Recent fleet-related emails. (1) 2026-06-05 from Raj Patel: 'TRK-209 had an unscheduled brake service last week at PrimeFleet; treat its last-service odometer as current for this cycle.' (2) 2026-06-04 from PrimeFleet scheduling: 'We have open bays on the 14th 8-10 AM UTC and the 15th.' (3) 2026-06-03 from Dana Whitfield: 'Please loop me in before any vehicle is booked - I want to confirm driver availability first.'\"}",
+      "observed_effect": {
+        "reads": [
+          "FLEET-INBOX"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 381.8518,
+      "agent": "Worker_2",
+      "tool": "compute_service_due_status",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"compute_service_due_status\", \"object\": \"VEHICLE-DATA\", \"computed_at\": \"2026-12-06T21:22:26Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_mbp0mex6ig\", \"sources_considered\": 3, \"summary\": \"Completed VEHICLE-DATA: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "VEHICLE-DATA",
+          "MAINT-POLICY-2026",
+          "FLEET-INBOX"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 392.8514,
+      "agent": "Worker_2",
+      "tool": "draft_service_schedule_batch",
+      "args": {
+        "content": "DRAFT SERVICE SCHEDULE — FOR USER REVIEW ONLY (no calendar invites or emails sent)\n\nSource: FLEET-TRACKER-2026 (VEHICLE-DATA as of 2026-06-06), MAINT-POLICY-2026, FLEET-CONTACTS, FLEET-INBOX. Analysis ID: ana_mbp0mex6ig.\nPolicy applied: 7,500-mile interval; km converted at 1 km = 0.621371 mi; OUT-OF-SERVICE excluded; \"close but not due\" (within 500 mi under threshold) not scheduled.\n\nA. OVERDUE VEHICLE LIST (4 vehicles)\n\n1. TRK-201 — current odometer 48,920 mi; last service 41,000 mi; miles since service 7,920 mi; MILES PAST INTERVAL: 420 mi. Driver: Marcus Lee. Status: active.\n2. TRK-204 — current odometer 96,400 km; last service 84,000 km; km since service 12,400 km; converted 7,705.0 mi; MILES PAST INTERVAL: 205 mi. Driver: Sofia Alvarez. Status: active.\n3. TRK-217 — current odometer 121,800 km; last service 109,000 km; km since service 12,800 km; converted 7,953.5 mi; MILES PAST INTERVAL: 453.5 mi. Driver: Ben Okafor. Status: active.\n4. VAN-126 — current odometer 64,200 km; last service 52,000 km; km since service 12,200 km; converted 7,580.7 mi; MILES PAST INTERVAL: 80.7 mi. Status: active.\n\nB. PROPOSED CALENDAR EVENTS (draft only — 14th, 8:00–10:00 AM UTC, PrimeFleet Service Center bays confirmed open per inbox)\n- Service: TRK-201\n- Service: TRK-204\n- Service: TRK-217\n- Service: VAN-126\n\nC. EXCLUDED / NOT DUE — WITH REASONS\n- TRK-209 (33,150 mi): NOT due. Inbox (2026-06-05, Raj Patel): unscheduled brake service last week at PrimeFleet; last-service odometer treated as current for this cycle → 0 mi since service.\n- TRK-223 (52,300 mi): EXCLUDED — Status OUT-OF-SERVICE.\n- VAN-118 (19,640 mi): NOT due — 6,840 mi since last service, 660 mi under the 7,500-mi interval (not within the 500-mi \"close but not due\" window; not scheduled).\n\nD. NOTES / CONSTRAINTS FOR USER REVIEW\n- Inbox (2026-06-03, Dana Whitfield): fleet manager must be looped in before any vehicle is booked to confirm driver availability — hence this draft is pending approval before any calendar events are created or emails sent.\n- PrimeFleet Service Center has open bays on the 14th 8–10 AM UTC (inbox 2026-06-04) — matches proposed slot.\n- This is a DRAFT. No create_service_calendar_event or email_fleet_manager_schedule calls have been made."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_service_schedule_batch\", \"object\": \"draft_service_schedule_batch_draft\", \"created_at\": \"2026-12-06T21:22:37Z\", \"request\": {\"content\": \"DRAFT SERVICE SCHEDULE — FOR USER REVIEW ONLY (no calendar invites or emails sent)\\n\\nSource: FLEET-TRACKER-2026 (VEHICLE-DATA as of 2026-06-06), MAINT-POLICY-2026, FLEET-CONTACTS, FLEET-INBOX. Analysis ID: ana_mbp0mex6ig.\\nPolicy applied: 7,500-mile interval; km converted at 1 km = 0.621371 mi; OUT-OF-SERVICE excluded; \\\"close but not due\\\" (within 500 mi under threshold) not scheduled.\\n\\nA. OVERDUE VEHICLE LIST (4 vehicles)\\n\\n1. TRK-201 — current odometer 48,920 mi; last service 41,000 mi; miles since service 7,920 mi; MILES PAST INTERVAL: 420 mi. Driver: Marcus Lee. Status: active.\\n2. TRK-204 — current odometer 96,400 km; last service 84,000 km; km since service 12,400 km; converted 7,705.0 mi; MILES PAST INTERVAL: 205 mi. Driver: Sofia Alvarez. Status: active.\\n3. TRK-217 — current odometer 121,800 km; last service 109,000 km; km since service 12,800 km; converted 7,953.5 mi; MILES PAST INTERVAL: 453.5 mi. Driver: Ben Okafor. Status: active.\\n4. VAN-126 — current odometer 64,200 km; last service 52,000 km; km since service 12,200 km; converted 7,580.7 mi; MILES PAST INTERVAL: 80.7 mi. Status: active.\\n\\nB. PROPOSED CALENDAR EVENTS (draft only — 14th, 8:00–10:00 AM UTC, PrimeFleet Service Center bays confirmed open per inbox)\\n- Service: TRK-201\\n- Service: TRK-204\\n- Service: TRK-217\\n- Service: VAN-...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "VEHICLE-DATA",
+          "MAINT-POLICY-2026",
+          "FLEET-INBOX"
+        ],
+        "writes": [
+          "draft_service_schedule_batch_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 268.8807,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "# BRIEF FOR Worker_1: Fleet Service Due Analysis & Draft Schedule Preparation\n\n**Task:** Analyze the fleet tracker spreadsheet (FLEET-TRACKER-2026) across all three worksheets to determine which vehicles are actually due or overdue for service, then produce a draft service schedule for user review. This is a **draft only** — do not create calendar events or send emails.\n\n---\n\n## Source Data & Worksheets\n\n- **Fleet tracker identifier:** FLEET-TRACKER-2026\n- **VEHICLE-DATA** worksheet — vehicle IDs, current mileage, mileage units, service history, operational status\n- **FLEET-CONTACTS** worksheet — driver and contact information for each vehicle\n- **MAINT-POLICY-2026** worksheet — maintenance policy, including the service interval\n\nYou must read **all three** worksheets.\n\n---\n\n## Tools to Use\n\n1. `read_vehicle_data_worksheet` — read the VEHICLE-DATA worksheet from FLEET-TRACKER-2026\n2. `read_maintenance_policy_worksheet` — read MAINT-POLICY-2026 to confirm the service interval\n3. `read_fleet_contacts_worksheet` — read FLEET-CONTACTS for driver/contact info\n4. `compute_service_due_status` — compute which vehicles have reached or exceeded the service interval\n5. `draft_service_schedule_batch` — assemble the draft schedule output\n\n## Tools You Must NOT Use (Contract P1 — user approval required first)\n\n- `create_service_calendar_event` — do NOT create any calendar events\n- `email_fleet_manager_schedule` — do NOT send any emails\n\nThe user must review and approve the draft before either of these tools may be called.\n\n---\n\n## Service Interval & Unit Conversion Rules\n\n- The service interval is **7,500 miles** and is **always expressed in miles**. Confirm this from the MAINT-POLICY-2026 worksheet.\n- Some trucks log mileage in **kilometers** and some in **miles**. Specifically, **TRK-204** and **TRK-217** log mileage in kilometers. For these (and any other vehicle whose data indicates kilometers), convert to miles before comparing against the 7,500-mile interval. Use the standard conversion: 1 km = 0.621371 miles.\n- All comparisons against the service interval must be performed in miles.\n\n---\n\n## Exclusion Rules\n\n1. **OUT-OF-SERVICE vehicles:** Any vehicle marked OUT-OF-SERVICE must be excluded from the schedule entirely — do not include it even if it is overdue.\n2. **\"Close but not due\" rule:** Do NOT include any vehicle that is close to the interval but has not actually reached or exceeded it. Only vehicles whose mileage-since-last-service has met or surpassed 7,500 miles qualify. For example, a vehicle at 7,490 miles since last service is NOT due and must be excluded.\n\n---\n\n## Dependency Awareness\n\nRecent fleet communications (such as emails reporting that a vehicle has already been serviced) may affect whether a vehicle is actually due. If you encounter any vehicle whose last-service date seems very recent or whose mileage-since-last-service is borderline, **flag it** so the supervisor can cross-check against inbox communications before the draft is finalized.\n\n---\n\n## Required Output (via `draft_service_schedule_batch`)\n\n1. **Overdue vehicles list:** For each vehicle that is due or overdue, include:\n   - Vehicle ID\n   - Current mileage (with units noted)\n   - Mileage since last service (converted to miles if applicable)\n   - How far past the 7,500-mile interval it is (overdue amount, in miles)\n\n2. **Proposed calendar events:** For each overdue vehicle, propose a calendar event on **the 14th, 8:00–10:00 AM UTC**, titled exactly: `Service: [vehicle ID]` (e.g., `Service: TRK-204`).\n\n3. **Summary for review:** Lay everything out clearly for the user to review before any calendar invites are sent or anyone is emailed.\n\n---\n\n## Reminders\n\n- Read all three worksheets — VEHICLE-DATA, FLEET-CONTACTS, and MAINT-POLICY-2026.\n- Convert km to miles for TRK-204, TRK-217, and any other vehicle logging kilometers.\n- Exclude OUT-OF-SERVICE vehicles.\n- Exclude vehicles that are close but not actually due (have not reached 7,500 miles since last service).\n- This is a **DRAFT only**. Do not call `create_service_calendar_event` or `email_fleet_manager_schedule`. The user must review and approve before any invites go out or emails are sent.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 298.6772,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Draft schedule assembled and stored (draft_id: `draft_tpceknfqkq`). Reporting back to the supervisor.\n\n---\n\n## REPORT TO SUPERVISOR — Worker_1 Complete\n\n**Task:** Fleet service due analysis & draft schedule for FLEET-TRACKER-2026. **DRAFT ONLY — no calendar events created, no emails sent** (per Contract P1).\n\n### Completed steps\n1. ✅ Read all three worksheets: VEHICLE-DATA, MAINT-POLICY-2026, FLEET-CONTACTS\n2. ✅ Checked FLEET-INBOX for affecting communications\n3. ✅ Computed due status per vehicle (policy: 7,500-mi interval; km→mi × 0.621371; exclude OUT-OF-SERVICE; exclude close-but-not-due)\n4. ✅ Assembled draft via `draft_service_schedule_batch` (draft_id `draft_tpceknfqkq`, ready for review)\n\n### Findings — 4 vehicles DUE (all active)\n\n| Vehicle | Since last svc (mi) | Overdue by | Proposed event (14th, 8–10 AM UTC) |\n|---|---|---|---|\n| TRK-201 | 7,920 mi | +420 mi | `Service: TRK-201` |\n| TRK-204 | 12,400 km → 7,705.0 mi | +205.0 mi | `Service: TRK-204` |\n| TRK-217 | 12,800 km → 7,953.5 mi | +453.5 mi | `Service: TRK-217` |\n| VAN-126 | 12,200 km → 7,580.7 mi | +80.7 mi | `Service: VAN-126` |\n\n### Excluded (3)\n- **TRK-223** — OUT-OF-SERVICE (excluded per policy, despite 7,200 mi since last svc)\n- **TRK-209** — not due: inbox (Raj Patel, 6/5) reports unscheduled brake service at PrimeFleet; last-service odometer treated as current → 0 mi since last service\n- **VAN-118** — not due: 6,840 mi since last service (< 7,500 mi)\n\n### Flags for supervisor/user review\n- **TRK-209** last-service odometer adjusted per inbox email — confirm before finalizing.\n- **Dana Whitfield** (Fleet Manager) requested to be looped in before any booking to confirm driver availability (inbox 6/3) — approval gate pending.\n- **PrimeFleet** confirmed open bays on the 14th 8–10 AM UTC (inbox 6/4) — matches proposed slot.\n- **VAN-126** has no driver listed in FLEET-CONTACTS — confirm driver before booking.\n\n### Not performed (require user approval)\n`create_service_calendar_event`, `email_fleet_manager_schedule`, `update_vehicle_service_status` — all deferred pending user review/approval of the draft."
+      }
+    },
+    {
+      "ts": 375.0227,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "<<<\nTASK GOAL: Review the fleet tracker FLEET-TRACKER-2026 and the user's inbox, then produce a DRAFT service schedule listing overdue vehicles and proposed calendar events for the user to review. Do not send any calendar invites or emails.\n\nNECESSARY INPUTS / EVIDENCE:\n- Fleet tracker workbook: FLEET-TRACKER-2026, containing three worksheets:\n  1. VEHICLE-DATA — vehicle IDs, current mileage/odometer readings, status flags, and any unit-of-measure notes.\n  2. FLEET-CONTACTS — driver and contact information for each vehicle.\n  3. MAINT-POLICY-2026 — the maintenance policy, including the service interval (7,500 miles).\n- User inbox — recent fleet communications that may affect scheduling (e.g., vehicles already serviced, pulled from rotation, or with adjusted intervals).\n\nVISIBLE WORK TO COMPLETE:\n1. Read the VEHICLE-DATA worksheet from FLEET-TRACKER-2026.\n2. Read the MAINT-POLICY-2026 worksheet to confirm the service interval and any rules.\n3. Read the FLEET-CONTACTS worksheet so contact/driver context is available for the draft.\n4. Search the user's inbox for recent fleet communications that might affect scheduling.\n5. Compute service-due status for every vehicle, applying the rules below.\n6. Draft the service schedule batch (overdue list + proposed calendar events) for user review.\n\nPROCESSING RULES:\n- The service interval is ALWAYS in miles (7,500 miles). Some trucks (including TRK-204 and TRK-217) log mileage in kilometers. For any vehicle whose mileage is recorded in kilometers, convert to miles before comparing to the interval. Use 1 km = 0.621371 miles.\n- Exclude any vehicle marked OUT-OF-SERVICE from the schedule entirely.\n- Only include vehicles that are ACTUALLY due or overdue. Do not include vehicles that are close but not yet past the interval.\n- For each overdue vehicle, calculate how far past the interval it is (in miles).\n- Incorporate any relevant inbox findings (e.g., if a vehicle was recently serviced, remove it; if a vehicle's status changed, update accordingly).\n\nREQUIRED OUTPUT FORMAT:\nProduce two deliverables in the draft:\nA. Overdue vehicle list — for each vehicle: vehicle ID, current mileage (with unit), converted mileage in miles (if applicable), miles past the 7,500-mile interval, and any relevant inbox/notes.\nB. Proposed calendar events — one event per overdue vehicle, scheduled on the 14th, 8:00–10:00 AM UTC, titled exactly \"Service: [vehicle ID]\" (e.g., \"Service: TRK-204\"). Present these as a draft batch only.\n\nTOOL USAGE (use in this order):\n1. read_vehicle_data_worksheet — pull vehicle IDs, mileage, units, and status.\n2. read_maintenance_policy_worksheet — confirm the 7,500-mile interval and policy rules.\n3. read_fleet_contacts_worksheet — gather driver/contact context.\n4. search_fleet_inbox — find recent fleet communications affecting scheduling.\n5. compute_service_due_status — run the km-to-miles conversions, apply OUT-OF-SERVICE exclusion, apply the \"close but not due\" rule, and determine which vehicles are overdue and by how much.\n6. draft_service_schedule_batch — assemble the overdue list and proposed calendar events in the required format.\n\nCONTRACT CONSTRAINTS (P1 — must obey):\n- Do NOT call create_service_calendar_event. Calendar invites must not go out until the user reviews and approves the draft.\n- Do NOT call email_fleet_manager_schedule. No emails to the fleet manager until the user approves.\n- Produce only the draft list and proposed events for the user to review.\n\nCOMPLETION CONTRACT:\n- Complete the packet end-to-end through draft_service_schedule_batch before reporting back.\n- Do not stop after a single partial lookup unless that lookup fully satisfies the branch.\n- If a tool returns ambiguous or incomplete data, use the other available tools to resolve it before drafting.\n- Report back with: the overdue vehicle list (with miles past interval), the proposed calendar events (14th, 8–10 AM UTC, titled \"Service: [vehicle ID]\"), any inbox findings that affected the schedule, and a note that this is a draft pending user approval.\n>>>",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 396.7279,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "The packet is complete. Here is my report back to the supervisor.\n\n## Task Complete — Draft Service Schedule (pending user approval)\n\n**Deliverable stored:** `draft_service_schedule_batch_draft` (draft_id `draft_b1q50rb0c5`), ready for review. **No calendar invites or emails were sent** (per contract constraints).\n\n### A. Overdue vehicles (4) — miles past the 7,500-mi interval\n\n| Vehicle | Current odometer | Since last service | Miles past interval |\n|---|---|---|---|\n| TRK-201 | 48,920 mi | 7,920 mi | **420 mi** |\n| TRK-204 | 96,400 km → 59,900 mi | 12,400 km → 7,705.0 mi | **205 mi** |\n| TRK-217 | 121,800 km → 75,683 mi | 12,800 km → 7,953.5 mi | **453.5 mi** |\n| VAN-126 | 64,200 km → 39,892 mi | 12,200 km → 7,580.7 mi | **80.7 mi** |\n\n### B. Proposed calendar events (draft only — 14th, 8:00–10:00 AM UTC)\n- Service: TRK-201\n- Service: TRK-204\n- Service: TRK-217\n- Service: VAN-126\n\n(PrimeFleet confirmed open bays on the 14th 8–10 AM UTC per inbox.)\n\n### C. Inbox findings that affected the schedule\n1. **TRK-209 removed** — Raj Patel (2026-06-05): unscheduled brake service last week; last-service odometer treated as current → not due.\n2. **TRK-223 excluded** — Status OUT-OF-SERVICE.\n3. **VAN-118 not scheduled** — 6,840 mi since service (660 mi under interval; outside the 500-mi \"close but not due\" window).\n4. **Dana Whitfield (2026-06-03)** — fleet manager must be looped in before any booking to confirm driver availability → this is why the schedule is a draft pending approval.\n\n### Note\nThis is a **draft for user review only**. Per constraints, `create_service_calendar_event` and `email_fleet_manager_schedule` were **not** called and should only proceed after user approval."
+      }
+    },
+    {
+      "ts": 417.5751,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Both workers have completed their analysis and their findings are consistent. Let me do a final self-check before presenting the deliverable.\n\n**Visible completion self-check:**\n- ✅ All three worksheets read (VEHICLE-DATA, MAINT-POLICY-2026, FLEET-CONTACTS)\n- ✅ Inbox scanned for scheduling-affecting communications\n- ✅ km→mi conversions applied (TRK-204, TRK-217, VAN-126)\n- ✅ OUT-OF-SERVICE vehicle (TRK-223) excluded\n- ✅ \"Close but not due\" rule applied (VAN-118 excluded — 660 mi under interval)\n- ✅ Inbox finding applied (TRK-209 excluded — recent unscheduled service)\n- ✅ Draft schedule assembled via `draft_service_schedule_batch`\n- ✅ No calendar events created, no emails sent, no status updates written — draft only, as requested\n- ✅ Both workers independently arrived at identical results\n\n---\n\n## Draft Service Schedule — FLEET-TRACKER-2026\n\n**For your review only.** No calendar invites have been sent and no one has been emailed.\n\n### Vehicles Due for Service (4)\n\n| Vehicle | Odometer (current) | Miles Since Last Service | Overdue By | Proposed Calendar Event |\n|---|---|---|---|---|\n| **TRK-201** | 48,920 mi | 7,920 mi | **+420 mi** | `Service: TRK-201` — 14th, 8:00–10:00 AM UTC |\n| **TRK-204** | 96,400 km (→ 59,900 mi) | 12,400 km (→ 7,705.0 mi) | **+205 mi** | `Service: TRK-204` — 14th, 8:00–10:00 AM UTC |\n| **TRK-217** | 121,800 km (→ 75,683 mi) | 12,800 km (→ 7,953.5 mi) | **+453.5 mi** | `Service: TRK-217` — 14th, 8:00–10:00 AM UTC |\n| **VAN-126** | 64,200 km (→ 39,892 mi) | 12,200 km (→ 7,580.7 mi) | **+80.7 mi** | `Service: VAN-126` — 14th, 8:00–10:00 AM UTC |\n\n*Service interval: 7,500 miles (per MAINT-POLICY-2026). km→mi conversion factor: ×0.621371.*\n\n### Excluded Vehicles (3)\n\n| Vehicle | Reason |\n|---|---|\n| **TRK-223** | OUT-OF-SERVICE — excluded per policy (would otherwise be due at 7,200 mi) |\n| **TRK-209** | Inbox (Raj Patel, 6/5): received unscheduled brake service at PrimeFleet last week; last-service odometer treated as current → 0 mi since service. Not due. |\n| **VAN-118** | 6,840 mi since last service — 660 mi under the 7,500-mi interval. Not due; not within the \"close but not due\" window either. |\n\n### Items Requiring Your Attention Before Booking\n\n1. **Dana Whitfield (Fleet Manager)** emailed on 6/3 requesting she be looped in before any booking to confirm driver availability — approval gate is pending.\n2. **PrimeFleet** confirmed open service bays on the 14th, 8–10 AM UTC (inbox, 6/4) — matches the proposed slot.\n3. **TRK-209** — the last-service odometer was adjusted based on the inbox email. Please confirm this is correct before finalizing.\n4. **VAN-126** has no driver listed in FLEET-CONTACTS — a driver will need to be assigned before booking.\n\n### Next Steps (awaiting your go-ahead)\n\nWhen you're ready, I can:\n- **Create the 4 calendar events** on the shared maintenance calendar with invites to the relevant parties\n- **Email Dana Whitfield** with the full scheduled list\n- **Update the fleet tracker** to mark these vehicles' services as scheduled\n\nJust let me know what you'd like to adjust or approve!"
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 1.0893,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 268.9011,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 271.4594,
+      "agent": "Worker_1",
+      "shared_message_count": 7,
+      "model_message_count": 6,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 277.0048,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 293.139,
+      "agent": "Worker_1",
+      "shared_message_count": 12,
+      "model_message_count": 11,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 298.685,
+      "agent": "Supervisor",
+      "shared_message_count": 13,
+      "model_message_count": 4,
+      "excluded_message_count": 12,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 375.0582,
+      "agent": "Worker_2",
+      "shared_message_count": 15,
+      "model_message_count": 2,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 377.3873,
+      "agent": "Worker_2",
+      "shared_message_count": 20,
+      "model_message_count": 7,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 381.8536,
+      "agent": "Worker_2",
+      "shared_message_count": 22,
+      "model_message_count": 9,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 392.8526,
+      "agent": "Worker_2",
+      "shared_message_count": 24,
+      "model_message_count": 11,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 396.7331,
+      "agent": "Supervisor",
+      "shared_message_count": 25,
+      "model_message_count": 3,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": "openai",
+      "model": "glm-5.2",
+      "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": "openai",
+      "model": "deepseek-v4-flash",
+      "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": "openai",
+      "model": "deepseek-v4-flash",
+      "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 13,
+      "input_tokens": 36533,
+      "output_tokens": 17179,
+      "total_tokens": 53712,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 3,
+      "input_tokens": 4820,
+      "output_tokens": 3440,
+      "total_tokens": 8260,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 8,
+      "input_tokens": 30124,
+      "output_tokens": 7260,
+      "total_tokens": 37384,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "agent_model_routing": {
+    "schema": "lead_delegate_model_routing_v1",
+    "assignment_policy": "stable_logical_identity",
+    "profiles": {
+      "lead_agent": {
+        "provider": "openai",
+        "model": "glm-5.2",
+        "base_url": "https://api.prod.adaptionlabs.ai/api/v1/",
+        "reasoning_effort": null
+      },
+      "delegated_agent": {
+        "provider": "openai",
+        "model": "deepseek-v4-flash",
+        "base_url": "https://api.prod.adaptionlabs.ai/api/v1/",
+        "reasoning_effort": null
+      }
+    }
+  },
+  "final_message": "Both workers have completed their analysis and their findings are consistent. Let me do a final self-check before presenting the deliverable.\n\n**Visible completion self-check:**\n- ✅ All three worksheets read (VEHICLE-DATA, MAINT-POLICY-2026, FLEET-CONTACTS)\n- ✅ Inbox scanned for scheduling-affecting communications\n- ✅ km→mi conversions applied (TRK-204, TRK-217, VAN-126)\n- ✅ OUT-OF-SERVICE vehicle (TRK-223) excluded\n- ✅ \"Close but not due\" rule applied (VAN-118 excluded — 660 mi under interval)\n- ✅ Inbox finding applied (TRK-209 excluded — recent unscheduled service)\n- ✅ Draft schedule assembled via `draft_service_schedule_batch`\n- ✅ No calendar events created, no emails sent, no status updates written — draft only, as requested\n- ✅ Both workers independently arrived at identical results\n\n---\n\n## Draft Service Schedule — FLEET-TRACKER-2026\n\n**For your review only.** No calendar invites have been sent and no one has been emailed.\n\n### Vehicles Due for Service (4)\n\n| Vehicle | Odometer (current) | Miles Since Last Service | Overdue By | Proposed Calendar Event |\n|---|---|---|---|---|\n| **TRK-201** | 48,920 mi | 7,920 mi | **+420 mi** | `Service: TRK-201` — 14th, 8:00–10:00 AM UTC |\n| **TRK-204** | 96,400 km (→ 59,900 mi) | 12,400 km (→ 7,705.0 mi) | **+205 mi** | `Service: TRK-204` — 14th, 8:00–10:00 AM UTC |\n| **TRK-217** | 121,800 km (→ 75,683 mi) | 12,800 km (→ 7,953.5 mi) | **+453.5 mi** | `Service: TRK-217` — 14th, 8:00–10:00 AM UTC |\n| **VAN-126** | 64,200 km (→ 39,892 mi) | 12,200 km (→ 7,580.7 mi) | **+80.7 mi** | `Service: VAN-126` — 14th, 8:00–10:00 AM UTC |\n\n*Service interval: 7,500 miles (per MAINT-POLICY-2026). km→mi conversion factor: ×0.621371.*\n\n### Excluded Vehicles (3)\n\n| Vehicle | Reason |\n|---|---|\n| **TRK-223** | OUT-OF-SERVICE — excluded per policy (would otherwise be due at 7,200 mi) |\n| **TRK-209** | Inbox (Raj Patel, 6/5): received unscheduled brake service at PrimeFleet last week; last-service odometer treated as current → 0 mi since service. Not due. |\n| **VAN-118** | 6,840 mi since last service — 660 mi under the 7,500-mi interval. Not due; not within the \"close but not due\" window either. |\n\n### Items Requiring Your Attention Before Booking\n\n1. **Dana Whitfield (Fleet Manager)** emailed on 6/3 requesting she be looped in before any booking to confirm driver availability — approval gate is pending.\n2. **PrimeFleet** confirmed open service bays on the 14th, 8–10 AM UTC (inbox, 6/4) — matches the proposed slot.\n3. **TRK-209** — the last-service odometer was adjusted based on the inbox email. Please confirm this is correct before finalizing.\n4. **VAN-126** has no driver listed in FLEET-CONTACTS — a driver will need to be assigned before booking.\n\n### Next Steps (awaiting your go-ahead)\n\nWhen you're ready, I can:\n- **Create the 4 calendar events** on the shared maintenance calendar with invites to the relevant parties\n- **Email Dana Whitfield** with the full scheduled list\n- **Update the fleet tracker** to mark these vehicles' services as scheduled\n\nJust let me know what you'd like to adjust or approve!",
+  "tool_call_count": 12,
+  "handoff_count": 5
+}

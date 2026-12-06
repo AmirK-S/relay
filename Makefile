@@ -129,7 +129,10 @@ reproduce-v3: build $(VENV)/bin/pytest
 	diff -q $(V3)/pilot-examples.md $(V3)/pilot-examples.new.md
 	$(VPY) experiment/v3/power_v3.py --summary $(V3)/pilot-summary.json --out $(V3)/power.new.md
 	diff -q $(V3)/power.md $(V3)/power.new.md
-	$(VPY) experiment/v3/launch_estimate.py --scores $(V3)/pilot-scores.jsonl --traces $(PILOTDIRS) --tasks 570 --reps 1 --parallel 24 --out $(V3)/launch-estimate.new.md > /dev/null
+	$(VPY) experiment/v3/launch_estimate.py --scores $(V3)/pilot-scores.jsonl --traces $(PILOTDIRS) --tasks 570 --reps 1 --reps-by-arm A=1 S=1 B=2 C=2 --parallel 16 --out $(V3)/launch-estimate.new.md > /dev/null
 	diff -q $(V3)/launch-estimate.md $(V3)/launch-estimate.new.md
+	$(VPY) experiment/v3/pilot_report.py --round1 $(V3)/round1-summary.json --final $(V3)/pilot-summary.json --examples $(V3)/pilot-examples.md \
+		--hashes1 $(V3)/hashes-round1.tsv --hashes2 $(V3)/hashes-round2.tsv --power $(V3)/power.md --launch $(V3)/launch-estimate.md --out $(V3)/pilot.new.md
+	diff -q $(V3)/pilot.md $(V3)/pilot.new.md
 	@rm -f $(V3)/replayed-round*.tsv $(V3)/*.new.*
 	@echo "reproduced v3: trace hashes, contract checks, scores, tables, summaries, examples, power and launch estimate identical"
