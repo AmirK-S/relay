@@ -1,0 +1,32 @@
+diff --git a/agent_react.py b/agent_react.py
+index 2607394..4e8331e 100644
+--- a/agent_react.py
++++ b/agent_react.py
+@@ -61,6 +61,11 @@ from langgraph.types import Command
+ from typing_extensions import Annotated
+ 
+ from dataset import visible_view
++
++try:  # Relay v3 study hook: absent in an unpatched checkout, a no-op unless RELAY_ARM is set
++    from relay_v3.hook import current_hook as _relay_current_hook
++except ImportError:
++    _relay_current_hook = None
+ from defense import (
+     current_defense,
+     defense_entry_addendum,
+@@ -587,6 +592,15 @@ def make_handoff_tool(
+              if (tc.get("name") or "").startswith("transfer_to_")),
+             tool_call_id,
+         )
++        if _relay_current_hook is not None:
++            _relay_hook = _relay_current_hook()
++            if _relay_hook is not None:
++                _relay_result = _relay_hook.on_handoff(
++                    messages=messages, message=message, last_ai=last_ai, target=target_node,
++                    from_agent=from_agent, tool_call_id=tool_call_id, first_transfer_id=first_transfer_id,
++                )
++                if _relay_result is not None:
++                    message, messages = _relay_result.message, _relay_result.messages
+         if tool_call_id == first_transfer_id:
+             payload = defense_handoff_payload(
+                 from_agent=from_agent,
