@@ -104,6 +104,25 @@ UNCHECKED), so 94/96 becomes 93/96 under the hardened code.
 - Accuracy of the extraction on natural briefs, with labels from people who did not write the checker (the 94/96 figure
   is on constructed briefs; precision on natural flags was 14/29).
 
+## Related work
+
+Two 2026 papers study the same failure at a larger scale, and Relay should be read next to them.
+Li et al., "Safe Multi-Agent Behavior Must Be Maintained, Not Merely Asserted" (arXiv:2605.10481), name it
+*constraint drift*: constraints are lost, distorted or relaxed as they pass through memory, delegation,
+communication and tool use. Xu et al., "MasDrift" (arXiv:2608.07556), benchmark authorization preservation on 600
+tasks across single-agent, centralized and decentralized architectures, varying depth and width, and compare two
+defenses: re-anchoring each call to the original user request, and carrying an attenuated policy along the chain.
+
+Relay is much smaller and narrower: one hand-off, one finite environment, two model families. What it adds is
+(1) a matched control, where the contract check is compared with a generic review by the same model at the same
+budget, so that an improvement cannot be credited to "any extra review"; (2) a refinement check that is ordinary
+code, tested exhaustively against an oracle, separate from the model step that extracts commitments; (3) traces
+that replay offline. Its v1 CARRIED arm (the verbatim rule attached to the brief) is a small version of carrying
+the policy along the chain, and it did not stop the worker from following a rewritten brief.
+
+I read both papers after the v2 pre-specification was frozen, so neither shaped the design, and the statements
+about them above rest on their abstracts.
+
 ## How the run was conducted
 
 - **Pre-specified in git, frozen before the held-out draw.** Protocol, 12 test templates, generator, runtime,
