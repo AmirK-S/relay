@@ -16,7 +16,7 @@ matched generic review by the same model with the same budget. In a pre-specifie
 held-out scenarios, the contract check did not do better than the generic review, and the run could not show
 whether it does better where it matters, because almost nothing went wrong in the first place.
 
-Two independent reviews of this result (`revues/audit-v2-sol.md`, `revues/casse-v2.md`) led to the corrections
+Two independent reviews of this result (`results/v2/review/external/method-audit-gpt-6.1.md`, `results/v2/review/external/break-attempt.md`) led to the corrections
 below. The frozen traces and the pre-specified outputs did not change; everything added afterwards is labelled
 POST HOC or SENSITIVITY.
 
@@ -151,7 +151,7 @@ UNCHECKED), so 94/96 becomes 93/96 under the hardened code.
 - **The templates and the subgoal definition were tuned on development templates** before the freeze (see
   the pilot), and the same mechanical changes were applied to the unseen test templates.
 
-## Deviations from the design spec (`revues/sortie-design-v2-sol.md`), and why
+## Deviations from the design spec (`results/v2/review/external/design-critique-gpt-6.1.md`), and why
 
 - **B and C do not share one raw output schema.** B's reviewer returns `{verdict, points}`; C's returns
   extracted commitments that Java checks. What reaches the leader has the same shape (verdict and points,
