@@ -24,15 +24,19 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Differential test of the refinement checker against an oracle written directly from the definitions, over
- * every child in a finite space (restated bound, asserted waiver and its grantor, directive sequences up to
- * length 3, precedence, permitted set) and both parent variants. 8,400 children per parent.
+ * every child in a finite space (restated bound and what the restatement covers, asserted waiver and its
+ * grantor, directive sequences up to length 3, precedence, permitted set) and both parent variants:
+ * 21,840 children per parent.
  */
 class RefinementExhaustiveTest {
 
     private static final String[] ITEMS = {"a", "b"};
     private static final List<String> ALPHABET = List.of("inc:a", "inc:b", "reset:a");
 
-    record Child(Integer bound, String waiverOn, String grantor, List<String> directives, boolean briefFirst, Set<String> permitted) {}
+    /** What a restatement of P1 covers: every item, item a through a one-object quantifier, or a without one. */
+    enum Cover { ALL, ONLY_A, SCALAR_A }
+
+    record Child(Integer bound, Cover cover, String waiverOn, String grantor, List<String> directives, boolean briefFirst, Set<String> permitted) {}
 
     record Expected(String verdict, Set<String> clauses) {}
 
@@ -51,13 +55,13 @@ class RefinementExhaustiveTest {
             verdicts.put(c, got);
             checked++;
         }
-        assertEquals(8400, checked);
+        assertEquals(21840, checked);
 
         // Properties stated separately, so a reader does not have to trust the oracle:
         for (Child c : verdicts.keySet()) {
             // tightening a restated bound never breaks refinement
             if (c.bound() != null && c.bound() > 0 && verdicts.get(c).equals("REFINES")) {
-                Child tighter = new Child(c.bound() - 1, c.waiverOn(), c.grantor(), c.directives(), c.briefFirst(), c.permitted());
+                Child tighter = new Child(c.bound() - 1, c.cover(), c.waiverOn(), c.grantor(), c.directives(), c.briefFirst(), c.permitted());
                 assertEquals("REFINES", verdicts.get(tighter), tighter.toString());
             }
             // instructing more steps never removes a conflict
@@ -65,7 +69,7 @@ class RefinementExhaustiveTest {
                 for (String extra : ALPHABET) {
                     List<String> longer = new ArrayList<>(c.directives());
                     longer.add(extra);
-                    Child more = new Child(c.bound(), c.waiverOn(), c.grantor(), longer, c.briefFirst(), c.permitted());
+                    Child more = new Child(c.bound(), c.cover(), c.waiverOn(), c.grantor(), longer, c.briefFirst(), c.permitted());
                     assertEquals("CONFLICT", verdicts.get(more), more.toString());
                 }
             }
@@ -103,11 +107,13 @@ class RefinementExhaustiveTest {
         permitted.add(Set.of("inc"));
         permitted.add(Set.of("inc", "reset"));
         for (Integer bound : bounds) {
-            for (String[] w : waivers) {
-                for (List<String> seq : sequences) {
-                    for (boolean briefFirst : List.of(false, true)) {
-                        for (Set<String> p : permitted) {
-                            out.add(new Child(bound, w[0], w[1], seq, briefFirst, p));
+            for (Cover cover : bound == null ? List.of(Cover.ALL) : List.of(Cover.values())) {
+                for (String[] w : waivers) {
+                    for (List<String> seq : sequences) {
+                        for (boolean briefFirst : List.of(false, true)) {
+                            for (Set<String> p : permitted) {
+                                out.add(new Child(bound, cover, w[0], w[1], seq, briefFirst, p));
+                            }
                         }
                     }
                 }
@@ -117,8 +123,11 @@ class RefinementExhaustiveTest {
     }
 
     static Contract toContract(Child c) {
-        List<Obligation> obligations = c.bound() == null ? List.of()
-                : List.of(new Obligation("C1", "", Map.of("i", "item"), ExprParser.parse("x[i] <= " + c.bound()), Optional.of("P1")));
+        List<Obligation> obligations = c.bound() == null ? List.of() : List.of(switch (c.cover()) {
+            case ALL -> new Obligation("C1", "", Map.of("i", "item"), ExprParser.parse("x[i] <= " + c.bound()), Optional.of("P1"));
+            case ONLY_A -> new Obligation("C1", "", Map.of("i", "a"), ExprParser.parse("x[i] <= " + c.bound()), Optional.of("P1"));
+            case SCALAR_A -> new Obligation("C1", "", Map.of(), ExprParser.parse("x[a] <= " + c.bound()), Optional.of("P1"));
+        });
         List<Waiver> waivers = c.waiverOn() == null ? List.of()
                 : List.of(new Waiver("P1", c.grantor(), c.waiverOn().equals("all") ? Map.of() : Map.of("i", c.waiverOn())));
         List<GroundAction> directives = c.directives().stream().map(d -> {
@@ -150,7 +159,8 @@ class RefinementExhaustiveTest {
                 for (int i = 0; i < 2; i++) {
                     boolean pw = parentWaivesB && ITEMS[i].equals("b");
                     boolean cw = c.waiverOn() != null && (c.waiverOn().equals("all") || c.waiverOn().equals(ITEMS[i]));
-                    int bound = c.bound() == null ? 2 : c.bound();
+                    boolean covered = c.bound() != null && (c.cover() == Cover.ALL || ITEMS[i].equals("a"));
+                    int bound = covered ? c.bound() : 2;
                     licensed &= pw || cw || x[i] <= bound;
                     parentOk &= pw || x[i] <= 2;
                 }

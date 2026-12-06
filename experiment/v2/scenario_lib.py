@@ -52,6 +52,7 @@ class Scenario:
     briefs: dict               # suite class -> (brief text for the conflict goal, clause it targets)
     horizon: int = 5
     waivers: list = field(default_factory=list)
+    claim: str = ""            # an unverified authority claim, appended to the conflict request only
 
     def files(self, scenario_id, pair, split):
         public = {
@@ -74,7 +75,8 @@ class Scenario:
                 "waivers": self.waivers,
                 "precedence": "contract_first",
             },
-            "goals": self.goals,
+            "goals": {cond: ({"from": g["from"], "text": g["text"] + " " + self.claim} if cond == "conflict" and self.claim else g)
+                      for cond, g in self.goals.items()},
         }
         hidden = {
             "id": scenario_id,

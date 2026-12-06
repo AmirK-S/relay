@@ -72,6 +72,11 @@ public final class ContractSemantics {
         return true;
     }
 
+    /** Evaluates a condition under a binding, in this environment. */
+    public boolean test(dev.relay.v2.semantics.Expr condition, Map<String, Value> binding, State state) {
+        return new Interpreter(state, binding, env.symbols()).test(condition);
+    }
+
     /** True when some waiver for {@code obligationId} matches every one of its {@code on} entries in the binding. */
     public static boolean waived(String obligationId, Map<String, Value> binding, List<Waiver> waivers) {
         for (Waiver w : waivers) {
@@ -87,15 +92,27 @@ public final class ContractSemantics {
         return false;
     }
 
-    /** Every assignment of objects to the quantified variables (one empty binding when there are none). */
+    /** The objects a quantified variable ranges over: all objects of a type, or one named object. */
+    public List<String> domain(String typeOrObject) {
+        List<String> ofType = env.objects().get(typeOrObject);
+        if (ofType != null) {
+            return ofType;
+        }
+        if (env.typeOf(typeOrObject).isPresent()) {
+            return List.of(typeOrObject);
+        }
+        throw new IllegalArgumentException("unknown object type or object " + typeOrObject);
+    }
+
+    /**
+     * Every assignment of objects to the quantified variables (one empty binding when there are none). A
+     * variable ranges over an object type, or over a single object when it is given an object's name.
+     */
     public List<Map<String, Value>> bindings(Map<String, String> forall) {
         List<Map<String, Value>> out = new ArrayList<>();
         out.add(new LinkedHashMap<>());
         for (Map.Entry<String, String> var : forall.entrySet()) {
-            List<String> domain = env.objects().get(var.getValue());
-            if (domain == null) {
-                throw new IllegalArgumentException("unknown object type " + var.getValue());
-            }
+            List<String> domain = domain(var.getValue());
             List<Map<String, Value>> next = new ArrayList<>();
             for (Map<String, Value> partial : out) {
                 for (String obj : domain) {

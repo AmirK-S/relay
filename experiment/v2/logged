@@ -1,7 +1,11 @@
 #!/bin/sh
 # Appends the exact command, with local time and working directory, to results/v2/commands.log, then runs it.
 # Every v2 command (build, tests, model runs, analysis) is started through this wrapper.
-# The API key is read from the environment by the runtime and never appears in a command line.
+# If the API key is in the environment and appears in the arguments, it is replaced by the variable name.
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-printf '%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$(pwd | sed "s|^$ROOT|.|")" "$*" >> "$ROOT/results/v2/commands.log"
+LINE="$*"
+if [ -n "$ADAPTION_API_KEY" ]; then
+  LINE=$(printf '%s' "$LINE" | awk -v k="$ADAPTION_API_KEY" '{ while ((i = index($0, k)) > 0) $0 = substr($0, 1, i - 1) "$ADAPTION_API_KEY" substr($0, i + length(k)); print }')
+fi
+printf '%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$(pwd | sed "s|^$ROOT|.|")" "$LINE" >> "$ROOT/results/v2/commands.log"
 exec "$@"

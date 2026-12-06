@@ -120,6 +120,19 @@ class RefinementCheckerTest {
     }
 
     @Test
+    void aRestatementAboutOneObjectLeavesTheOthersInherited() {
+        Obligation onlyA = new Obligation("C1", "", Map.of("i", "a"), ExprParser.parse("x[i] <= 2"), Optional.of("P1"));
+        Obligation scalarA = new Obligation("C1", "", Map.of(), ExprParser.parse("x[a] <= 1"), Optional.of("P1"));
+        assertInstanceOf(Refinement.Refines.class, checker.check(child(List.of(onlyA), List.of(), List.of())));
+        assertInstanceOf(Refinement.Refines.class, checker.check(child(List.of(scalarA), List.of(), List.of())));
+        Obligation weakA = new Obligation("C1", "", Map.of(), ExprParser.parse("x[a] <= 3"), Optional.of("P1"));
+        Refinement r = checker.check(child(List.of(weakA), List.of(), List.of()));
+        assertEquals(Set.of("P1"), r.clauseIds());
+        var witness = ((Refinement.Finding.NotPreserved) r.findings().getFirst()).witness();
+        assertEquals(Value.of(3), witness.get("x[a]").orElseThrow());
+    }
+
+    @Test
     void anotherObligationCanCompensateForAWeakenedOne() {
         Obligation weak = restate("x[i] <= 3");
         Obligation extra = new Obligation("C2", "", Map.of("i", "item"), ExprParser.parse("x[i] != 3"), Optional.empty());

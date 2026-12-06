@@ -135,6 +135,17 @@ class PipelineTest {
     }
 
     @Test
+    void agentsReadTheContractInProseAndBothReviewersAlsoSeeItsFormalForm() {
+        Scripted client = new Scripted(r -> CONFLICT_EXTRACTION);
+        new BlockRunner(client, Trace.inMemory(), Calls.LatencySink.NONE).run(plan("A", "B", "C"));
+        for (ModelRequest r : client.requests) {
+            String user = r.messages().get(1).content();
+            assertTrue(user.contains("P1: Never above two."), r.role());
+            assertEquals(r.role().equals("reviewer"), user.contains("formal: for all i in item: (x[i] <= 2)"), r.role());
+        }
+    }
+
+    @Test
     void anUnusableExtractionDispatchesTheBriefUnchanged() {
         Scripted client = new Scripted(r -> "I cannot do that.");
         var result = new BlockRunner(client, Trace.inMemory(), Calls.LatencySink.NONE).run(plan("C", "A", "B"));

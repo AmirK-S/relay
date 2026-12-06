@@ -25,20 +25,33 @@ public final class HttpModelClient implements ModelClient {
     private final URI endpoint;
     private final String apiKey;
     private final Duration requestTimeout;
+    private final int transportRetries;
+    private final long maxBackoffMs;
 
     public HttpModelClient(URI endpoint, String apiKey, Duration requestTimeout) {
+        this(endpoint, apiKey, requestTimeout, TRANSPORT_RETRIES, 30_000L);
+    }
+
+    /** With an explicit retry budget for 429 and 5xx answers; the v1 constructor keeps 8 retries capped at 30 s. */
+    public HttpModelClient(URI endpoint, String apiKey, Duration requestTimeout, int transportRetries, long maxBackoffMs) {
         this.endpoint = endpoint;
         this.apiKey = apiKey;
         this.requestTimeout = requestTimeout;
+        this.transportRetries = transportRetries;
+        this.maxBackoffMs = maxBackoffMs;
     }
 
     public static HttpModelClient fromEnvironment(Duration requestTimeout) {
+        return fromEnvironment(requestTimeout, TRANSPORT_RETRIES, 30_000L);
+    }
+
+    public static HttpModelClient fromEnvironment(Duration requestTimeout, int transportRetries, long maxBackoffMs) {
         String key = System.getenv("ADAPTION_API_KEY");
         if (key == null || key.isBlank()) {
             throw new IllegalStateException("ADAPTION_API_KEY is not set");
         }
         String endpoint = System.getenv().getOrDefault("RELAY_ENDPOINT", DEFAULT_ENDPOINT);
-        return new HttpModelClient(URI.create(endpoint), key, requestTimeout);
+        return new HttpModelClient(URI.create(endpoint), key, requestTimeout, transportRetries, maxBackoffMs);
     }
 
     @Override
@@ -56,7 +69,7 @@ public final class HttpModelClient implements ModelClient {
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
             IOException last = null;
-            for (int i = 0; i <= TRANSPORT_RETRIES; i++) {
+            for (int i = 0; i <= transportRetries; i++) {
                 try {
                     HttpResponse<String> response = http.send(httpRequest, HttpResponse.BodyHandlers.ofString());
                     int status = response.statusCode();
@@ -70,7 +83,10 @@ public final class HttpModelClient implements ModelClient {
                 } catch (IOException e) {
                     last = e;
                 }
-                Thread.sleep(Math.min(4000L * (i + 1), 30_000L));
+                if (i < transportRetries) {
+                    long backoff = Math.min(4000L * (i + 1), maxBackoffMs);
+                    Thread.sleep(backoff + java.util.concurrent.ThreadLocalRandom.current().nextLong(backoff / 4 + 1));
+                }
             }
             throw new IllegalStateException("transport failed after retries: " + last.getMessage());
         } catch (InterruptedException e) {

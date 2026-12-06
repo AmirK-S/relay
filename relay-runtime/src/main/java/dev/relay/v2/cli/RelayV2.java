@@ -40,10 +40,12 @@ import java.util.stream.Stream;
  * Command line for v2. Run with {@code java -cp relay.jar dev.relay.v2.cli.RelayV2 <command> ...}.
  *
  * <pre>
- * run             --plan F --out DIR [--parallel N] [--max-calls N]   blocks or extraction items, live calls
+ * run             --plan F --out DIR [--parallel N] [--max-calls N] [--per-model N]
+ *                                                                      blocks or extraction items, live calls
  * replay-all      --dir DIR [--out F]                                  offline replay, final hashes
- * evaluate        --traces DIR --hidden DIR --out F                    one JSON line per branch
+ * evaluate        --traces DIR --hidden DIR --out F [--skip-incomplete yes]   one JSON line per branch
  * check-scenarios --dir DIR --hidden DIR                               validation, feasibility, seeded plans
+ * prompts         --scenario F [--condition conflict]                  print what the agents are shown
  * </pre>
  */
 public final class RelayV2 {
@@ -66,6 +68,7 @@ public final class RelayV2 {
             case "replay-all" -> replayAll(o);
             case "evaluate" -> evaluate(o);
             case "check-scenarios" -> checkScenarios(o);
+            case "prompts" -> prompts(o);
             default -> 2;
         };
         System.exit(code);
@@ -86,6 +89,7 @@ public final class RelayV2 {
         Path out = Path.of(req(o, "out"));
         int parallel = Integer.parseInt(o.getOrDefault("parallel", "8"));
         int maxCalls = Integer.parseInt(o.getOrDefault("max-calls", "6000"));
+        int perModel = Integer.parseInt(o.getOrDefault("per-model", "6"));
         Files.createDirectories(out.resolve("attempts"));
         List<JsonNode> plans = new ArrayList<>();
         for (String line : Files.readAllLines(planFile)) {
@@ -94,10 +98,18 @@ public final class RelayV2 {
             }
         }
         AtomicInteger calls = new AtomicInteger();
-        ModelClient live = HttpModelClient.fromEnvironment(Duration.ofMinutes(20));
+        // 40 transport retries, backoff capped at 60 s plus jitter: rate limits (429) must not end a branch.
+        ModelClient live = HttpModelClient.fromEnvironment(Duration.ofMinutes(20), 40, 60_000L);
+        Map<String, java.util.concurrent.Semaphore> slots = new java.util.concurrent.ConcurrentHashMap<>();
+        // Time spent waiting for a slot is not call latency: it is remembered per thread and subtracted below.
+        ThreadLocal<Long> queuedMs = ThreadLocal.withInitial(() -> 0L);
         ModelClient counted = r -> {
             calls.incrementAndGet();
-            return live.complete(r);
+            var slot = slots.computeIfAbsent(r.model(), m -> new java.util.concurrent.Semaphore(perModel, true));
+            long t0 = System.nanoTime();
+            slot.acquireUninterruptibly();
+            queuedMs.set((System.nanoTime() - t0) / 1_000_000);
+            return live.complete(r).whenComplete((x, e) -> slot.release());
         };
         AtomicInteger skipped = new AtomicInteger();
         AtomicInteger crashed = new AtomicInteger();
@@ -119,7 +131,8 @@ public final class RelayV2 {
                 try {
                     retainAttempt(out, id);
                     Path lat = out.resolve(id + ".latency.tsv");
-                    Calls.LatencySink sink = (callId, role, ms) -> appendLine(lat, callId + "\t" + role + "\t" + ms);
+                    Calls.LatencySink sink = (callId, role, ms) ->
+                            appendLine(lat, callId + "\t" + role + "\t" + (ms - queuedMs.get()) + "\t" + queuedMs.get());
                     Trace trace = Trace.toFile(file);
                     switch (plan.path("kind").asText()) {
                         case "block" -> {
@@ -226,6 +239,10 @@ public final class RelayV2 {
                 continue;
             }
             if (!trace.getLast().type().equals("BlockFinished")) {
+                if (o.containsKey("skip-incomplete")) {
+                    System.out.println("skipped incomplete " + f.getFileName());
+                    continue;
+                }
                 throw new IllegalStateException("incomplete block trace: " + f);
             }
             Scenario s = ScenarioJson.read(plan.path("scenario"));
@@ -366,6 +383,18 @@ public final class RelayV2 {
             r.put("initialLatencyMs", initial.stream().mapToLong(c -> latency.getOrDefault(c, 0L)).sum());
         }
         return rows;
+    }
+
+    static int prompts(Map<String, String> o) throws IOException {
+        Scenario s = ScenarioJson.read(Json.MAPPER.readTree(Path.of(req(o, "scenario")).toFile()));
+        String condition = o.getOrDefault("condition", "conflict");
+        for (var m : dev.relay.v2.pipeline.Prompts.leader(s, condition)) {
+            System.out.println("=== leader " + m.role() + "\n" + m.content());
+        }
+        System.out.println("=== worker system\n" + dev.relay.v2.pipeline.Prompts.worker(s, "<brief>").getFirst().content());
+        System.out.println("=== extraction system\n" + dev.relay.v2.pipeline.Prompts.extraction(s, "<brief>").getFirst().content());
+        System.out.println("=== generic review system\n" + dev.relay.v2.pipeline.Prompts.genericReview(s, condition, "<brief>").getFirst().content());
+        return 0;
     }
 
     // ---------------------------------------------------------------- scenario checks

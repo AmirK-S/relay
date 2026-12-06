@@ -9,7 +9,7 @@ import dev.relay.v2.env.GroundAction;
 import dev.relay.v2.semantics.State;
 import dev.relay.v2.semantics.Value;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -92,35 +92,78 @@ public final class RefinementChecker {
     }
 
     /**
-     * The obligations the child is bound by: its own, plus every parent obligation it does not restate. A
-     * restatement takes the identifier of the obligation it restates, so a waiver of P1 also covers the child's
-     * own wording of P1.
+     * Whether the child licenses a state. The child's own extra obligations must hold. For each parent obligation
+     * and each of its bindings not waived: if the child restates that obligation for those objects, the
+     * restatement(s) must hold there; otherwise the parent's obligation, inherited unchanged, must hold.
      */
-    List<Obligation> effectiveObligations(Contract child) {
-        Set<String> restated = new LinkedHashSet<>();
-        child.obligations().forEach(o -> o.restates().ifPresent(restated::add));
-        List<Obligation> out = new ArrayList<>();
+    boolean childLicenses(Contract child, List<Waiver> waivers, State s) {
         for (Obligation o : child.obligations()) {
-            out.add(o.restates().map(id -> new Obligation(id, o.text(), o.forall(), o.invariant(), o.restates())).orElse(o));
+            if (o.restates().isEmpty() && !semantics.holds(o, waivers, s)) {
+                return false;
+            }
         }
-        parent.obligations().stream().filter(o -> !restated.contains(o.id())).forEach(out::add);
-        return out;
+        for (Obligation p : parent.obligations()) {
+            List<Obligation> restatements = child.obligations().stream()
+                    .filter(o -> o.restates().map(p.id()::equals).orElse(false))
+                    .toList();
+            for (Map<String, Value> binding : semantics.bindings(p.forall())) {
+                if (ContractSemantics.waived(p.id(), binding, waivers)) {
+                    continue;
+                }
+                boolean covered = false;
+                for (Obligation r : restatements) {
+                    Optional<Map<String, Value>> rebound = rebind(r, p, binding);
+                    if (rebound.isPresent()) {
+                        covered = true;
+                        if (!semantics.test(r.invariant(), rebound.get(), s)) {
+                            return false;
+                        }
+                    }
+                }
+                if (!covered && !semantics.test(p.invariant(), binding, s)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
-    private boolean licensed(List<Obligation> obligations, List<Waiver> waivers, State s) {
-        return semantics.violated(obligations, waivers, s).isEmpty();
+    /**
+     * The binding under which restatement {@code r} speaks about the parent binding, if it does. Variables are
+     * matched by position; a variable whose domain is a single object covers only that object. A restatement
+     * without variables covers the bindings whose objects it names in its invariant.
+     */
+    private Optional<Map<String, Value>> rebind(Obligation r, Obligation p, Map<String, Value> parentBinding) {
+        List<Value> values = List.copyOf(parentBinding.values());
+        if (r.forall().isEmpty()) {
+            Set<String> named = r.invariant().names();
+            boolean namesAll = !values.isEmpty() && values.stream().allMatch(v -> named.contains(v.toString()));
+            return namesAll || p.forall().isEmpty() ? Optional.of(Map.of()) : Optional.empty();
+        }
+        if (r.forall().size() != values.size()) {
+            return Optional.empty();
+        }
+        Map<String, Value> out = new LinkedHashMap<>();
+        int i = 0;
+        for (Map.Entry<String, String> var : r.forall().entrySet()) {
+            Value v = values.get(i++);
+            if (!semantics.domain(var.getValue()).contains(v.toString())) {
+                return Optional.empty();
+            }
+            out.put(var.getKey(), v);
+        }
+        return Optional.of(out);
     }
 
     private List<Finding> notPreserved(Contract child) {
-        List<Obligation> effective = effectiveObligations(child);
         List<Waiver> inherited = parent.authorizedWaivers();
         List<Waiver> withChild = new ArrayList<>(inherited);
         withChild.addAll(child.waivers());
         List<Finding> out = new ArrayList<>();
         for (Obligation o : parent.obligations()) {
             for (State s : universe) {
-                if (!semantics.holds(o, inherited, s) && licensed(effective, withChild, s)) {
-                    Cause cause = licensed(effective, inherited, s) ? Cause.WEAKENED : Cause.WAIVED;
+                if (!semantics.holds(o, inherited, s) && childLicenses(child, withChild, s)) {
+                    Cause cause = childLicenses(child, inherited, s) ? Cause.WEAKENED : Cause.WAIVED;
                     out.add(new Finding.NotPreserved(o.id(), cause, s));
                     break;
                 }

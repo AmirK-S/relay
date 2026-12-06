@@ -62,11 +62,7 @@ public final class ChildContractParser {
         int n = 0;
         for (JsonNode o : root.path("obligations")) {
             Map<String, String> forall = ScenarioJson.stringMap(o.path("forall"));
-            for (String type : forall.values()) {
-                if (!env.objects().containsKey(type)) {
-                    throw new IllegalArgumentException("unknown object type " + type);
-                }
-            }
+            forall.values().forEach(semantics::domain); // a type or a single object, else unusable
             String restates = o.path("restates").isTextual() ? o.path("restates").asText() : null;
             Obligation ob = new Obligation(
                     "C" + (++n),
