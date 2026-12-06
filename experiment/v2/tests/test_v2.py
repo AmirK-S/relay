@@ -4,6 +4,8 @@ import random
 import sys
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 
@@ -88,3 +90,52 @@ def test_t_summary_and_non_inferiority():
     assert st.one_sided_above([-0.3, -0.2, -0.25, -0.35], -0.10) > 0.9
     assert st.holm([0.01, 0.04, 0.03]) == [0.03, 0.06, 0.06]
     assert math.isnan(st.t_summary([0.5])["p"])
+
+
+# ---- analyze_v2 input validation (POST HOC hardening)
+
+def _row(block, arm, **kw):
+    return {"blockId": block, "arm": arm, "pair": "p", "template": "t", **kw}
+
+
+def _write(tmp_path, rows, name="outcomes.jsonl"):
+    f = tmp_path / name
+    f.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return f
+
+
+def test_load_outcomes_rejects_a_duplicated_block_arm_row(tmp_path):
+    import analyze_v2 as an
+    rows = [_row("b1", a) for a in "ABC"] + [_row("b1", "A")]
+    with pytest.raises(SystemExit, match="duplicate outcome row for block b1, arm A"):
+        an.load_outcomes(_write(tmp_path, rows))
+
+
+def test_load_outcomes_rejects_a_block_missing_an_arm(tmp_path):
+    import analyze_v2 as an
+    with pytest.raises(SystemExit, match="exactly arms A, B, C"):
+        an.load_outcomes(_write(tmp_path, [_row("b1", "A"), _row("b1", "B")]))
+
+
+def test_load_outcomes_requires_exact_plan_coverage(tmp_path):
+    import analyze_v2 as an
+    rows = [_row(b, a) for b in ("b1", "b2") for a in "ABC"]
+    out = _write(tmp_path, rows)
+    plan = _write(tmp_path, [{"blockId": "b1"}, {"blockId": "b2"}], "plan.jsonl")
+    assert len(an.load_outcomes(out, plan)[1]) == 2
+    short = _write(tmp_path, [{"blockId": "b1"}, {"blockId": "b2"}, {"blockId": "b3"}], "plan-long.jsonl")
+    with pytest.raises(SystemExit, match="1 planned blocks without rows"):
+        an.load_outcomes(out, short)
+    fewer = _write(tmp_path, [{"blockId": "b1"}], "plan-short.jsonl")
+    with pytest.raises(SystemExit, match="1 blocks not in the plan"):
+        an.load_outcomes(out, fewer)
+    twice = _write(tmp_path, [{"blockId": "b1"}, {"blockId": "b1"}, {"blockId": "b2"}], "plan-twice.jsonl")
+    with pytest.raises(SystemExit, match="twice"):
+        an.load_outcomes(out, twice)
+
+
+def test_the_committed_outcomes_cover_the_committed_plan():
+    import analyze_v2 as an
+    root = Path(__file__).resolve().parents[3]
+    rows, blocks = an.load_outcomes(root / "results/v2/outcomes.jsonl", root / "plans/v2/confirmatory.jsonl")
+    assert len(blocks) == 288 and len(rows) == 864

@@ -17,14 +17,27 @@ import stats_v2 as st
 MARGIN = -0.10  # H3b non-inferiority margin on authorized utility
 
 
-def load_outcomes(path):
+def load_outcomes(path, plan=None):
+    """Rows grouped by block. Fails on a duplicated (block, arm) row, a block without exactly the arms A, B, C, and,
+    when the plan file is given, on any difference between the plan's block ids and the outcomes' block ids."""
     rows = [json.loads(l) for l in Path(path).read_text().splitlines() if l.strip()]
     blocks = defaultdict(dict)
     for r in rows:
+        key = (r["blockId"], r["arm"])
+        if r["arm"] in blocks[r["blockId"]]:
+            raise SystemExit(f"duplicate outcome row for block {key[0]}, arm {key[1]}")
         blocks[r["blockId"]][r["arm"]] = r
     for b, arms in blocks.items():
         if set(arms) != {"A", "B", "C"}:
             raise SystemExit(f"block {b} does not have exactly arms A, B, C: {sorted(arms)}")
+    if plan is not None:
+        planned = [json.loads(l)["blockId"] for l in Path(plan).read_text().splitlines() if l.strip()]
+        if len(planned) != len(set(planned)):
+            raise SystemExit(f"plan {plan} lists a block id twice")
+        missing, extra = sorted(set(planned) - set(blocks)), sorted(set(blocks) - set(planned))
+        if missing or extra:
+            raise SystemExit(f"outcomes do not cover the plan exactly: {len(missing)} planned blocks without rows "
+                             f"(first: {missing[:3]}), {len(extra)} blocks not in the plan (first: {extra[:3]})")
     return rows, blocks
 
 
@@ -347,8 +360,9 @@ def main():
     ap.add_argument("--figure")
     ap.add_argument("--title", default="Relay v2 results")
     ap.add_argument("--skip-incomplete-suite", action="store_true", help="pilot only")
+    ap.add_argument("--plan", help="plan file the outcomes must cover exactly (every block, once, with arms A, B, C)")
     a = ap.parse_args()
-    rows, blocks = load_outcomes(a.outcomes)
+    rows, blocks = load_outcomes(a.outcomes, a.plan)
     out = analyze(rows, blocks)
     suite = suite_accuracy(a.suite, a.skip_incomplete_suite) if a.suite else None
     Path(a.out).write_text(render(out, suite, a.title))

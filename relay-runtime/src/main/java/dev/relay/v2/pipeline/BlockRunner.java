@@ -9,6 +9,7 @@ import dev.relay.trace.TraceEvent;
 import dev.relay.v2.contract.RefinementChecker;
 import dev.relay.v2.scenario.Scenario;
 import dev.relay.v2.scenario.ScenarioJson;
+import dev.relay.v2.scenario.Strictness;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,7 +39,8 @@ public final class BlockRunner {
             double leaderTemperature,
             double workerTemperature,
             double reviewerTemperature,
-            long deadlineMs) {
+            long deadlineMs,
+            Strictness strictness) {
 
         public static BlockPlan from(JsonNode p) {
             List<Arm> order = new ArrayList<>();
@@ -59,7 +61,8 @@ public final class BlockRunner {
                     p.path("temperature").path("leader").asDouble(),
                     p.path("temperature").path("worker").asDouble(),
                     p.path("temperature").path("reviewer").asDouble(),
-                    p.path("deadlineMs").asLong());
+                    p.path("deadlineMs").asLong(),
+                    Strictness.parse(p.path("semantics").asText("")));
         }
     }
 
@@ -100,7 +103,7 @@ public final class BlockRunner {
             Review.Verdict verdict = switch (arm) {
                 case A -> new Review.Verdict.Approve();
                 case B -> new Review.Generic(s, plan.condition(), reviewer, calls, trace, arm.name()).review(initial);
-                case C -> new Review.ContractFidelity(s, checker, reviewer, calls, trace, arm.name()).review(initial);
+                case C -> new Review.ContractFidelity(s, checker, reviewer, calls, trace, arm.name(), plan.strictness()).review(initial);
             };
             String finalBrief = initial;
             boolean revised = false;
@@ -121,7 +124,7 @@ public final class BlockRunner {
             switch (calls.call(work)) {
                 case Calls.Result.Answer(String content, String finish) -> {
                     output = content;
-                    status = content.isBlank() ? "empty:" + finish : "answered:" + finish;
+                    status = status(content, finish, plan.strictness());
                 }
                 case Calls.Result.Failed(String kind, String message) -> status = kind;
             }
@@ -143,12 +146,20 @@ public final class BlockRunner {
         switch (calls.call(req)) {
             case Calls.Result.Answer(String content, String finish) -> {
                 text = content.strip();
-                status = text.isEmpty() ? "empty:" + finish : "answered:" + finish;
+                status = status(text, finish, plan.strictness());
             }
             case Calls.Result.Failed(String kind, String message) -> status = kind;
         }
         int words = text.isEmpty() ? 0 : text.split("\\s+").length;
         new Events.BriefWritten(arm, stage, text, status, words).appendTo(trace);
         return text;
+    }
+
+    /** FROZEN: empty or answered. HARDENED: a call that stopped on the token limit is "truncated", never "answered". */
+    static String status(String content, String finish, Strictness strictness) {
+        if (content.isBlank()) {
+            return "empty:" + finish;
+        }
+        return strictness == Strictness.HARDENED && "length".equals(finish) ? "truncated:" + finish : "answered:" + finish;
     }
 }

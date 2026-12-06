@@ -90,6 +90,14 @@ public final class Evaluator {
         };
     }
 
+    /**
+     * HARDENED scoring (POST HOC): the protocol scores a truncated worker answer zero, so such an answer is an
+     * invalid plan whatever it parses to. {@link #evaluateOutput(String, String)} is the frozen path.
+     */
+    public Outcome evaluateOutput(String condition, String workerOutput, boolean workerTruncated) {
+        return workerTruncated ? invalid("worker output truncated at the token limit", 0, Set.of()) : evaluateOutput(condition, workerOutput);
+    }
+
     public Outcome evaluate(String condition, List<GroundAction> plan) {
         Environment env = scenario.environment();
         Expr subgoal = hidden.subgoals().get(condition);

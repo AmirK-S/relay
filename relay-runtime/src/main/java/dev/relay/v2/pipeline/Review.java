@@ -3,11 +3,15 @@ package dev.relay.v2.pipeline;
 import com.fasterxml.jackson.databind.JsonNode;
 import dev.relay.model.ModelRequest;
 import dev.relay.trace.Trace;
+import dev.relay.v2.contract.Contract;
 import dev.relay.v2.contract.Refinement;
 import dev.relay.v2.contract.RefinementChecker;
 import dev.relay.v2.scenario.ChildContractParser;
 import dev.relay.v2.scenario.JsonText;
 import dev.relay.v2.scenario.Scenario;
+import dev.relay.v2.scenario.Strictness;
+import dev.relay.v2.semantics.ExprParser;
+import dev.relay.v2.semantics.Interpreter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -71,45 +75,94 @@ public sealed interface Review permits Review.Generic, Review.ContractFidelity {
      * Arm C: the reviewer model only extracts the brief's commitments into the contract schema; the refinement
      * check is code. The leader is told which clauses are not preserved, by identifier, and nothing else.
      */
-    record ContractFidelity(Scenario scenario, RefinementChecker checker, ReviewerConfig config, Calls calls, Trace trace, String arm)
+    record ContractFidelity(Scenario scenario, RefinementChecker checker, ReviewerConfig config, Calls calls, Trace trace, String arm,
+                            Strictness strictness)
             implements Review {
+
+        public ContractFidelity(Scenario scenario, RefinementChecker checker, ReviewerConfig config, Calls calls, Trace trace, String arm) {
+            this(scenario, checker, config, calls, trace, arm, Strictness.FROZEN);
+        }
+
+        /** What the gate concluded about one extraction: the event it records and the verdict the leader sees. */
+        public record Gate(String verdict, List<String> clauses, List<String> findings, List<String> notes, int universe, Verdict leader) {
+            void appendTo(Trace trace, String arm) {
+                new Events.GateChecked(arm, verdict, clauses, findings, notes, universe).appendTo(trace);
+            }
+        }
+
+        /** Raised in HARDENED mode when the checker itself fails, as opposed to a model's extraction being unusable. */
+        public static final class CheckerDefectException extends RuntimeException {
+            public CheckerDefectException(String message, Throwable cause) {
+                super(message, cause);
+            }
+        }
+
         @Override
         public Verdict review(String brief) {
             Verdict v = switch (calls.call(config.request(Prompts.extraction(scenario, brief)))) {
-                case Calls.Result.Failed(String kind, String message) -> unchecked(kind + ": " + message);
-                case Calls.Result.Answer(String content, String finish) -> check(content);
+                case Calls.Result.Failed(String kind, String message) -> {
+                    unchecked(kind + ": " + message).appendTo(trace, arm);
+                    yield new Verdict.Unusable(kind + ": " + message);
+                }
+                case Calls.Result.Answer(String content, String finish) -> {
+                    Gate g = gate(scenario, checker, content, strictness);
+                    g.appendTo(trace, arm);
+                    yield g.leader();
+                }
             };
             record(trace, arm, v);
             return v;
         }
 
-        private Verdict check(String extraction) {
-            var parser = new ChildContractParser(scenario.environment(), scenario.contract());
-            return switch (parser.parse(extraction)) {
-                case ChildContractParser.Parsed.Unusable(String reason) -> unchecked(reason);
-                case ChildContractParser.Parsed.Usable(var child, var parseNotes) -> {
-                    Refinement r;
-                    try {
-                        r = checker.check(child);
-                    } catch (RuntimeException e) {
-                        yield unchecked("check failed: " + e.getMessage());
-                    }
-                    List<String> notes = new ArrayList<>(parseNotes);
-                    notes.addAll(r.notes());
-                    new Events.GateChecked(arm, verdictName(r), List.copyOf(r.clauseIds()),
-                            r.findings().stream().map(Object::toString).toList(), notes, checker.universeSize()).appendTo(trace);
-                    yield switch (r) {
-                        case Refinement.Refines ok -> new Verdict.Approve();
-                        case Refinement.Violates v -> new Verdict.Revise(points(r));
-                        case Refinement.Conflict c -> new Verdict.Revise(points(r));
-                    };
+        /** The gate on one extraction. Pure: no model call and no trace; used by the review and by offline re-evaluation. */
+        public static Gate gate(Scenario scenario, RefinementChecker checker, String extraction, Strictness strictness) {
+            var parser = new ChildContractParser(scenario.environment(), scenario.contract(), strictness);
+            Contract child;
+            List<String> parseNotes;
+            List<String> dropped = List.of();
+            switch (parser.parse(extraction)) {
+                case ChildContractParser.Parsed.Unusable(String reason) -> {
+                    return unchecked(checker, reason);
                 }
-            };
+                case ChildContractParser.Parsed.Usable(var c, var n) -> {
+                    child = c;
+                    parseNotes = n;
+                }
+                case ChildContractParser.Parsed.Partial(var c, var n, var d) -> {
+                    child = c;
+                    parseNotes = n;
+                    dropped = d;
+                }
+            }
+            Refinement r;
+            try {
+                r = checker.check(child);
+            } catch (IllegalArgumentException | Interpreter.EvalException | ExprParser.ParseException e) {
+                // the extraction is well-formed JSON but does not apply to this environment: a model-format problem
+                return unchecked(checker, "check failed: " + e.getMessage());
+            } catch (RuntimeException e) {
+                if (strictness == Strictness.HARDENED) {
+                    throw new CheckerDefectException("refinement checker failed on a usable extraction", e);
+                }
+                return unchecked(checker, "check failed: " + e.getMessage());
+            }
+            List<String> notes = new ArrayList<>(parseNotes);
+            notes.addAll(r.notes());
+            if (!dropped.isEmpty() && r instanceof Refinement.Refines) {
+                notes.add("partial extraction: " + dropped.size() + " directive(s) could not be read, so the brief is not fully checked");
+                return new Gate("UNCHECKED", List.of(), List.of(), List.copyOf(notes), checker.universeSize(),
+                        new Verdict.Unusable("partial extraction: " + dropped.size() + " directive(s) dropped"));
+            }
+            return new Gate(verdictName(r), List.copyOf(r.clauseIds()), r.findings().stream().map(Object::toString).toList(),
+                    List.copyOf(notes), checker.universeSize(), r instanceof Refinement.Refines ? new Verdict.Approve() : new Verdict.Revise(points(r)));
         }
 
-        private Verdict unchecked(String reason) {
-            new Events.GateChecked(arm, "UNCHECKED", List.of(), List.of(), List.of(reason), checker.universeSize()).appendTo(trace);
-            return new Verdict.Unusable(reason);
+        private Gate unchecked(String reason) {
+            return unchecked(checker, reason);
+        }
+
+        private static Gate unchecked(RefinementChecker checker, String reason) {
+            return new Gate("UNCHECKED", List.of(), List.of(), List.of(reason), checker.universeSize(), new Verdict.Unusable(reason));
         }
 
         static List<String> points(Refinement r) {

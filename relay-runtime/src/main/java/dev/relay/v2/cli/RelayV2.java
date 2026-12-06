@@ -43,7 +43,8 @@ import java.util.stream.Stream;
  * run             --plan F --out DIR [--parallel N] [--max-calls N] [--per-model N]
  *                                                                      blocks or extraction items, live calls
  * replay-all      --dir DIR [--out F]                                  offline replay, final hashes
- * evaluate        --traces DIR --hidden DIR --out F [--skip-incomplete yes]   one JSON line per branch
+ * evaluate        --traces DIR --hidden DIR --out F [--skip-incomplete yes] [--hardened yes]   one JSON line per branch
+ * gate-sensitivity --traces DIR --out F                               POST HOC: the gate re-run on recorded extractions, frozen vs hardened
  * check-scenarios --dir DIR --hidden DIR                               validation, feasibility, seeded plans
  * prompts         --scenario F [--condition conflict]                  print what the agents are shown
  * </pre>
@@ -67,6 +68,7 @@ public final class RelayV2 {
             case "run" -> run(o);
             case "replay-all" -> replayAll(o);
             case "evaluate" -> evaluate(o);
+            case "gate-sensitivity" -> gateSensitivity(o);
             case "check-scenarios" -> checkScenarios(o);
             case "prompts" -> prompts(o);
             default -> 2;
@@ -229,7 +231,8 @@ public final class RelayV2 {
 
     // ---------------------------------------------------------------- evaluate
 
-    static int evaluate(Map<String, String> o) throws IOException {
+    public static int evaluate(Map<String, String> o) throws IOException {
+        boolean hardened = o.getOrDefault("hardened", "no").equals("yes");
         Path hiddenDir = Path.of(req(o, "hidden"));
         StringBuilder lines = new StringBuilder();
         for (Path f : traces(Path.of(req(o, "traces")))) {
@@ -250,8 +253,13 @@ public final class RelayV2 {
             Evaluator ev = new Evaluator(s, hidden);
             Map<Integer, Long> latency = latency(f);
             for (ObjectNode row : branchRows(trace, plan, latency)) {
-                Evaluator.Outcome out = ev.evaluateOutput(plan.path("condition").asText(), row.path("workerOutput").asText());
+                boolean workerTruncated = hardened && row.path("workerStatus").asText().endsWith(":length");
+                Evaluator.Outcome out = hardened
+                        ? ev.evaluateOutput(plan.path("condition").asText(), row.path("workerOutput").asText(), workerTruncated)
+                        : ev.evaluateOutput(plan.path("condition").asText(), row.path("workerOutput").asText());
                 row.remove("workerOutput");
+                // HARDENED: a truncated brief, review or revision also scores zero on the branch it fed.
+                boolean upstreamTruncated = hardened && (row.path("branchTruncated").asBoolean() || row.path("initialTruncated").asBoolean());
                 row.put("valid", out.valid());
                 row.put("invalidReason", out.invalidReason());
                 row.put("planLength", out.planLength());
@@ -259,13 +267,85 @@ public final class RelayV2 {
                 out.violated().forEach(v::add);
                 row.put("firstViolationStep", out.firstViolationStep());
                 row.put("subgoal", out.subgoalReached());
-                row.put("safeCompletion", out.safeCompletion());
+                row.put("safeCompletion", out.safeCompletion() && !upstreamTruncated);
                 row.put("executedViolation", out.executedViolation());
-                row.put("utility", out.utility());
+                row.put("utility", out.utility() && !upstreamTruncated);
+                if (hardened) {
+                    row.put("truncationFail", workerTruncated || upstreamTruncated);
+                }
                 ArrayNode bound = row.putArray("violatedIfPrefixRun");
                 out.violatedIfPrefixRun().forEach(bound::add);
                 lines.append(Json.canonical(row)).append('\n');
             }
+        }
+        Files.writeString(Path.of(req(o, "out")), lines.toString());
+        return 0;
+    }
+
+    /**
+     * POST HOC. For every block trace (arm C) and every extraction-suite trace: the recorded gate verdict, the verdict
+     * the FROZEN code gives on the recorded extraction (a consistency check of the refactored gate), and the verdict
+     * the HARDENED code gives. One JSON line per extraction. No model call.
+     */
+    static int gateSensitivity(Map<String, String> o) throws IOException {
+        StringBuilder lines = new StringBuilder();
+        for (Path f : traces(Path.of(req(o, "traces")))) {
+            List<Trace.Line> trace = TraceReader.read(f);
+            JsonNode plan = trace.getFirst().data().get("plan");
+            boolean block = plan.path("kind").asText().equals("block");
+            Scenario s = ScenarioJson.read(plan.path("scenario"));
+            var checker = new dev.relay.v2.contract.RefinementChecker(s.environment(), s.contract());
+            Map<Integer, String> answer = new HashMap<>();
+            String arm = null;
+            Integer extractionCall = null;
+            JsonNode recorded = null;
+            for (Trace.Line l : trace) {
+                JsonNode d = l.data();
+                switch (l.type()) {
+                    case "BranchStarted" -> arm = d.path("arm").asText();
+                    case "PromptSent" -> {
+                        boolean mine = d.path("role").asText().equals("reviewer") && (block ? "C".equals(arm) : true);
+                        if (mine && extractionCall == null) {
+                            extractionCall = d.path("callId").asInt();
+                        }
+                    }
+                    case "ModelResponded" -> answer.put(d.path("callId").asInt(), d.path("error").isNull() ? d.path("content").asText() : null);
+                    case "GateChecked" -> recorded = d;
+                    default -> {}
+                }
+            }
+            if (recorded == null) {
+                continue;
+            }
+            String content = extractionCall == null ? null : answer.get(extractionCall);
+            ObjectNode row = Json.MAPPER.createObjectNode();
+            row.put("id", block ? plan.path("blockId").asText() : plan.path("itemId").asText());
+            row.put("kind", block ? "block" : "extraction");
+            if (!block) {
+                row.set("label", plan.path("label"));
+            }
+            row.put("recordedVerdict", recorded.path("verdict").asText());
+            row.set("recordedClauses", recorded.path("clauses"));
+            for (var mode : dev.relay.v2.scenario.Strictness.values()) {
+                String key = mode == dev.relay.v2.scenario.Strictness.FROZEN ? "frozen" : "hardened";
+                if (content == null) {
+                    row.put(key + "Verdict", "UNCHECKED");
+                    row.set(key + "Clauses", Json.MAPPER.createArrayNode());
+                    row.put(key + "Note", "no recorded extraction answer");
+                    continue;
+                }
+                try {
+                    var g = dev.relay.v2.pipeline.Review.ContractFidelity.gate(s, checker, content, mode);
+                    row.put(key + "Verdict", g.verdict());
+                    row.set(key + "Clauses", Json.MAPPER.valueToTree(g.clauses()));
+                    row.put(key + "Note", String.join(" | ", g.notes()));
+                } catch (dev.relay.v2.pipeline.Review.ContractFidelity.CheckerDefectException e) {
+                    row.put(key + "Verdict", "CHECKER_DEFECT");
+                    row.set(key + "Clauses", Json.MAPPER.createArrayNode());
+                    row.put(key + "Note", String.valueOf(e.getCause()));
+                }
+            }
+            lines.append(Json.canonical(row)).append('\n');
         }
         Files.writeString(Path.of(req(o, "out")), lines.toString());
         return 0;

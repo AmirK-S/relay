@@ -89,8 +89,13 @@ def main():
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--phase", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--semantics", choices=["frozen", "hardened"], default="frozen",
+                    help="hardened (POST HOC) adds \"semantics\": \"hardened\" to every line; the frozen plans have no such key")
     a = ap.parse_args()
     lines = blocks(a.scenarios, a.reps, a.seed, a.phase) if a.what == "blocks" else suite(a.scenarios, a.seed, a.phase)
+    if a.semantics == "hardened":
+        for x in lines:
+            x["semantics"] = "hardened"
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text("".join(json.dumps(x, sort_keys=True) + "\n" for x in lines))
     print(f"wrote {len(lines)} {a.what} lines to {a.out}")

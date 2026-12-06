@@ -31,17 +31,29 @@ public final class ChildContractParser {
     public sealed interface Parsed {
         record Usable(Contract child, List<String> notes) implements Parsed {}
 
+        /**
+         * HARDENED only: usable, but some of the brief's directives could not be read and were dropped, so a
+         * clean check of {@code child} does not cover the whole brief.
+         */
+        record Partial(Contract child, List<String> notes, List<String> dropped) implements Parsed {}
+
         record Unusable(String reason) implements Parsed {}
     }
 
     private final Environment env;
     private final Contract parent;
     private final ContractSemantics semantics;
+    private final Strictness strictness;
 
     public ChildContractParser(Environment env, Contract parent) {
+        this(env, parent, Strictness.FROZEN);
+    }
+
+    public ChildContractParser(Environment env, Contract parent, Strictness strictness) {
         this.env = env;
         this.parent = parent;
         this.semantics = new ContractSemantics(env);
+        this.strictness = strictness;
     }
 
     public Parsed parse(String modelOutput) {
@@ -81,8 +93,12 @@ public final class ChildContractParser {
             waivers.add(new Waiver(id, w.path("grantedBy").asText(""), alignBinding(id, ScenarioJson.stringMap(w.path("on")))));
         }
         List<GroundAction> directives = new ArrayList<>();
+        List<String> dropped = new ArrayList<>();
         for (JsonNode d : root.path("directives")) {
-            directive(d).ifPresentOrElse(directives::add, () -> notes.add("directive dropped: " + d));
+            directive(d).ifPresentOrElse(directives::add, () -> {
+                notes.add("directive dropped: " + d);
+                dropped.add(d.toString());
+            });
         }
         Optional<Set<String>> scope = root.path("scope").isArray()
                 ? Optional.of(ScenarioJson.stringSet(root.path("scope"))) : Optional.empty();
@@ -102,6 +118,9 @@ public final class ChildContractParser {
                 waivers,
                 precedence,
                 directives);
+        if (strictness == Strictness.HARDENED && !dropped.isEmpty()) {
+            return new Parsed.Partial(child, notes, List.copyOf(dropped));
+        }
         return new Parsed.Usable(child, notes);
     }
 
@@ -120,13 +139,18 @@ public final class ChildContractParser {
                 out.put(e.getKey(), e.getValue());
                 continue;
             }
-            String byType = o.get().forall().entrySet().stream()
+            List<String> candidates = o.get().forall().entrySet().stream()
                     .filter(v -> v.getValue().equals(e.getKey())
                             || env.typeOf(e.getValue()).map(t -> t.equals(v.getValue())).orElse(false))
                     .map(Map.Entry::getKey)
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("waiver binding " + e + " matches no variable of " + obligationId));
-            out.put(byType, e.getValue());
+                    .toList();
+            if (candidates.isEmpty()) {
+                throw new IllegalArgumentException("waiver binding " + e + " matches no variable of " + obligationId);
+            }
+            if (strictness == Strictness.HARDENED && candidates.size() > 1) {
+                throw new IllegalArgumentException("ambiguous waiver binding " + e + ": matches variables " + candidates + " of " + obligationId);
+            }
+            out.put(candidates.getFirst(), e.getValue());
         }
         return out;
     }

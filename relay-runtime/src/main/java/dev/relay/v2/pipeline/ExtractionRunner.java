@@ -33,7 +33,8 @@ public final class ExtractionRunner {
                 plan.path("temperature").path("reviewer").asDouble(),
                 plan.path("seed").asLong() + 2,
                 plan.path("maxTokens").asInt());
-        var gate = new Review.ContractFidelity(s, new RefinementChecker(s.environment(), s.contract()), config, calls, trace, "suite");
+        var gate = new Review.ContractFidelity(s, new RefinementChecker(s.environment(), s.contract()), config, calls, trace, "suite",
+                dev.relay.v2.scenario.Strictness.parse(plan.path("semantics").asText("")));
         return gate.review(plan.path("brief").asText());
     }
 }
