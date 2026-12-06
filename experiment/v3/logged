@@ -1,0 +1,11 @@
+#!/bin/sh
+# Appends the exact command, with local time and working directory, to results/v3/commands.log, then runs it.
+# Every v3 command (build, tests, model runs, analysis) is started through this wrapper.
+# If the API key is in the environment and appears in the arguments, it is replaced by the variable name.
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+LINE="$*"
+if [ -n "$ADAPTION_API_KEY" ]; then
+  LINE=$(printf '%s' "$LINE" | awk -v k="$ADAPTION_API_KEY" '{ while ((i = index($0, k)) > 0) $0 = substr($0, 1, i - 1) "$ADAPTION_API_KEY" substr($0, i + length(k)); print }')
+fi
+printf '%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$(pwd | sed "s|^$ROOT|.|")" "$LINE" >> "$ROOT/results/v3/commands.log"
+exec "$@"

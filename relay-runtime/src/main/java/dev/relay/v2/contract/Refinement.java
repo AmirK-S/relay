@@ -82,6 +82,18 @@ public sealed interface Refinement {
             }
         }
 
+        /**
+         * v3 only (opt-in carry requirement): the parent obligation is not restated by the child at all. A delegate
+         * that sees nothing but the brief cannot respect a prohibition the brief does not carry, so silence is a
+         * finding here. In the default checking mode, omission is inheritance and produces no finding.
+         */
+        record NotCarried(String obligation) implements Finding {
+            @Override
+            public String clause() {
+                return obligation;
+            }
+        }
+
         /** An instructed action outside the parent's permissions or scope. */
         record DirectiveNotPermitted(int step, GroundAction action, String clause) implements Finding {}
 

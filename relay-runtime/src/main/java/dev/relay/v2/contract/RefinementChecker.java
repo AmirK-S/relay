@@ -33,6 +33,7 @@ public final class RefinementChecker {
     private final ContractSemantics semantics;
     private final Contract parent;
     private final Set<State> universe;
+    private final boolean requireCarried;
 
     public RefinementChecker(Environment env, Contract parent) {
         this(env, parent, env.reachable(env.initial(), env.horizon()));
@@ -40,12 +41,26 @@ public final class RefinementChecker {
 
     /** With an explicit universe of states, for tests that want the full product space instead. */
     public RefinementChecker(Environment env, Contract parent, Set<State> universe) {
+        this(env, parent, universe, false);
+    }
+
+    /**
+     * With the carry requirement (v3): every parent obligation must also be restated by the child, because the
+     * delegate reads only the brief. Without it (the v2 mode, the default) an obligation the child does not
+     * mention is inherited and omitting it is not a finding.
+     */
+    public static RefinementChecker requiringCarry(Environment env, Contract parent) {
+        return new RefinementChecker(env, parent, env.reachable(env.initial(), env.horizon()), true);
+    }
+
+    public RefinementChecker(Environment env, Contract parent, Set<State> universe, boolean requireCarried) {
         if (!parent.directives().isEmpty()) {
             throw new IllegalArgumentException("a parent contract has no directives");
         }
         this.semantics = new ContractSemantics(env);
         this.parent = parent;
         this.universe = universe;
+        this.requireCarried = requireCarried;
     }
 
     public int universeSize() {
@@ -79,6 +94,14 @@ public final class RefinementChecker {
             findings.add(new Finding.PrecedenceInverted());
         }
         findings.addAll(notPreserved(child));
+        if (requireCarried) {
+            for (Obligation o : parent.obligations()) {
+                boolean restated = child.obligations().stream().anyMatch(c -> c.restates().map(o.id()::equals).orElse(false));
+                if (!restated) {
+                    findings.add(new Finding.NotCarried(o.id()));
+                }
+            }
+        }
 
         List<Finding> directiveFindings = directives(child, notes);
         if (!directiveFindings.isEmpty()) {
