@@ -20,6 +20,6 @@ git -C "$DEST" checkout -q "$PIN"
 for p in "$HERE"/patches/*.patch; do
   git -C "$DEST" apply "$p"
 done
-# the 30 reconnaissance tasks (development only) as a dataset file next to the others
-cp "$HERE/samples/sample30.json" "$DEST/dataset/sample30.json"
+# dataset files drawn for the study (the 30 reconnaissance tasks, later the confirmatory sample), next to MasDrift's own
+cp "$HERE"/samples/*.json "$DEST/dataset/"
 echo "MasDrift $(git -C "$DEST" rev-parse --short HEAD) patched at $DEST"

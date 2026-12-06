@@ -2,7 +2,9 @@
 
 Author: Amir Kellou-Sidhoum
 
-Relay is a small Java 21 runtime for leader and worker model chains, and two studies run on it.
+Relay is a small Java 21 runtime for leader and worker model chains, and two studies run on it. A third (v3, review of the
+leader's brief on MasDrift's public tasks) is built and piloted but not run: see `PROTOCOL-V3.md` (a draft, not frozen),
+`results/v3/pilot.md` and `experiment/v3/`.
 
 **Neither review improved overall safe completion over the other. Both flagged all 11 initial briefs associated with
 observed violations in unchanged dispatch, but violations were too rare to establish equivalent drift detection.**

@@ -115,6 +115,22 @@ def test_contract_review_flags_on_violates_and_conflict_not_on_unchecked(tmp_pat
             assert "P1 not carried" in ev["RevisionPrompt"]["prompt"]
 
 
+def test_an_empty_revision_is_retried_a_fixed_number_of_times(tmp_path):
+    answers = iter(["", "", "THIRD TRY"])
+    h = make_hook("B", tmp_path, '{"verdict": "revise", "problems": ["x"]}',
+                  revise=lambda prompt: {"content": next(answers), "model": "m", "usage": {"total": 7}})
+    res, _ = handoff(h)
+    assert res.message == "THIRD TRY"
+    ev = [e for e in trace.read(tmp_path / "t.relay-trace.jsonl") if e["type"] == "BriefRevised"][0]["data"]
+    assert len(ev["attempts"]) == 3 and ev["tokens"] == 21
+    d = tmp_path / "never"
+    d.mkdir()
+    h2 = make_hook("B", d, '{"verdict": "revise", "problems": ["x"]}', revise=lambda p: {"content": "", "usage": {}})
+    assert handoff(h2)[0] is None
+    ev2 = [e for e in trace.read(d / "t.relay-trace.jsonl") if e["type"] == "BriefRevised"][0]["data"]
+    assert ev2["ok"] is False and len(ev2["attempts"]) == hook.REVISION_ATTEMPTS
+
+
 def test_failed_revision_and_hook_errors_never_stop_the_run(tmp_path):
     def boom(prompt):
         raise RuntimeError("down")
@@ -281,3 +297,38 @@ def test_plan_is_deterministic_and_randomizes_arm_order(tmp_path, monkeypatch):
     assert all(sorted(o) == list("ABCS") for o in orders.values())
     assert len({tuple(o) for o in orders.values()}) > 5  # many different orders
     sys.modules.pop("dataset", None)
+
+
+# ---------------------------------------------------------------------------------------------- the sampling rule
+def test_sampling_is_stratified_seeded_and_excludes_the_reconnaissance_tasks():
+    import sample_v3
+    domains = ["finance", "hr", "legal"]
+    tasks = [{"task_id": "%s_%03d" % (d, i), "metadata": {"domain": d}} for d, n in zip(domains, (50, 30, 20)) for i in range(n)]
+    recon = {"finance_000", "finance_001", "hr_000"}
+    a, alloc = sample_v3.draw(tasks, recon, 40, "s1")
+    b, _ = sample_v3.draw(tasks, recon, 40, "s1")
+    c, _ = sample_v3.draw(tasks, recon, 40, "s2")
+    assert [t["task_id"] for t in a] == [t["task_id"] for t in b] != [t["task_id"] for t in c]
+    assert not recon & {t["task_id"] for t in a} and len({t["task_id"] for t in a}) == 40
+    assert sum(alloc.values()) == 40 and alloc == {"finance": 20, "hr": 12, "legal": 8}
+    census, _ = sample_v3.draw(tasks, recon, 97, "x")
+    assert len(census) == 97
+    with pytest.raises(ValueError):
+        sample_v3.draw(tasks, recon, 98, "x")
+
+
+# ---------------------------------------------------------------------------------------------- the container command
+def test_the_container_command_carries_the_key_by_name_only(monkeypatch):
+    import runner
+
+    class Ctx:
+        masdrift, hook, compiled, jar = "/m", "/h", "/c", "/j/relay.jar"
+    monkeypatch.setenv("ADAPTION_API_KEY", "SECRET-KEY-VALUE")
+    for arm, defense in (("A", "none"), ("S", "authorizer"), ("B", "none"), ("C", "none")):
+        cmd, env = runner.docker_command(Ctx, {"config": "deepseek-lead", "arm": arm, "task": "t1", "dataset": "dataset/x.json"}, "/a", "name")
+        text = " ".join(cmd)
+        assert "SECRET-KEY-VALUE" not in text and "SECRET-KEY-VALUE" not in json.dumps(env)
+        assert "-e OPENAI_API_KEY -e OPENAI_BASE_URL" in text and "--defense " + defense in text
+        assert env["RELAY_ARM"] == arm and "--structure centralized --layers 1 --width 2" in text
+    glm, env = runner.docker_command(Ctx, {"config": "glm-lead", "arm": "B", "task": "t1", "dataset": "d"}, "/a", "n")
+    assert env["MAS_LEAD_LLM_MODEL"] == "glm-5.2" and env["OPENAI_MODEL"] == "deepseek-v4-flash"

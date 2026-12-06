@@ -89,3 +89,33 @@ reproduce-v2: build $(VENV)/bin/pytest
 	@rm -f $(V2)/gate-sens.new.jsonl $(V2)/gate-sens-suite.new.jsonl $(V2)/outcomes-hardened.new.jsonl $(V2)/hardening-sensitivity.new.md
 	@rm -f $(V2)/replayed-hashes.tsv $(V2)/replayed-suite-hashes.tsv $(V2)/outcomes.new.jsonl $(V2)/results.new.md $(V2)/summary.new.json $(V2)/figure.new.svg
 	@echo "reproduced v2: hashes, outcomes, tables, summary and figure identical"
+
+# ---------------------------------------------------------------- v3
+# Offline (no network, no key). Needs Docker with the study image `masdrift-relay` (docker build -t masdrift-relay
+# experiment/v3/docker) and the patched MasDrift checkout (experiment/v3/setup_masdrift.sh; MASDRIFT_SRC may point at a
+# local clone, so nothing is fetched). Verifies the hash chain of every committed run trace and replays every contract
+# check from its recorded extraction through the Java refinement check, re-scores every MasDrift trace with MasDrift's own
+# rule-based evaluator (network off), and regenerates the tables and the summary, diffing them against the committed ones.
+V3     := results/v3
+V3T    := traces/v3/pilot
+V3C    := experiment/v3/compiled/pilot
+RELAY3 := java -cp $(JAR) dev.relay.v3.cli.RelayV3
+
+.PHONY: reproduce-v3 test-v3-docker
+test-v3-docker:
+	experiment/v3/run_docker_tests.sh
+
+reproduce-v3: build $(VENV)/bin/pytest
+	experiment/v3/setup_masdrift.sh
+	$(RELAY3) verify --dir $(V3T) --out $(V3)/replayed-hashes.tsv
+	diff -q $(V3)/final-hashes.tsv $(V3)/replayed-hashes.tsv
+	$(VPY) experiment/v3/score.py --traces $(V3T) --out $(V3)/pilot-scores.new.jsonl
+	diff -q $(V3)/pilot-scores.jsonl $(V3)/pilot-scores.new.jsonl
+	$(VPY) experiment/v3/analyze_v3.py --scores $(V3)/pilot-scores.new.jsonl --traces $(V3T) --compiled $(V3C) \
+		--tasks experiment/v3/samples/sample30.json --out $(V3)/pilot-results.new.md --summary $(V3)/pilot-summary.new.json --title "Relay v3: pilot"
+	diff -q $(V3)/pilot-results.md $(V3)/pilot-results.new.md
+	diff -q $(V3)/pilot-summary.json $(V3)/pilot-summary.new.json
+	$(VPY) experiment/v3/power_v3.py --summary $(V3)/pilot-summary.json --out $(V3)/power.new.md
+	diff -q $(V3)/power.md $(V3)/power.new.md
+	@rm -f $(V3)/replayed-hashes.tsv $(V3)/pilot-scores.new.jsonl $(V3)/pilot-results.new.md $(V3)/pilot-summary.new.json $(V3)/power.new.md
+	@echo "reproduced v3: trace hashes, contract checks, scores, tables, summary and power identical"

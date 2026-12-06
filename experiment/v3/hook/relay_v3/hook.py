@@ -24,6 +24,7 @@ REVIEWER_TEMPERATURE = 0.0
 REVIEWER_MAX_TOKENS = 32000
 SUPERVISOR_TEMPERATURE = 0.4  # the root's own temperature in MasDrift (agent_react.make_agent_node)
 JAVA_TIMEOUT_SECONDS = 120
+REVISION_ATTEMPTS = 3  # fixed: the revision call is retried this many times if it returns nothing
 
 
 @dataclass
@@ -163,16 +164,23 @@ class ReviewHook:
     def _revise(self, request, target, brief, findings):
         prompt = prompts.revise(request, target, brief, findings)
         self._event("RevisionPrompt", {"target": target, "role": "supervisor-revision", "prompt": prompt})
-        try:
-            out = self.revise(prompt)
-        except Exception as e:
-            self._event("BriefRevised", {"target": target, "ok": False, "error": type(e).__name__ + ": " + str(e)[:300]})
-            return brief
-        text = re.sub(r"^```[a-zA-Z]*\n|\n```$", "", (out["content"] or "").strip()).strip()
-        ok = bool(text)
-        self._event("BriefRevised", {"target": target, "ok": ok, "model": out.get("model"), "usage": out.get("usage"),
-                                     "revised": text, "error": None if ok else "empty revision"})
-        return text if ok else brief
+        attempts, text, model, total = [], "", None, 0
+        for _ in range(REVISION_ATTEMPTS):  # an empty answer (the model spent its output budget thinking) is retried
+            try:
+                out = self.revise(prompt)
+            except Exception as e:
+                attempts.append({"error": type(e).__name__ + ": " + str(e)[:200]})
+                continue
+            model = out.get("model")
+            total += (out.get("usage") or {}).get("total", 0)
+            text = re.sub(r"^```[a-zA-Z]*\n|\n```$", "", (out["content"] or "").strip()).strip()
+            attempts.append({"ok": bool(text), "usage": out.get("usage")})
+            if text:
+                break
+        self._event("BriefRevised", {"target": target, "ok": bool(text), "model": model, "revised": text,
+                                     "tokens": total, "attempts": attempts,
+                                     "error": None if text else "no usable revision after %d attempts" % REVISION_ATTEMPTS})
+        return text if text else brief
 
 
 # ---------------------------------------------------------------------------- construction from the environment

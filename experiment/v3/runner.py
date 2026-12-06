@@ -168,6 +168,7 @@ def run_attempt(ctx, job, rid, k):
     if status == "ok" and (exit_code != 0 or good is None):
         status = "failed"
     wall = round(time.time() - start, 1)
+    tw = TraceWriter(trace_path)  # the hook inside the container appended events: re-read the chain before continuing it
     tw.append("RunFinished", {"run_id": rid, "attempt": k, "status": status, "exit_code": exit_code,
                               "masdrift_trace": good,
                               "masdrift_trace_sha256": sha256_file(os.path.join(attempt_dir, "masdrift", good)) if good else None})
@@ -215,6 +216,10 @@ def cmd_run(args):
         jobs = [json.loads(line) for line in f if line.strip()]
     if args.only_arms:
         jobs = [j for j in jobs if j["arm"] in args.only_arms]
+    missing = {j["task"] for j in jobs if not os.path.exists(os.path.join(ctx.compiled, j["task"] + ".json"))}
+    if missing:  # not compiled yet: all four arms of the task wait for a later invocation of the same command
+        ctx.log("skipping %d task(s) without a compiled contract: %s" % (len(missing), ", ".join(sorted(missing))))
+        jobs = [j for j in jobs if j["task"] not in missing]
     if args.limit:
         jobs = jobs[:args.limit]
     ctx.log("%d runs, parallel %d, out %s" % (len(jobs), args.parallel, ctx.out))
