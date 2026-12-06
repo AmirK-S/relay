@@ -101,7 +101,7 @@ V3     := results/v3
 R1     := traces/v3/pilot-round1
 R2     := traces/v3/pilot-round2
 RELAY3 := java -cp $(JAR) dev.relay.v3.cli.RelayV3
-PILOTDIRS := $(R2) $(R1)
+PILOTDIRS := $(R2) $(R1):A,S
 
 .PHONY: reproduce-v3 test-v3-docker
 test-v3-docker:

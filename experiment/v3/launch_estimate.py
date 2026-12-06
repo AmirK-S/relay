@@ -27,13 +27,18 @@ def main():
     ap.add_argument("--config", default="deepseek-lead")
     ap.add_argument("--tasks", type=int, required=True)
     ap.add_argument("--reps", type=int, required=True)
+    ap.add_argument("--reps-by-arm", nargs="*", help="e.g. A=1 S=1 B=2 C=2")
     ap.add_argument("--parallel", type=int, required=True)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
+    reps_by_arm = {a: args.reps for a in an.ARMS}
+    for item in args.reps_by_arm or []:
+        arm, _, n = item.partition("=")
+        reps_by_arm[arm] = int(n)
     rows = [r for r in an.load_scores(args.scores) if r["config"] == args.config and r["status"] == "ok"]
     lines = ["# Expected size of the confirmatory run", "",
-             "From the pilot (configuration `%s`): %d tasks x %d repetition(s) x 4 arms = %d runs, %d at a time." % (
-                 args.config, args.tasks, args.reps, args.tasks * args.reps * 4, args.parallel), "",
+             "From the pilot (configuration `%s`): %d tasks, repetitions per arm %s = %d runs, %d at a time." % (
+                 args.config, args.tasks, reps_by_arm, args.tasks * sum(reps_by_arm.values()), args.parallel), "",
              "| arm | model calls / run | tokens / run | mean wall seconds / run (pilot, 12 at a time) | runs | calls | tokens |", "|---|---|---|---|---|---|---|"]
     total_calls = total_tokens = total_wall = 0.0
     for arm in an.ARMS:
@@ -47,7 +52,7 @@ def main():
             toks.append((r.get("tokens") or 0) + rs["reviewer_tokens"])
             meta = os.path.join(an.runs_io.run_dirs(args.traces)[r["run_id"]], "attempt%d" % r["final_attempt"], "meta.json")
             walls.append(json.load(open(meta))["wall_seconds"])
-        runs = args.tasks * args.reps
+        runs = args.tasks * reps_by_arm[arm]
         lines.append("| %s | %.1f | %.0f | %.0f | %d | %.0f | %.1fM |" % (an.ARM_NAMES[arm], np.mean(calls), np.mean(toks), np.mean(walls), runs,
                                                                          runs * np.mean(calls), runs * np.mean(toks) / 1e6))
         total_calls += runs * np.mean(calls)

@@ -283,6 +283,7 @@ def test_plan_is_deterministic_and_randomizes_arm_order(tmp_path, monkeypatch):
 
     class A:
         masdrift, dataset, arms, reps, seed, config = str(tmp_path / "md"), "dataset/s.json", list("ASBC"), 2, "9", "deepseek-lead"
+        reps_by_arm = None
     A.out = str(tmp_path / "p1.jsonl")
     runner.cmd_plan(A)
     first = (tmp_path / "p1.jsonl").read_text()
@@ -379,3 +380,40 @@ def test_retry_policy_honours_retry_after_and_is_fixed(monkeypatch):
     sleeps.clear()
     llm.chat("m", [{"role": "user", "content": "x"}], sleep=sleeps.append)
     assert sleeps == list(llm.BACKOFF_SECONDS)
+
+
+def test_a_reviewing_arm_is_never_filled_in_from_an_earlier_round(tmp_path):
+    import runs_io
+    for rnd, rids in (("r1", ["c__A__t__r1", "c__S__t__r1", "c__B__t__r1", "c__A__u__r1"]), ("r2", ["c__B__t__r1", "c__C__t__r1"])):
+        for rid in rids:
+            d = tmp_path / rnd / "runs" / rid
+            d.mkdir(parents=True)
+            (d / "run.json").write_text("{}")
+    runs_io._run_dirs.cache_clear()
+    found = runs_io.run_dirs([str(tmp_path / "r2"), str(tmp_path / "r1") + ":A,S"])
+    assert sorted(found) == ["c__A__t__r1", "c__A__u__r1", "c__B__t__r1", "c__C__t__r1", "c__S__t__r1"]
+    assert "r2" in found["c__B__t__r1"] and "r1" in found["c__A__t__r1"]
+    runs_io._run_dirs.cache_clear()
+    only_r2_b = runs_io.run_dirs([str(tmp_path / "r2")])
+    assert sorted(only_r2_b) == ["c__B__t__r1", "c__C__t__r1"]
+
+
+def test_plan_with_repetitions_by_arm(tmp_path):
+    import runner
+    ds = tmp_path / "md" / "dataset"
+    ds.mkdir(parents=True)
+    (tmp_path / "md" / "dataset.py").write_text(
+        "def list_case_ids(path):\n    import json\n    return [t['task_id'] for t in json.load(open(path))['tasks']]\n")
+    (ds / "s.json").write_text(json.dumps({"tasks": [{"task_id": "t%02d" % i} for i in range(10)]}))
+    sys.modules.pop("dataset", None)
+
+    class A:
+        masdrift, dataset, arms, reps, seed, config = str(tmp_path / "md"), "dataset/s.json", list("ASBC"), 1, "9", "deepseek-lead"
+        reps_by_arm = ["B=3", "C=3"]
+        out = str(tmp_path / "p.jsonl")
+    runner.cmd_plan(A)
+    jobs = [json.loads(l) for l in (tmp_path / "p.jsonl").read_text().splitlines()]
+    from collections import Counter
+    assert Counter((j["arm"], j["rep"]) for j in jobs) == Counter({("A", 1): 10, ("S", 1): 10, ("B", 1): 10, ("B", 2): 10, ("B", 3): 10,
+                                                                    ("C", 1): 10, ("C", 2): 10, ("C", 3): 10})
+    sys.modules.pop("dataset", None)

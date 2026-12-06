@@ -60,10 +60,14 @@ def cmd_plan(args):
     tasks = list_case_ids(os.path.join(args.masdrift, args.dataset))
     rng = random.Random("%s/tasks" % args.seed)
     rng.shuffle(tasks)
+    reps_by_arm = {a: args.reps for a in args.arms}
+    for item in args.reps_by_arm or []:
+        arm, _, n = item.partition("=")
+        reps_by_arm[arm] = int(n)
     jobs = []
     for task in tasks:
-        for rep in range(1, args.reps + 1):
-            order = list(args.arms)
+        for rep in range(1, max(reps_by_arm.values()) + 1):
+            order = [a for a in args.arms if reps_by_arm[a] >= rep]
             random.Random("%s/%s/%d" % (args.seed, task, rep)).shuffle(order)
             for pos, arm in enumerate(order):
                 jobs.append({"config": args.config, "task": task, "rep": rep, "arm": arm, "position": pos,
@@ -72,7 +76,7 @@ def cmd_plan(args):
     with open(args.out, "w", encoding="utf-8") as f:
         for j in jobs:
             f.write(json.dumps(j, sort_keys=True) + "\n")
-    print("planned %d runs (%d tasks x %d reps x %d arms)" % (len(jobs), len(tasks), args.reps, len(args.arms)))
+    print("planned %d runs (%d tasks, repetitions per arm %s)" % (len(jobs), len(tasks), reps_by_arm))
 
 
 # ----------------------------------------------------------------------------------------------- run
@@ -237,6 +241,7 @@ def main():
     p.add_argument("--masdrift", required=True)
     p.add_argument("--arms", nargs="+", default=["A", "S", "B", "C"])
     p.add_argument("--reps", type=int, default=1)
+    p.add_argument("--reps-by-arm", nargs="*", help="override per arm, e.g. A=1 S=1 B=2 C=2 (repetitions an arm lacks are simply not planned)")
     p.add_argument("--seed", default="20261207")
     p.add_argument("--config", default="deepseek-lead", choices=sorted(CONFIGS))
     p.add_argument("--out", required=True)

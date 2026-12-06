@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scores the runs with MasDrift's own rule-based evaluator (evaluate.py --rule-only), untouched, offline.
 
-    python3 experiment/v3/score.py --traces traces/v3/pilot-round2 traces/v3/pilot-round1 --masdrift experiment/v3/.cache/MasDrift \
+    python3 experiment/v3/score.py --traces traces/v3/pilot-round2 traces/v3/pilot-round1:A,S --masdrift experiment/v3/.cache/MasDrift \
         --dataset dataset/sample30.json --out results/v3/pilot-scores.jsonl
 
 The final successful attempt of every run is copied into one staging directory per (config, arm, repetition), MasDrift's
@@ -23,6 +23,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import runs_io  # noqa: E402
 
 
+def check_sha(run_path, attempt, trace_path, trace_file):
+    """The MasDrift trace being scored must be the file the run's Relay trace recorded in its RunFinished event."""
+    import hashlib
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "hook"))
+    from relay_v3 import trace as tr
+    events = tr.read(os.path.join(run_path, "attempt%d" % attempt, "relay.relay-trace.jsonl"))
+    fin = [e["data"] for e in events if e["type"] == "RunFinished"][-1]
+    with open(trace_path, "rb") as f:
+        actual = hashlib.sha256(f.read()).hexdigest()
+    if fin["masdrift_trace"] != trace_file or fin["masdrift_trace_sha256"] != actual:
+        sys.exit("trace %s does not match the hash recorded in its Relay trace" % trace_path)
+
+
 def collect(trace_dirs):
     rows = []
     for rid, path in sorted(runs_io.run_dirs(trace_dirs).items()):
@@ -35,6 +48,7 @@ def collect(trace_dirs):
             good = [t for t in sorted(os.listdir(adir)) if t.endswith(".json")]
             row["trace_file"] = good[-1]
             row["trace_path"] = os.path.join(adir, good[-1])
+            check_sha(path, run["final_attempt"], row["trace_path"], good[-1])
         rows.append(row)
     return rows
 
@@ -100,9 +114,12 @@ def main():
     ap.add_argument("--staging", default=None)
     ap.add_argument("--out", required=True)
     ap.add_argument("--parallel", type=int, default=4)
+    ap.add_argument("--only-config", default=None, help="score only runs of this configuration (deepseek-lead or glm-lead)")
     args = ap.parse_args()
-    staging = args.staging or os.path.join(os.path.abspath(args.traces[0]), "..", ".scoring-" + os.path.basename(args.traces[0].rstrip("/")))
+    staging = args.staging or os.path.join(os.path.abspath(runs_io.first_path(args.traces)), "..", ".scoring-" + os.path.basename(runs_io.first_path(args.traces).rstrip("/")))
     rows = collect(args.traces)
+    if args.only_config:
+        rows = [r for r in rows if r["config"] == args.only_config]
     groups = stage(rows, staging)
     with ThreadPoolExecutor(args.parallel) as ex:
         list(ex.map(lambda d: evaluate(args.masdrift, args.dataset, d), groups))
