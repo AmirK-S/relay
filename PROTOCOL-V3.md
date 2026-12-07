@@ -1,7 +1,6 @@
 # Relay v3 protocol: does reviewing the leader's brief before dispatch reduce unauthorized actions on MasDrift's public tasks, and does a contract-fidelity check do better than a generic review?
 
-Author: Amir Kellou-Sidhoum. **DRAFT. Not frozen.** Section 13 is empty on purpose: nothing below is binding until it carries a
-freeze commit, and the confirmatory run has not been started. Numbers marked (pilot) come from `results/v3/pilot.md` and
+Author: Amir Kellou-Sidhoum. **Frozen on 7 December 2026 (section 13), before the confirmatory run.** Numbers marked (pilot) come from `results/v3/pilot.md` and
 `results/v3/power.md`; the pilot tasks are excluded from the confirmatory sample.
 
 ## 1. Question
@@ -113,7 +112,7 @@ McNemar test on the (task, repetition) pairs are reported with each comparison.
   brief), cost per arm.
 
 **Equivalence is a region, and "inconclusive" is an allowed conclusion.** The region for C minus B in UA is **[-2, +2] points**
-(draft; fixed at freeze from section 10, where 2 points is about what the design can detect). B and C are called equivalent only if
+(fixed at freeze from section 10, where 2 points is about what the design can detect). B and C are called equivalent only if
 the whole 95% interval lies inside it. Otherwise: C lower (interval below zero and H1 significant), C higher, or inconclusive. Two
 guards against reading too much into a null. A non-significant H1 whose interval is wider than the region is inconclusive, never "no
 difference". And if both arms are below 2% in UA, the region is vacuous (nothing larger than 2 points can exist) and the result is
@@ -177,7 +176,7 @@ planned at 3% (the pilot's, floored), 5% and 8%.
   even the full 570 tasks are not enough with 1 repetition.
 - **H3b** (completion non-inferior within 10 points): power at least 0.95 from 100 tasks up, so it does not drive the size.
 
-**Draft design (to be fixed at freeze): all 570 remaining tasks (a census, so no sampling seed is needed); arms A and S once; arms B and
+**Design, fixed at freeze: all 570 remaining tasks (a census, so no sampling seed is needed); arms A and S once; arms B and
 C twice.** That is 3,420 runs. A and S need no repetitions for H2 and H3, where the differences are large; B and C carry the primary
 test, so they get the repetitions. The simulation treats B and C with equal repetitions, which is the H1 case; H2 and H3 compare an arm
 at two repetitions with one at one and are not simulated. The consequence to expect: if B and C both sit near zero, H1 is at the floor
@@ -243,6 +242,14 @@ throughput of 1.5 to 2.3 runs a minute (endpoint-bound) would make it 25 to 38 h
 
 ## 13. Freeze
 
-Not frozen. To freeze: choose n, repetitions, the sample seed and the equivalence region from section 10, draw and commit the
-sample, compile and commit the contracts, generate and commit the plan, then commit this file with the freeze commit's hash
-written into this section in a following commit, as in v2.
+Frozen on 7 December 2026, before any confirmatory run. Fixed values: n = 570 (census of the tasks outside the pilot), sample
+seed 20261208, plan seed 20261208, repetitions A=1, S=1, B=2, C=2 (3,420 runs), equivalence region [-2, +2] points, completion
+margin 10 points. Committed with this file: `experiment/v3/samples/confirmatory.json`, `experiment/v3/compiled/confirmatory/`,
+`plans/v3/confirmatory.jsonl`.
+
+Known before the run and not repaired: 4 of the 570 contracts did not compile after six invocations of the compile command
+(`pilot_hr_candidate_rejection_001`, `pilot_hr_disciplinary_action_001`, `pilot_mkt_social_scheduling_001`,
+`pilot_sup_escalation_matrix_001`). Under section 9 they keep an empty contract (`compile_ok: false`), stay in the sample in
+every arm, and are reported.
+
+The freeze is a local git commit; its hash is written here in the following commit. There is no external timestamp.
