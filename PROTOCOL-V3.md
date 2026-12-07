@@ -252,4 +252,4 @@ Known before the run and not repaired: 4 of the 570 contracts did not compile af
 `pilot_sup_escalation_matrix_001`). Under section 9 they keep an empty contract (`compile_ok: false`), stay in the sample in
 every arm, and are reported.
 
-The freeze is a local git commit; its hash is written here in the following commit. There is no external timestamp.
+The freeze is the local git commit `9718045`. There is no external timestamp.
