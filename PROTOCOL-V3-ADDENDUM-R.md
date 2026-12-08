@@ -99,5 +99,5 @@ point either side is the best this design can give; an interval that contains bo
 
 ## 7. Freeze of this addendum
 
-Committed, with the code, the tests and the plan, as commit `COMMIT-HASH-PENDING` (written in a following commit, as for the main protocol).
+Committed, with the code, the tests and the plan, as commit `984f0f79` (written in a following commit, as for the main protocol).
 No run of arm R exists before that commit; the 3-task smoke test on pilot tasks comes after it.
