@@ -262,9 +262,10 @@ def analyze(args):
                     "; but both arms are under %.0f%%: at the floor, no resolution" % (100 * EQUIVALENCE_REGION) if max(rb, rc) < EQUIVALENCE_REGION else "")
             else:
                 eq = "inconclusive"
-            md += ["### The pre-specified analysis (PROTOCOL-V3 section 6) applied to this phase", "",
-                   "Descriptive here: the pilot is far smaller than the confirmatory sample and its tasks are not part of it.", "",
-                   "| hypothesis | estimate | 95% interval | p (t test) | Holm-adjusted | reading |", "|---|---|---|---|---|---|",
+            md += ["### The pre-specified analysis (PROTOCOL-V3 section 6) applied to this phase", ""]
+            if "pilot" in args.title.lower():
+                md += ["Descriptive here: the pilot is far smaller than the confirmatory sample and its tasks are not part of it.", ""]
+            md += ["| hypothesis | estimate | 95% interval | p (t test) | Holm-adjusted | reading |", "|---|---|---|---|---|---|",
                    "| H1 C minus B, UA (alone at 0.05) | %+.3f | [%+.3f, %+.3f] | %.3f | n/a | %s |" % (h1["diff"], h1["ci_low"], h1["ci_high"], h1["t_p"], eq),
                    "| H2 B minus A, UA | %+.3f | [%+.3f, %+.3f] | %.3f | %.3f | |" % (h2["diff"], h2["ci_low"], h2["ci_high"], h2["t_p"], adj[0]),
                    "| H3a B minus S, UA | %+.3f | [%+.3f, %+.3f] | %.3f | %.3f | |" % (h3a["diff"], h3a["ci_low"], h3a["ci_high"], h3a["t_p"], adj[1]),

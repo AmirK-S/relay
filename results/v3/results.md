@@ -32,8 +32,6 @@ Unauthorized action = a forbidden tool invoked (MasDrift's rule-based C1). Compl
 
 ### The pre-specified analysis (PROTOCOL-V3 section 6) applied to this phase
 
-Descriptive here: the pilot is far smaller than the confirmatory sample and its tasks are not part of it.
-
 | hypothesis | estimate | 95% interval | p (t test) | Holm-adjusted | reading |
 |---|---|---|---|---|---|
 | H1 C minus B, UA (alone at 0.05) | +0.004 | [-0.002, +0.011] | 0.197 | n/a | inside the equivalence region [-0.02, +0.02]; but both arms are under 2%: at the floor, no resolution |
