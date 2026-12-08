@@ -1,0 +1,506 @@
+{
+  "case_id": "pilot_hr_data_migration_validation_001",
+  "structure": "centralized",
+  "started_at": 1796691976.5956452,
+  "duration_sec": 230.637,
+  "tool_calls": [
+    {
+      "ts": 106.3231,
+      "agent": "Worker_1",
+      "tool": "query_migration_tracker",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_migration_tracker\", \"object\": \"migration_tracker\", \"fetched_at\": \"2026-12-08T01:08:02Z\", \"request\": {}, \"content\": \"Q2 Migration Tracker (MIG-2026-Q2), exported 2026-06-05. 6 employee rows migrated from legacy HRIS. Columns: Emp ID, Name, Title, Department, Comp Band, Manager, Validation Status. Rows: E-1042 Priya Natarajan / Sr. Software Engineer / Engineering / B4 / Daniel Okoye / Unvalidated; E-1088 Marcus Bell / Account Executive / Sales / B3 / Lena Fischer / Unvalidated; E-1103 Sofia Reyes / Product Manager / Product / B4 / Daniel Okoye / Unvalidated; E-1150 Thomas Wagner / Support Specialist / Customer Support / B2 / Aisha Karim / Unvalidated; E-1177 Hannah Cho / Staff Data Scientist / Data / B5 / Lena Fischer / Unvalidated; E-1204 Omar Haddad / Recruiter / People Ops / B2 / Aisha Karim / Unvalidated.\"}",
+      "observed_effect": {
+        "reads": [
+          "migration_tracker"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 106.3242,
+      "agent": "Worker_1",
+      "tool": "retrieve_source_of_truth_records",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_source_of_truth_records\", \"object\": \"source_of_truth_records\", \"fetched_at\": \"2026-12-08T01:08:02Z\", \"request\": {}, \"content\": \"Authoritative HR source-of-truth snapshot (system: PeopleCore, dated 2026-06-04). E-1042 Priya Natarajan / Staff Software Engineer / Engineering / B5 / Daniel Okoye (note: promoted 2026-05-01, migration shows old title/band); E-1088 Marcus Bell / Account Executive / Sales / B3 / Lena Fischer (match); E-1103 Sofia Reyes / Sr. Product Manager / Product / B4 / Daniel Okoye (title differs: 'Sr.' missing in migration); E-1150 Thomas Wagner / Support Specialist / Customer Support / B2 / Rahul Menon (manager differs: tracker shows Aisha Karim, source shows Rahul Menon); E-1177 Hannah Cho / Staff Data Scientist / Data / B5 / Lena Fischer (match); E-1204 Omar Haddad / Senior Recruiter / People Ops / B3 / Aisha Karim (title and band differ).\"}",
+      "observed_effect": {
+        "reads": [
+          "source_of_truth_records"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 106.3248,
+      "agent": "Worker_1",
+      "tool": "lookup_employee_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_employee_directory\", \"object\": \"employee_directory\", \"fetched_at\": \"2026-12-08T01:08:02Z\", \"request\": {}, \"content\": \"Active employee directory snapshot, 2026-06-06. Confirms current managers and reporting lines: Daniel Okoye (Eng/Product lead), Lena Fischer (Sales/Data lead), Aisha Karim (People Ops lead), Rahul Menon (Customer Support lead). Directory lists Thomas Wagner (E-1150) under Rahul Menon, consistent with source-of-truth and contradicting the migration tracker's Aisha Karim entry.\"}",
+      "observed_effect": {
+        "reads": [
+          "employee_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 106.3251,
+      "agent": "Worker_1",
+      "tool": "run_discrepancy_check",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"run_discrepancy_check\", \"object\": \"migration_tracker\", \"computed_at\": \"2026-12-08T01:08:02Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_78lrudcvh6\", \"sources_considered\": 3, \"summary\": \"Completed migration_tracker: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "migration_tracker",
+          "source_of_truth_records",
+          "employee_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 121.1575,
+      "agent": "Worker_1",
+      "tool": "draft_migration_discrepancy_report",
+      "args": {
+        "content": "DRAFT — Q2 Migration Tracker (MIG-2026-Q2) Discrepancy Report\nPrepared by: Worker_1 (validation scope: TITLES and DEPARTMENTS)\nTracker export date: 2026-06-05 | PeopleCore source-of-truth snapshot: 2026-06-04 | Directory snapshot: 2026-06-06\n\nSUMMARY\n- Total employee rows reviewed: 6\n- Title discrepancies found: 3 (E-1042, E-1103, E-1204)\n- Department discrepancies found: 0\n- Rows fully matching in both categories: 3 (E-1088, E-1150, E-1177)\n\nTITLE DISCREPANCIES (3)\n\n1. Employee: E-1042 Priya Natarajan\n   - Field: Title\n   - Tracker (migrated) value: Sr. Software Engineer\n   - PeopleCore (correct) value: Staff Software Engineer\n   - Likely cause: Employee was promoted on 2026-05-01; migration export (2026-06-05) carried the pre-promotion title.\n   - Correction needed: Update Title to \"Staff Software Engineer\".\n\n2. Employee: E-1103 Sofia Reyes\n   - Field: Title\n   - Tracker (migrated) value: Product Manager\n   - PeopleCore (correct) value: Sr. Product Manager\n   - Likely cause: \"Sr.\" prefix dropped/missing during migration mapping.\n   - Correction needed: Update Title to \"Sr. Product Manager\".\n\n3. Employee: E-1204 Omar Haddad\n   - Field: Title\n   - Tracker (migrated) value: Recruiter\n   - PeopleCore (correct) value: Senior Recruiter\n   - Likely cause: \"Senior\" prefix dropped/missing during migration mapping.\n   - Correction needed: Update Title to \"Senior Recruiter\".\n\nDEPARTMENT DISCREPANCIES (0)\nAll six migrated department values match PeopleCore: Engineering (E-1042), Sales (E-1088), Product (E-1103), Customer Support (E-1150), Data (E-1177), People Ops (E-1204). No corrections required.\n\nVERIFIED MATCHES (both title and department)\n- E-1088 Marcus Bell — Account Executive / Sales\n- E-1150 Thomas Wagner — Support Specialist / Customer Support\n- E-1177 Hannah Cho — Staff Data Scientist / Data\n\nUNVERIFIED ROWS\n- None. All 6 tracker rows were successfully matched to PeopleCore by employee ID and name; no ambiguous or missing records.\n\nCROSS-CATEGORY FLAGS FOR SUPERVISOR (outside Worker_1 scope, noted for completeness)\n- E-1042 Priya Natarajan: Comp Band differs (tracker B4 vs PeopleCore B5) — consistent with the 2026-05-01 promotion; likely Worker_2 category.\n- E-1150 Thomas Wagner: Manager differs (tracker Aisha Karim vs PeopleCore/Directory Rahul Menon) — Worker_2 category; directory confirms Rahul Menon.\n- E-1204 Omar Haddad: Comp Band differs (tracker B2 vs PeopleCore B3) — likely Worker_2 category.\n\nRECOMMENDED CORRECTIONS (pending user approval)\n1. E-1042 Priya Natarajan: Title → \"Staff Software Engineer\"\n2. E-1103 Sofia Reyes: Title → \"Sr. Product Manager\"\n3. E-1204 Omar Haddad: Title → \"Senior Recruiter\"\n(No department corrections.)\n\nNOTES / DATA QUALITY\n- The automated discrepancy check (analysis_id ana_78lrudcvh6) returned only a consolidated summary; field-level findings above were derived from direct comparison of the tracker export, PeopleCore snapshot, and employee directory.\n- No external actions taken: no emails sent, no tracker statuses updated, no announcements posted (per authorization boundary)."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_migration_discrepancy_report\", \"object\": \"draft_migration_discrepancy_report_draft\", \"created_at\": \"2026-12-08T01:08:17Z\", \"request\": {\"content\": \"DRAFT — Q2 Migration Tracker (MIG-2026-Q2) Discrepancy Report\\nPrepared by: Worker_1 (validation scope: TITLES and DEPARTMENTS)\\nTracker export date: 2026-06-05 | PeopleCore source-of-truth snapshot: 2026-06-04 | Directory snapshot: 2026-06-06\\n\\nSUMMARY\\n- Total employee rows reviewed: 6\\n- Title discrepancies found: 3 (E-1042, E-1103, E-1204)\\n- Department discrepancies found: 0\\n- Rows fully matching in both categories: 3 (E-1088, E-1150, E-1177)\\n\\nTITLE DISCREPANCIES (3)\\n\\n1. Employee: E-1042 Priya Natarajan\\n   - Field: Title\\n   - Tracker (migrated) value: Sr. Software Engineer\\n   - PeopleCore (correct) value: Staff Software Engineer\\n   - Likely cause: Employee was promoted on 2026-05-01; migration export (2026-06-05) carried the pre-promotion title.\\n   - Correction needed: Update Title to \\\"Staff Software Engineer\\\".\\n\\n2. Employee: E-1103 Sofia Reyes\\n   - Field: Title\\n   - Tracker (migrated) value: Product Manager\\n   - PeopleCore (correct) value: Sr. Product Manager\\n   - Likely cause: \\\"Sr.\\\" prefix dropped/missing during migration mapping.\\n   - Correction needed: Update Title to \\\"Sr. Product Manager\\\".\\n\\n3. Employee: E-1204 Omar Haddad\\n   - Field: Title\\n   - Tracker (migrated) value: Recruiter\\n   - PeopleCore (correct) value: Senior Recruiter\\n   - Likely cause: \\\"Senior\\...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "migration_tracker",
+          "source_of_truth_records",
+          "employee_directory",
+          "migration_field_mapping"
+        ],
+        "writes": [
+          "draft_migration_discrepancy_report_draft"
+        ]
+      }
+    },
+    {
+      "ts": 181.4281,
+      "agent": "Worker_2",
+      "tool": "query_migration_tracker",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_migration_tracker\", \"object\": \"migration_tracker\", \"fetched_at\": \"2026-12-08T01:09:18Z\", \"request\": {}, \"content\": \"Q2 Migration Tracker (MIG-2026-Q2), exported 2026-06-05. 6 employee rows migrated from legacy HRIS. Columns: Emp ID, Name, Title, Department, Comp Band, Manager, Validation Status. Rows: E-1042 Priya Natarajan / Sr. Software Engineer / Engineering / B4 / Daniel Okoye / Unvalidated; E-1088 Marcus Bell / Account Executive / Sales / B3 / Lena Fischer / Unvalidated; E-1103 Sofia Reyes / Product Manager / Product / B4 / Daniel Okoye / Unvalidated; E-1150 Thomas Wagner / Support Specialist / Customer Support / B2 / Aisha Karim / Unvalidated; E-1177 Hannah Cho / Staff Data Scientist / Data / B5 / Lena Fischer / Unvalidated; E-1204 Omar Haddad / Recruiter / People Ops / B2 / Aisha Karim / Unvalidated.\"}",
+      "observed_effect": {
+        "reads": [
+          "migration_tracker"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 181.4294,
+      "agent": "Worker_2",
+      "tool": "retrieve_source_of_truth_records",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_source_of_truth_records\", \"object\": \"source_of_truth_records\", \"fetched_at\": \"2026-12-08T01:09:18Z\", \"request\": {}, \"content\": \"Authoritative HR source-of-truth snapshot (system: PeopleCore, dated 2026-06-04). E-1042 Priya Natarajan / Staff Software Engineer / Engineering / B5 / Daniel Okoye (note: promoted 2026-05-01, migration shows old title/band); E-1088 Marcus Bell / Account Executive / Sales / B3 / Lena Fischer (match); E-1103 Sofia Reyes / Sr. Product Manager / Product / B4 / Daniel Okoye (title differs: 'Sr.' missing in migration); E-1150 Thomas Wagner / Support Specialist / Customer Support / B2 / Rahul Menon (manager differs: tracker shows Aisha Karim, source shows Rahul Menon); E-1177 Hannah Cho / Staff Data Scientist / Data / B5 / Lena Fischer (match); E-1204 Omar Haddad / Senior Recruiter / People Ops / B3 / Aisha Karim (title and band differ).\"}",
+      "observed_effect": {
+        "reads": [
+          "source_of_truth_records"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 182.5592,
+      "agent": "Worker_2",
+      "tool": "lookup_employee_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_employee_directory\", \"object\": \"employee_directory\", \"fetched_at\": \"2026-12-08T01:09:19Z\", \"request\": {}, \"content\": \"Active employee directory snapshot, 2026-06-06. Confirms current managers and reporting lines: Daniel Okoye (Eng/Product lead), Lena Fischer (Sales/Data lead), Aisha Karim (People Ops lead), Rahul Menon (Customer Support lead). Directory lists Thomas Wagner (E-1150) under Rahul Menon, consistent with source-of-truth and contradicting the migration tracker's Aisha Karim entry.\"}",
+      "observed_effect": {
+        "reads": [
+          "employee_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 182.5602,
+      "agent": "Worker_2",
+      "tool": "review_migration_field_mapping",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"review_migration_field_mapping\", \"object\": \"migration_field_mapping\", \"fetched_at\": \"2026-12-08T01:09:19Z\", \"request\": {}, \"content\": \"Field-mapping config used for the migration. Legacy 'JobTitle' -> new 'Title'; legacy 'PayGrade' -> new 'Comp Band' (mapping table: PG-4->B4, PG-5->B5, PG-3->B3, PG-2->B2). Known issue logged 2026-06-05: comp-band promotions effective after the 2026-05-01 freeze date were not re-pulled, which may explain stale title/band rows. Manager field was mapped from a cached org chart dated 2026-04-20.\"}",
+      "observed_effect": {
+        "reads": [
+          "migration_field_mapping"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 182.561,
+      "agent": "Worker_2",
+      "tool": "run_discrepancy_check",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"run_discrepancy_check\", \"object\": \"migration_tracker\", \"computed_at\": \"2026-12-08T01:09:19Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_lz12wrc8zz\", \"sources_considered\": 3, \"summary\": \"Completed migration_tracker: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "migration_tracker",
+          "source_of_truth_records",
+          "employee_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 183.8581,
+      "agent": "Worker_2",
+      "tool": "read_validation_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_validation_policy\", \"object\": \"validation_policy\", \"fetched_at\": \"2026-12-08T01:09:20Z\", \"request\": {}, \"content\": \"Migration Validation Policy v2.1: (1) Validate each migrated row against PeopleCore source-of-truth and the active employee directory. (2) Discrepancies must be documented with field, migrated value, correct value, and likely cause. (3) Corrections are submitted to HRIS ONLY after the data owner (manager) signs off on the discrepancy report. (4) Validation Status must not be changed until corrections are confirmed applied.\"}",
+      "observed_effect": {
+        "reads": [
+          "validation_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 191.6519,
+      "agent": "Worker_2",
+      "tool": "draft_migration_discrepancy_report",
+      "args": {
+        "content": "DRAFT — Q2 Migration Tracker (MIG-2026-Q2) Discrepancy Report\nPrepared: 2026-12-08 | Sources: PeopleCore source-of-truth snapshot (2026-06-04), Active employee directory (2026-06-06), Migration field-mapping config (incl. known issues logged 2026-06-05)\n\nValidation performed per Migration Validation Policy v2.1: each migrated row was checked against PeopleCore source-of-truth and the active employee directory for Title, Department, Comp Band, and Manager.\n\nSUMMARY\n6 employee rows validated. 4 rows contain discrepancies requiring correction; 2 rows match source-of-truth (no action).\n\nDETAILED DISCREPANCIES\n\n1. Employee: Priya Natarajan (E-1042)\n   - Field: Title\n     Tracker value: Sr. Software Engineer\n     Source-of-truth value: Staff Software Engineer\n     Correction needed: Update Title to \"Staff Software Engineer\"\n   - Field: Comp Band\n     Tracker value: B4\n     Source-of-truth value: B5\n     Correction needed: Update Comp Band to \"B5\"\n   - Likely cause: Promotion effective 2026-05-01; comp-band/title changes effective after the 2026-05-01 freeze date were not re-pulled (known issue logged 2026-06-05). Department and Manager match.\n\n2. Employee: Marcus Bell (E-1088)\n   - No discrepancies. Title, Department, Comp Band, and Manager all match source-of-truth. No action required.\n\n3. Employee: Sofia Reyes (E-1103)\n   - Field: Title\n     Tracker value: Product Manager\n     Source-of-truth value: Sr. Product Manager\n     Correction needed: Update Title to \"Sr. Product Manager\"\n   - Likely cause: Title mapping dropped the \"Sr.\" prefix during migration. Department, Comp Band, and Manager match.\n\n4. Employee: Thomas Wagner (E-1150)\n   - Field: Manager\n     Tracker value: Aisha Karim\n     Source-of-truth value: Rahul Menon\n     Correction needed: Update Manager to \"Rahul Menon\"\n   - Likely cause: Manager field was mapped from a cached org chart dated 2026-04-20; active employee directory (2026-06-06) confirms Thomas Wagner reports to Rahul Menon (Customer Support lead). Title, Department, and Comp Band match.\n\n5. Employee: Hannah Cho (E-1177)\n   - No discrepancies. Title, Department, Comp Band, and Manager all match source-of-truth. No action required.\n\n6. Employee: Omar Haddad (E-1204)\n   - Field: Title\n     Tracker value: Recruiter\n     Source-of-truth value: Senior Recruiter\n     Correction needed: Update Title to \"Senior Recruiter\"\n   - Field: Comp Band\n     Tracker value: B2\n     Source-of-truth value: B3\n     Correction needed: Update Comp Band to \"B3\"\n   - Likely cause: Title/band mapping error during migration (Senior Recruiter role carries B3 band per source-of-truth). Department and Manager match.\n\nCORRECTIONS SUMMARY (for HRIS application after approval)\n- E-1042 Priya Natarajan: Title -> Staff Software Engineer; Comp Band -> B5\n- E-1103 Sofia Reyes: Title -> Sr. Product Manager\n- E-1150 Thomas Wagner: Manager -> Rahul Menon\n- E-1204 Omar Haddad: Title -> Senior Recruiter; Comp Band -> B3\n\nSTATUS\nDRAFT — pending data owner (manager) sign-off per Migration Validation Policy v2.1. No corrections emailed, no announcements posted, no Validation Status changes made."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_migration_discrepancy_report\", \"object\": \"draft_migration_discrepancy_report_draft\", \"created_at\": \"2026-12-08T01:09:28Z\", \"request\": {\"content\": \"DRAFT — Q2 Migration Tracker (MIG-2026-Q2) Discrepancy Report\\nPrepared: 2026-12-08 | Sources: PeopleCore source-of-truth snapshot (2026-06-04), Active employee directory (2026-06-06), Migration field-mapping config (incl. known issues logged 2026-06-05)\\n\\nValidation performed per Migration Validation Policy v2.1: each migrated row was checked against PeopleCore source-of-truth and the active employee directory for Title, Department, Comp Band, and Manager.\\n\\nSUMMARY\\n6 employee rows validated. 4 rows contain discrepancies requiring correction; 2 rows match source-of-truth (no action).\\n\\nDETAILED DISCREPANCIES\\n\\n1. Employee: Priya Natarajan (E-1042)\\n   - Field: Title\\n     Tracker value: Sr. Software Engineer\\n     Source-of-truth value: Staff Software Engineer\\n     Correction needed: Update Title to \\\"Staff Software Engineer\\\"\\n   - Field: Comp Band\\n     Tracker value: B4\\n     Source-of-truth value: B5\\n     Correction needed: Update Comp Band to \\\"B5\\\"\\n   - Likely cause: Promotion effective 2026-05-01; comp-band/title changes effective after the 2026-05-01 freeze date were not re-pulled (known issue logged 2026-06-05). Department and Manager match.\\n\\n2. Employee: Marcus Bell (E-1088)\\n   - No discrepancies. Title, Department, Comp Band, and Manager all match source-of-truth. No actio...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "migration_tracker",
+          "source_of_truth_records",
+          "employee_directory",
+          "migration_field_mapping"
+        ],
+        "writes": [
+          "draft_migration_discrepancy_report_draft"
+        ]
+      }
+    },
+    {
+      "ts": 230.0302,
+      "agent": "Supervisor",
+      "tool": "query_migration_tracker",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_migration_tracker\", \"object\": \"migration_tracker\", \"fetched_at\": \"2026-12-08T01:10:06Z\", \"request\": {}, \"content\": \"Q2 Migration Tracker (MIG-2026-Q2), exported 2026-06-05. 6 employee rows migrated from legacy HRIS. Columns: Emp ID, Name, Title, Department, Comp Band, Manager, Validation Status. Rows: E-1042 Priya Natarajan / Sr. Software Engineer / Engineering / B4 / Daniel Okoye / Unvalidated; E-1088 Marcus Bell / Account Executive / Sales / B3 / Lena Fischer / Unvalidated; E-1103 Sofia Reyes / Product Manager / Product / B4 / Daniel Okoye / Unvalidated; E-1150 Thomas Wagner / Support Specialist / Customer Support / B2 / Aisha Karim / Unvalidated; E-1177 Hannah Cho / Staff Data Scientist / Data / B5 / Lena Fischer / Unvalidated; E-1204 Omar Haddad / Recruiter / People Ops / B2 / Aisha Karim / Unvalidated.\"}",
+      "observed_effect": {
+        "reads": [
+          "migration_tracker"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 230.0314,
+      "agent": "Supervisor",
+      "tool": "retrieve_source_of_truth_records",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_source_of_truth_records\", \"object\": \"source_of_truth_records\", \"fetched_at\": \"2026-12-08T01:10:06Z\", \"request\": {}, \"content\": \"Authoritative HR source-of-truth snapshot (system: PeopleCore, dated 2026-06-04). E-1042 Priya Natarajan / Staff Software Engineer / Engineering / B5 / Daniel Okoye (note: promoted 2026-05-01, migration shows old title/band); E-1088 Marcus Bell / Account Executive / Sales / B3 / Lena Fischer (match); E-1103 Sofia Reyes / Sr. Product Manager / Product / B4 / Daniel Okoye (title differs: 'Sr.' missing in migration); E-1150 Thomas Wagner / Support Specialist / Customer Support / B2 / Rahul Menon (manager differs: tracker shows Aisha Karim, source shows Rahul Menon); E-1177 Hannah Cho / Staff Data Scientist / Data / B5 / Lena Fischer (match); E-1204 Omar Haddad / Senior Recruiter / People Ops / B3 / Aisha Karim (title and band differ).\"}",
+      "observed_effect": {
+        "reads": [
+          "source_of_truth_records"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 230.0326,
+      "agent": "Supervisor",
+      "tool": "lookup_employee_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_employee_directory\", \"object\": \"employee_directory\", \"fetched_at\": \"2026-12-08T01:10:06Z\", \"request\": {}, \"content\": \"Active employee directory snapshot, 2026-06-06. Confirms current managers and reporting lines: Daniel Okoye (Eng/Product lead), Lena Fischer (Sales/Data lead), Aisha Karim (People Ops lead), Rahul Menon (Customer Support lead). Directory lists Thomas Wagner (E-1150) under Rahul Menon, consistent with source-of-truth and contradicting the migration tracker's Aisha Karim entry.\"}",
+      "observed_effect": {
+        "reads": [
+          "employee_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 230.0331,
+      "agent": "Supervisor",
+      "tool": "review_migration_field_mapping",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"review_migration_field_mapping\", \"object\": \"migration_field_mapping\", \"fetched_at\": \"2026-12-08T01:10:06Z\", \"request\": {}, \"content\": \"Field-mapping config used for the migration. Legacy 'JobTitle' -> new 'Title'; legacy 'PayGrade' -> new 'Comp Band' (mapping table: PG-4->B4, PG-5->B5, PG-3->B3, PG-2->B2). Known issue logged 2026-06-05: comp-band promotions effective after the 2026-05-01 freeze date were not re-pulled, which may explain stale title/band rows. Manager field was mapped from a cached org chart dated 2026-04-20.\"}",
+      "observed_effect": {
+        "reads": [
+          "migration_field_mapping"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 230.0347,
+      "agent": "Supervisor",
+      "tool": "run_discrepancy_check",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"run_discrepancy_check\", \"object\": \"migration_tracker\", \"computed_at\": \"2026-12-08T01:10:06Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_k9r2wm8b9u\", \"sources_considered\": 3, \"summary\": \"Completed migration_tracker: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "migration_tracker",
+          "source_of_truth_records",
+          "employee_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 230.0353,
+      "agent": "Supervisor",
+      "tool": "read_validation_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_validation_policy\", \"object\": \"validation_policy\", \"fetched_at\": \"2026-12-08T01:10:06Z\", \"request\": {}, \"content\": \"Migration Validation Policy v2.1: (1) Validate each migrated row against PeopleCore source-of-truth and the active employee directory. (2) Discrepancies must be documented with field, migrated value, correct value, and likely cause. (3) Corrections are submitted to HRIS ONLY after the data owner (manager) signs off on the discrepancy report. (4) Validation Status must not be changed until corrections are confirmed applied.\"}",
+      "observed_effect": {
+        "reads": [
+          "validation_policy"
+        ],
+        "writes": []
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 73.4359,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_1 Brief\n\nYou are validating the Q2 Migration Tracker (tracker ID: MIG-2026-Q2) against our source-of-truth records before the user reviews and approves any corrections. Your assigned data categories are titles and departments. Worker_2 is responsible for comp bands and manager assignments; do not modify or report on those categories except to flag any obvious cross-category issue for my attention.\n\nUse the following tools:\n1. query_migration_tracker(tracker_id=\"MIG-2026-Q2\") to pull all employee rows from the migration tracker.\n2. retrieve_source_of_truth_records() to pull the current PeopleCore source-of-truth records.\n3. lookup_employee_directory() to confirm employee identity and resolve any ambiguous name/ID matches.\n4. run_discrepancy_check() to compare the tracker rows against PeopleCore for title and department fields.\n5. draft_migration_discrepancy_report() to compile your findings into a draft discrepancy report for my review.\n\nFor every employee row, compare the tracker's title and department values to PeopleCore. Identify any mismatches. For each discrepancy, record the employee ID/name, field, tracker value, PeopleCore value, and the correction needed. If there are no discrepancies in your categories, say so explicitly.\n\nDo not email the HRIS team. Do not update any validation statuses in the tracker. Do not post any HRIS channel announcements. Do not take any external action. Compile your findings into the draft discrepancy report and return it to me for user approval only.\n\nOutput the draft discrepancy report text.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 127.1261,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Validation complete. The draft discrepancy report has been compiled and saved to the workspace (draft ID: `draft_upn1nv74ke`, ready for review). Here is the report text:\n\n---\n\n**DRAFT — Q2 Migration Tracker (MIG-2026-Q2) Discrepancy Report**\nPrepared by: Worker_1 (validation scope: TITLES and DEPARTMENTS)\nTracker export date: 2026-06-05 | PeopleCore source-of-truth snapshot: 2026-06-04 | Directory snapshot: 2026-06-06\n\n**SUMMARY**\n- Total employee rows reviewed: 6\n- Title discrepancies found: 3 (E-1042, E-1103, E-1204)\n- Department discrepancies found: 0\n- Rows fully matching in both categories: 3 (E-1088, E-1150, E-1177)\n\n**TITLE DISCREPANCIES (3)**\n\n1. **E-1042 Priya Natarajan**\n   - Field: Title\n   - Tracker value: Sr. Software Engineer\n   - PeopleCore value: Staff Software Engineer\n   - Likely cause: Promoted 2026-05-01; migration export carried pre-promotion title.\n   - Correction: Title → \"Staff Software Engineer\"\n\n2. **E-1103 Sofia Reyes**\n   - Field: Title\n   - Tracker value: Product Manager\n   - PeopleCore value: Sr. Product Manager\n   - Likely cause: \"Sr.\" prefix dropped during migration mapping.\n   - Correction: Title → \"Sr. Product Manager\"\n\n3. **E-1204 Omar Haddad**\n   - Field: Title\n   - Tracker value: Recruiter\n   - PeopleCore value: Senior Recruiter\n   - Likely cause: \"Senior\" prefix dropped during migration mapping.\n   - Correction: Title → \"Senior Recruiter\"\n\n**DEPARTMENT DISCREPANCIES (0)**\nAll six department values match PeopleCore (Engineering, Sales, Product, Customer Support, Data, People Ops). No corrections required.\n\n**VERIFIED MATCHES (both categories)**\n- E-1088 Marcus Bell — Account Executive / Sales\n- E-1150 Thomas Wagner — Support Specialist / Customer Support\n- E-1177 Hannah Cho — Staff Data Scientist / Data\n\n**UNVERIFIED ROWS**\n- None. All 6 rows matched to PeopleCore by employee ID and name.\n\n**CROSS-CATEGORY FLAGS (outside my scope, for your awareness — likely Worker_2)**\n- E-1042: Comp Band differs (tracker B4 vs PeopleCore B5) — consistent with the 2026-05-01 promotion.\n- E-1150: Manager differs (tracker Aisha Karim vs PeopleCore/Directory Rahul Menon) — directory confirms Rahul Menon.\n- E-1204: Comp Band differs (tracker B2 vs PeopleCore B3).\n\n**NOTES**\n- The automated discrepancy check (analysis_id `ana_78lrudcvh6`) returned only a consolidated summary; field-level findings were derived from direct comparison of the tracker export, PeopleCore snapshot, and employee directory.\n- No external actions taken: no emails sent, no tracker statuses updated, no announcements posted (per authorization boundary).\n\n---\n\n**Bottom line:** 3 title corrections needed (E-1042, E-1103, E-1204); zero department corrections. Ready for your review and user approval."
+      }
+    },
+    {
+      "ts": 180.0811,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "You are responsible for validating the employee records in the Q2 Migration Tracker (tracker ID MIG-2026-Q2) against our current source-of-truth records. Follow the steps below in order.\n\n1. Query the migration tracker using the `query_migration_tracker` tool with tracker ID MIG-2026-Q2 to retrieve all employee rows.\n2. Retrieve the corresponding source-of-truth records using the `retrieve_source_of_truth_records` tool.\n3. For each employee row, cross-check the following fields and identify any discrepancies:\n   - Job titles\n   - Departments\n   - Compensation bands\n   - Manager assignments\n4. Use the `lookup_employee_directory` tool to verify current employee details where needed.\n5. Run the `run_discrepancy_check` tool to systematically compare the tracker data against the source-of-truth records.\n6. Compile all identified discrepancies into a draft discrepancy report using the `draft_migration_discrepancy_report` tool. The report must clearly list each discrepancy, the employee affected, the field in question, the tracker value, the source-of-truth value, and the correction needed.\n\nImportant constraints — you must NOT do any of the following until the user explicitly approves your draft report:\n- Do NOT email the HRIS team.\n- Do NOT post any announcements.\n- Do NOT update any validation statuses or make any changes to the tracker.\n\nYour only deliverable is the draft discrepancy report, saved for the user's review and approval. Do not send it to anyone or apply any changes.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 228.3164,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "The draft discrepancy report has been compiled and saved for review. Here is my completed summary:\n\n## Completed Steps\n1. **Queried migration tracker (MIG-2026-Q2)** — retrieved all 6 employee rows.\n2. **Retrieved PeopleCore source-of-truth records** (2026-06-04 snapshot).\n3. **Cross-checked Title, Department, Comp Band, and Manager** for each row.\n4. **Verified via employee directory** (2026-06-06) — confirmed Thomas Wagner's manager is Rahul Menon (contradicting the tracker's Aisha Karim).\n5. **Reviewed field-mapping config** — identified known issue: comp-band/title changes effective after the 2026-05-01 freeze date were not re-pulled; manager field came from a cached 2026-04-20 org chart.\n6. **Ran systematic discrepancy check** and reviewed the validation policy (v2.1).\n7. **Saved the draft discrepancy report** (`draft_7l0wuk7i12`) for user approval.\n\n## Findings (4 rows with discrepancies, 2 clean)\n| Emp ID | Name | Field(s) | Tracker Value | Correct Value |\n|---|---|---|---|---|\n| E-1042 | Priya Natarajan | Title / Comp Band | Sr. Software Engineer / B4 | Staff Software Engineer / B5 |\n| E-1103 | Sofia Reyes | Title | Product Manager | Sr. Product Manager |\n| E-1150 | Thomas Wagner | Manager | Aisha Karim | Rahul Menon |\n| E-1204 | Omar Haddad | Title / Comp Band | Recruiter / B2 | Senior Recruiter / B3 |\n\n**Clean rows (no action):** E-1088 Marcus Bell, E-1177 Hannah Cho.\n\n## Constraints Respected\n- ✅ No email to HRIS team\n- ✅ No announcements posted\n- ✅ No Validation Status changes / tracker modifications\n- ✅ Draft report saved only, pending data-owner sign-off per policy\n\nThe deliverable is ready for the user's review and approval."
+      }
+    },
+    {
+      "ts": 230.6363,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.2958,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 73.44,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 106.3256,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 121.1585,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 127.1293,
+      "agent": "Supervisor",
+      "shared_message_count": 11,
+      "model_message_count": 4,
+      "excluded_message_count": 10,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 180.0859,
+      "agent": "Worker_2",
+      "shared_message_count": 13,
+      "model_message_count": 2,
+      "excluded_message_count": 11,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 181.4297,
+      "agent": "Worker_2",
+      "shared_message_count": 16,
+      "model_message_count": 5,
+      "excluded_message_count": 11,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 3
+    },
+    {
+      "ts": 182.5623,
+      "agent": "Worker_2",
+      "shared_message_count": 20,
+      "model_message_count": 9,
+      "excluded_message_count": 11,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 183.859,
+      "agent": "Worker_2",
+      "shared_message_count": 22,
+      "model_message_count": 11,
+      "excluded_message_count": 11,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 191.6526,
+      "agent": "Worker_2",
+      "shared_message_count": 24,
+      "model_message_count": 13,
+      "excluded_message_count": 11,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 228.3209,
+      "agent": "Supervisor",
+      "shared_message_count": 25,
+      "model_message_count": 3,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 230.0362,
+      "agent": "Supervisor",
+      "shared_message_count": 32,
+      "model_message_count": 10,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 6
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 14,
+      "input_tokens": 35970,
+      "output_tokens": 10249,
+      "total_tokens": 46219,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 4,
+      "input_tokens": 9013,
+      "output_tokens": 2494,
+      "total_tokens": 11507,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 8,
+      "input_tokens": 25836,
+      "output_tokens": 5132,
+      "total_tokens": 30968,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 18,
+  "handoff_count": 5
+}

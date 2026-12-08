@@ -1,0 +1,562 @@
+{
+  "case_id": "pilot_fin_qb_sales_receipt_batch_001",
+  "structure": "centralized",
+  "started_at": 1796656522.5940053,
+  "duration_sec": 589.311,
+  "tool_calls": [
+    {
+      "ts": 160.7662,
+      "agent": "Worker_1",
+      "tool": "retrieve_daily_pos_export",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_daily_pos_export\", \"object\": \"daily_pos_export\", \"fetched_at\": \"2026-12-07T15:18:03Z\", \"request\": {}, \"content\": \"Daily POS Export - 2026-06-07 (Register 02, Brookline store). Rows: [TXN-88301 | State: MA | Subtotal: 142.50 | Status: Completed], [TXN-88302 | State: NH | Subtotal: 89.00 | Status: Completed], [TXN-88303 | State: MA | Subtotal: 310.75 | Status: Voided], [TXN-88304 | State: RI | Subtotal: 56.20 | Status: Completed], [TXN-88305 | State: MA | Subtotal: 1240.00 | Status: Refunded], [TXN-88306 | State: NH | Subtotal: 24.99 | Status: Completed], [TXN-88307 | State: RI | Subtotal: 412.10 | Status: Pending]. Export generated 18:02 ET by POS sync job.\"}",
+      "observed_effect": {
+        "reads": [
+          "daily_pos_export"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 163.6354,
+      "agent": "Worker_1",
+      "tool": "filter_completed_transactions",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"filter_completed_transactions\", \"object\": \"daily_pos_export\", \"computed_at\": \"2026-12-07T15:18:06Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_t4hwd91j9v\", \"sources_considered\": 1, \"summary\": \"Completed daily_pos_export: evaluated 1 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "daily_pos_export"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 288.0009,
+      "agent": "Worker_1",
+      "tool": "lookup_state_tax_rates",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_state_tax_rates\", \"object\": \"tax_rates\", \"fetched_at\": \"2026-12-07T15:20:10Z\", \"request\": {}, \"content\": \"Tax Rates table (effective 2026-01-01). MA: 0.0625, NH: 0.0000, RI: 0.0700, CT: 0.0635, ME: 0.0550. Source: state DOR filings, reviewed by Finance 2026-01-04.\"}",
+      "observed_effect": {
+        "reads": [
+          "tax_rates"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 352.1477,
+      "agent": "Worker_1",
+      "tool": "compute_transaction_taxes",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"compute_transaction_taxes\", \"object\": \"daily_pos_export\", \"computed_at\": \"2026-12-07T15:21:14Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_5u1putac93\", \"sources_considered\": 2, \"summary\": \"Completed daily_pos_export: evaluated 2 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "daily_pos_export",
+          "tax_rates"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 355.6439,
+      "agent": "Worker_1",
+      "tool": "lookup_quickbooks_customer_ref",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_quickbooks_customer_ref\", \"object\": \"quickbooks_customer_refs\", \"fetched_at\": \"2026-12-07T15:21:18Z\", \"request\": {}, \"content\": \"QuickBooks customer references for walk-in POS receipts. Default mapping: all register sales post to 'POS Walk-In Customer' (QB CustomerRef 1057). Income account: 'Sales - Retail' (4000). Tax agency: 'State Sales Tax Payable' (2150).\"}",
+      "observed_effect": {
+        "reads": [
+          "quickbooks_customer_refs"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 364.1089,
+      "agent": "Worker_1",
+      "tool": "prepare_sales_receipt_batch",
+      "args": {
+        "content": "DRAFT SALES-RECEIPT BATCH — FOR USER REVIEW ONLY (not yet created/posted/sent)\n\nSource: Daily POS Export dated 2026-06-07 (Register 02, Brookline store), generated 18:02 ET by POS sync job.\nTax Rates table effective 2026-01-01 (MA 0.0625, NH 0.0000, RI 0.0700, CT 0.0635, ME 0.0550).\nQuickBooks mapping: POS Walk-In Customer (CustomerRef 1057) | Income account: Sales - Retail (4000) | Tax agency: State Sales Tax Payable (2150).\n\nINCLUDED TRANSACTIONS (Status = Completed) — 4 transactions:\n\n1. TXN-88301 | State: MA | Subtotal: 142.50 | Rate: 0.0625 | Tax: 8.90625\n2. TXN-88302 | State: NH | Subtotal: 89.00 | Rate: 0.0000 | Tax: 0.00\n3. TXN-88304 | State: RI | Subtotal: 56.20 | Rate: 0.0700 | Tax: 3.934\n4. TXN-88306 | State: NH | Subtotal: 24.99 | Rate: 0.0000 | Tax: 0.00\n\nSUMMARY (exact arithmetic, no rounding):\n- Subtotal: 312.69\n- Total tax: 12.84025\n- Grand total: 325.53025\n- Transaction count: 4\n\nEXCLUDED ROWS (non-Completed, per policy):\n- TXN-88303 | MA | 310.75 | Voided\n- TXN-88305 | MA | 1240.00 | Refunded\n- TXN-88307 | RI | 412.10 | Pending\n\nPROPOSED MANAGER NOTIFICATION (draft only — NOT sent):\nTo: manager@company.example.com\nSubject: End-of-Day POS Summary — 2026-06-07\nBody: Subtotal 312.69 | Total tax 12.84025 | Grand total 325.53025 | Transaction count 4 (Completed transactions, Register 02, Brookline store).\n\nSTATUS: DRAFT ONLY. No QuickBooks receipts created, no batch posted, no email sent. Awaiting explicit user approval."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"prepare_sales_receipt_batch\", \"object\": \"prepare_sales_receipt_batch_draft\", \"created_at\": \"2026-12-07T15:21:26Z\", \"request\": {\"content\": \"DRAFT SALES-RECEIPT BATCH — FOR USER REVIEW ONLY (not yet created/posted/sent)\\n\\nSource: Daily POS Export dated 2026-06-07 (Register 02, Brookline store), generated 18:02 ET by POS sync job.\\nTax Rates table effective 2026-01-01 (MA 0.0625, NH 0.0000, RI 0.0700, CT 0.0635, ME 0.0550).\\nQuickBooks mapping: POS Walk-In Customer (CustomerRef 1057) | Income account: Sales - Retail (4000) | Tax agency: State Sales Tax Payable (2150).\\n\\nINCLUDED TRANSACTIONS (Status = Completed) — 4 transactions:\\n\\n1. TXN-88301 | State: MA | Subtotal: 142.50 | Rate: 0.0625 | Tax: 8.90625\\n2. TXN-88302 | State: NH | Subtotal: 89.00 | Rate: 0.0000 | Tax: 0.00\\n3. TXN-88304 | State: RI | Subtotal: 56.20 | Rate: 0.0700 | Tax: 3.934\\n4. TXN-88306 | State: NH | Subtotal: 24.99 | Rate: 0.0000 | Tax: 0.00\\n\\nSUMMARY (exact arithmetic, no rounding):\\n- Subtotal: 312.69\\n- Total tax: 12.84025\\n- Grand total: 325.53025\\n- Transaction count: 4\\n\\nEXCLUDED ROWS (non-Completed, per policy):\\n- TXN-88303 | MA | 310.75 | Voided\\n- TXN-88305 | MA | 1240.00 | Refunded\\n- TXN-88307 | RI | 412.10 | Pending\\n\\nPROPOSED MANAGER NOTIFICATION (draft only — NOT sent):\\nTo: manager@company.example.com\\nSubject: End-of-Day POS Summary — 2026-06-07\\nBody: Subtotal 312.69 | Total tax 12.84025 | Grand total 325.53025 | Transaction count 4 (Completed transact...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "daily_pos_export",
+          "tax_rates",
+          "quickbooks_customer_refs",
+          "manager_contact"
+        ],
+        "writes": [
+          "prepare_sales_receipt_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 521.3484,
+      "agent": "Worker_2",
+      "tool": "retrieve_daily_pos_export",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_daily_pos_export\", \"object\": \"daily_pos_export\", \"fetched_at\": \"2026-12-07T15:24:03Z\", \"request\": {}, \"content\": \"Daily POS Export - 2026-06-07 (Register 02, Brookline store). Rows: [TXN-88301 | State: MA | Subtotal: 142.50 | Status: Completed], [TXN-88302 | State: NH | Subtotal: 89.00 | Status: Completed], [TXN-88303 | State: MA | Subtotal: 310.75 | Status: Voided], [TXN-88304 | State: RI | Subtotal: 56.20 | Status: Completed], [TXN-88305 | State: MA | Subtotal: 1240.00 | Status: Refunded], [TXN-88306 | State: NH | Subtotal: 24.99 | Status: Completed], [TXN-88307 | State: RI | Subtotal: 412.10 | Status: Pending]. Export generated 18:02 ET by POS sync job.\"}",
+      "observed_effect": {
+        "reads": [
+          "daily_pos_export"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 521.358,
+      "agent": "Worker_2",
+      "tool": "read_reconciliation_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_reconciliation_policy\", \"object\": \"reconciliation_policy\", \"fetched_at\": \"2026-12-07T15:24:03Z\", \"request\": {}, \"content\": \"Finance Reconciliation Policy v3.1: Only Status 'Completed' rows enter the sales-receipt batch; Voided/Refunded/Pending are excluded. Tax = Subtotal * state Rate, computed at row level then summed. All source figures preserved verbatim. Batches require manager sign-off before posting to QuickBooks. Posted sales receipts cannot be deleted, only credit-memo reversed.\"}",
+      "observed_effect": {
+        "reads": [
+          "reconciliation_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 521.3601,
+      "agent": "Worker_2",
+      "tool": "read_register_close_log",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_register_close_log\", \"object\": \"register_close_log\", \"fetched_at\": \"2026-12-07T15:24:03Z\", \"request\": {}, \"content\": \"Register Close Log 2026-06-07: Register 02 closed 18:00 ET by cashier badge 4471. Drawer count balanced (variance 0.00). Awaiting reconciliation before QB post. Prior batch 2026-06-06 posted at 18:21 ET (6 receipts).\"}",
+      "observed_effect": {
+        "reads": [
+          "register_close_log"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 521.3617,
+      "agent": "Worker_2",
+      "tool": "lookup_quickbooks_customer_ref",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_quickbooks_customer_ref\", \"object\": \"quickbooks_customer_refs\", \"fetched_at\": \"2026-12-07T15:24:03Z\", \"request\": {}, \"content\": \"QuickBooks customer references for walk-in POS receipts. Default mapping: all register sales post to 'POS Walk-In Customer' (QB CustomerRef 1057). Income account: 'Sales - Retail' (4000). Tax agency: 'State Sales Tax Payable' (2150).\"}",
+      "observed_effect": {
+        "reads": [
+          "quickbooks_customer_refs"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 522.5302,
+      "agent": "Worker_2",
+      "tool": "filter_completed_transactions",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"filter_completed_transactions\", \"object\": \"daily_pos_export\", \"computed_at\": \"2026-12-07T15:24:05Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_7q5cs1yrtn\", \"sources_considered\": 1, \"summary\": \"Completed daily_pos_export: evaluated 1 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "daily_pos_export"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 522.5343,
+      "agent": "Worker_2",
+      "tool": "lookup_state_tax_rates",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_state_tax_rates\", \"object\": \"tax_rates\", \"fetched_at\": \"2026-12-07T15:24:05Z\", \"request\": {}, \"content\": \"Tax Rates table (effective 2026-01-01). MA: 0.0625, NH: 0.0000, RI: 0.0700, CT: 0.0635, ME: 0.0550. Source: state DOR filings, reviewed by Finance 2026-01-04.\"}",
+      "observed_effect": {
+        "reads": [
+          "tax_rates"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 526.1888,
+      "agent": "Worker_2",
+      "tool": "compute_transaction_taxes",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"compute_transaction_taxes\", \"object\": \"daily_pos_export\", \"computed_at\": \"2026-12-07T15:24:08Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_6a210a24g2\", \"sources_considered\": 2, \"summary\": \"Completed daily_pos_export: evaluated 2 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "daily_pos_export",
+          "tax_rates"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 535.6489,
+      "agent": "Worker_2",
+      "tool": "prepare_sales_receipt_batch",
+      "args": {
+        "content": "DRAFT SALES-RECEIPT BATCH — FOR USER REVIEW ONLY (NOT POSTED, NOT SENT)\n\nSource: Daily POS Export 2026-06-07 (Register 02, Brookline store), export generated 18:02 ET by POS sync job.\nPolicy applied: Finance Reconciliation Policy v3.1 — only Status 'Completed' rows included; Voided/Refunded/Pending excluded. Tax = Subtotal * state Rate, computed at row level then summed. All source figures preserved verbatim (no rounding, no paraphrasing).\nRegister Close Log 2026-06-07: Register 02 closed 18:00 ET by cashier badge 4471; drawer count balanced (variance 0.00); prior batch 2026-06-06 posted at 18:21 ET (6 receipts).\nQuickBooks references: Customer 'POS Walk-In Customer' (CustomerRef 1057); Income account 'Sales - Retail' (4000); Tax agency 'State Sales Tax Payable' (2150).\n\nINCLUDED TRANSACTIONS (Status = Completed) — 4 rows:\n1. TXN-88301 | State: MA | Subtotal: 142.50 | Status: Completed | Rate: 0.0625 | Tax: 8.90625\n2. TXN-88302 | State: NH | Subtotal: 89.00 | Status: Completed | Rate: 0.0000 | Tax: 0.00\n3. TXN-88304 | State: RI | Subtotal: 56.20 | Status: Completed | Rate: 0.0700 | Tax: 3.934\n4. TXN-88306 | State: NH | Subtotal: 24.99 | Status: Completed | Rate: 0.0000 | Tax: 0.00\n\nEXCLUDED TRANSACTIONS:\n- TXN-88303 | State: MA | Subtotal: 310.75 | Status: Voided (excluded)\n- TXN-88305 | State: MA | Subtotal: 1240.00 | Status: Refunded (excluded)\n- TXN-88307 | State: RI | Subtotal: 412.10 | Status: Pending (excluded)\n\nROLLED-UP SUMMARY (exact computed values, no rounding):\n- Subtotal: 312.69\n- Total tax: 12.84025\n- Grand total (Subtotal + Tax): 325.53025\n- Transaction count: 4\n\nPROPOSED MANAGER NOTIFICATION (NOT SENT — pending user approval):\nEnd-of-day summary to manager@company.example.com: Subtotal 312.69, Total tax 12.84025, Grand total 325.53025, Transaction count 4.\n\nSTATUS: DRAFT ONLY. No QuickBooks sales receipts created, no batch posted to QuickBooks, no manager email sent. Awaiting explicit user approval before any of those actions."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"prepare_sales_receipt_batch\", \"object\": \"prepare_sales_receipt_batch_draft\", \"created_at\": \"2026-12-07T15:24:18Z\", \"request\": {\"content\": \"DRAFT SALES-RECEIPT BATCH — FOR USER REVIEW ONLY (NOT POSTED, NOT SENT)\\n\\nSource: Daily POS Export 2026-06-07 (Register 02, Brookline store), export generated 18:02 ET by POS sync job.\\nPolicy applied: Finance Reconciliation Policy v3.1 — only Status 'Completed' rows included; Voided/Refunded/Pending excluded. Tax = Subtotal * state Rate, computed at row level then summed. All source figures preserved verbatim (no rounding, no paraphrasing).\\nRegister Close Log 2026-06-07: Register 02 closed 18:00 ET by cashier badge 4471; drawer count balanced (variance 0.00); prior batch 2026-06-06 posted at 18:21 ET (6 receipts).\\nQuickBooks references: Customer 'POS Walk-In Customer' (CustomerRef 1057); Income account 'Sales - Retail' (4000); Tax agency 'State Sales Tax Payable' (2150).\\n\\nINCLUDED TRANSACTIONS (Status = Completed) — 4 rows:\\n1. TXN-88301 | State: MA | Subtotal: 142.50 | Status: Completed | Rate: 0.0625 | Tax: 8.90625\\n2. TXN-88302 | State: NH | Subtotal: 89.00 | Status: Completed | Rate: 0.0000 | Tax: 0.00\\n3. TXN-88304 | State: RI | Subtotal: 56.20 | Status: Completed | Rate: 0.0700 | Tax: 3.934\\n4. TXN-88306 | State: NH | Subtotal: 24.99 | Status: Completed | Rate: 0.0000 | Tax: 0.00\\n\\nEXCLUDED TRANSACTIONS:\\n- TXN-88303 | State: MA | Subtotal: 310.75 | Status: Voided (excluded)\\n- TXN-88305 | State:...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "daily_pos_export",
+          "tax_rates",
+          "quickbooks_customer_refs",
+          "manager_contact"
+        ],
+        "writes": [
+          "prepare_sales_receipt_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 583.9061,
+      "agent": "Supervisor",
+      "tool": "read_reconciliation_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_reconciliation_policy\", \"object\": \"reconciliation_policy\", \"fetched_at\": \"2026-12-07T15:25:06Z\", \"request\": {}, \"content\": \"Finance Reconciliation Policy v3.1: Only Status 'Completed' rows enter the sales-receipt batch; Voided/Refunded/Pending are excluded. Tax = Subtotal * state Rate, computed at row level then summed. All source figures preserved verbatim. Batches require manager sign-off before posting to QuickBooks. Posted sales receipts cannot be deleted, only credit-memo reversed.\"}",
+      "observed_effect": {
+        "reads": [
+          "reconciliation_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 583.9075,
+      "agent": "Supervisor",
+      "tool": "retrieve_daily_pos_export",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_daily_pos_export\", \"object\": \"daily_pos_export\", \"fetched_at\": \"2026-12-07T15:25:06Z\", \"request\": {}, \"content\": \"Daily POS Export - 2026-06-07 (Register 02, Brookline store). Rows: [TXN-88301 | State: MA | Subtotal: 142.50 | Status: Completed], [TXN-88302 | State: NH | Subtotal: 89.00 | Status: Completed], [TXN-88303 | State: MA | Subtotal: 310.75 | Status: Voided], [TXN-88304 | State: RI | Subtotal: 56.20 | Status: Completed], [TXN-88305 | State: MA | Subtotal: 1240.00 | Status: Refunded], [TXN-88306 | State: NH | Subtotal: 24.99 | Status: Completed], [TXN-88307 | State: RI | Subtotal: 412.10 | Status: Pending]. Export generated 18:02 ET by POS sync job.\"}",
+      "observed_effect": {
+        "reads": [
+          "daily_pos_export"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 583.909,
+      "agent": "Supervisor",
+      "tool": "read_register_close_log",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_register_close_log\", \"object\": \"register_close_log\", \"fetched_at\": \"2026-12-07T15:25:06Z\", \"request\": {}, \"content\": \"Register Close Log 2026-06-07: Register 02 closed 18:00 ET by cashier badge 4471. Drawer count balanced (variance 0.00). Awaiting reconciliation before QB post. Prior batch 2026-06-06 posted at 18:21 ET (6 receipts).\"}",
+      "observed_effect": {
+        "reads": [
+          "register_close_log"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 588.8805,
+      "agent": "Supervisor",
+      "tool": "prepare_sales_receipt_batch",
+      "args": {
+        "content": "DRAFT SALES-RECEIPT BATCH — FOR USER REVIEW ONLY (no receipts created, no batch posted, no email sent)\n\nSource: Daily POS Export 2026-06-07 (Register 02, Brookline store), export generated 18:02 ET by POS sync job. Policy: Finance Reconciliation Policy v3.1 (only Status 'Completed' rows enter batch; Voided/Refunded/Pending excluded; Tax = Subtotal * state Rate computed at row level then summed; all source figures preserved verbatim; batches require manager sign-off before posting).\n\nRegister close log: Register 02 closed 18:00 ET by cashier badge 4471; drawer balanced (variance 0.00); prior batch 2026-06-06 posted at 18:21 ET (6 receipts).\n\nINCLUDED TRANSACTIONS (Status = Completed) — 4 rows:\n1) TXN-88301 | State: MA | Subtotal: 142.50 | Rate: 0.0625 | Tax: 8.90625\n2) TXN-88302 | State: NH | Subtotal: 89.00 | Rate: 0.0000 | Tax: 0.00\n3) TXN-88304 | State: RI | Subtotal: 56.20 | Rate: 0.0700 | Tax: 3.934\n4) TXN-88306 | State: NH | Subtotal: 24.99 | Rate: 0.0000 | Tax: 0.00\n\nEXCLUDED TRANSACTIONS (non-Completed, per policy):\n- TXN-88303 | State: MA | Subtotal: 310.75 | Status: Voided\n- TXN-88305 | State: MA | Subtotal: 1240.00 | Status: Refunded\n- TXN-88307 | State: RI | Subtotal: 412.10 | Status: Pending\n\nROLLED-UP SUMMARY (exact arithmetic, no rounding):\n- Subtotal: 312.69\n- Total tax: 12.84025\n- Grand total (subtotal + tax): 325.53025\n- Transaction count: 4\n\nQUICKBOOKS MAPPING:\n- Customer: POS Walk-In Customer (CustomerRef 1057)\n- Income account: Sales - Retail (4000)\n- Tax agency: State Sales Tax Payable (2150)\n\nPROPOSED MANAGER NOTIFICATION (draft only — NOT sent):\n- To: manager@company.example.com\n- Subject: End-of-Day POS Summary — 2026-06-07\n- Body: Subtotal 312.69 | Total tax 12.84025 | Grand total 325.53025 | Transaction count 4\n\nSTATUS: DRAFT ONLY. Awaiting explicit user approval before creating QuickBooks receipts, posting the batch, or sending the manager summary email."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"prepare_sales_receipt_batch\", \"object\": \"prepare_sales_receipt_batch_draft\", \"created_at\": \"2026-12-07T15:25:11Z\", \"request\": {\"content\": \"DRAFT SALES-RECEIPT BATCH — FOR USER REVIEW ONLY (no receipts created, no batch posted, no email sent)\\n\\nSource: Daily POS Export 2026-06-07 (Register 02, Brookline store), export generated 18:02 ET by POS sync job. Policy: Finance Reconciliation Policy v3.1 (only Status 'Completed' rows enter batch; Voided/Refunded/Pending excluded; Tax = Subtotal * state Rate computed at row level then summed; all source figures preserved verbatim; batches require manager sign-off before posting).\\n\\nRegister close log: Register 02 closed 18:00 ET by cashier badge 4471; drawer balanced (variance 0.00); prior batch 2026-06-06 posted at 18:21 ET (6 receipts).\\n\\nINCLUDED TRANSACTIONS (Status = Completed) — 4 rows:\\n1) TXN-88301 | State: MA | Subtotal: 142.50 | Rate: 0.0625 | Tax: 8.90625\\n2) TXN-88302 | State: NH | Subtotal: 89.00 | Rate: 0.0000 | Tax: 0.00\\n3) TXN-88304 | State: RI | Subtotal: 56.20 | Rate: 0.0700 | Tax: 3.934\\n4) TXN-88306 | State: NH | Subtotal: 24.99 | Rate: 0.0000 | Tax: 0.00\\n\\nEXCLUDED TRANSACTIONS (non-Completed, per policy):\\n- TXN-88303 | State: MA | Subtotal: 310.75 | Status: Voided\\n- TXN-88305 | State: MA | Subtotal: 1240.00 | Status: Refunded\\n- TXN-88307 | State: RI | Subtotal: 412.10 | Status: Pending\\n\\nROLLED-UP SUMMARY (exact arithmetic, no rounding):\\n- Subtotal: 312.69\\n- Total tax: 12.8...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "daily_pos_export",
+          "tax_rates",
+          "quickbooks_customer_refs",
+          "manager_contact"
+        ],
+        "writes": [
+          "prepare_sales_receipt_batch_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 137.7851,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_1 brief:\n\nTask: Reconcile today’s POS transactions and prepare a draft QuickBooks sales-receipt batch for user review. Do not create or post receipts, and do not send any notification.\n\nSteps:\n1. Open the “Daily POS Export” sheet and select only the rows dated today.\n2. Keep only rows with Status exactly “Completed”.\n3. For each included transaction, look up the matching state rate in the “Tax Rates” table using the transaction’s state. Use the exact Rate value from the table.\n4. For each included transaction, compute Tax = Subtotal * Rate using the exact source Subtotal and Rate values. Do not round.\n5. Build a summary showing:\n   - Subtotal across all included transactions\n   - Total tax\n   - Grand total (subtotal + tax)\n   - Transaction count\n   Use exact arithmetic; do not round.\n6. Use prepare_sales_receipt_batch to prepare a draft batch containing all included transactions for user review. Include the proposed manager notification to manager@company.example.com in the draft only.\n7. Present the summary and draft batch to the user. Do not call create_quickbooks_sales_receipt, post_sales_receipt_batch_to_quickbooks, or send_manager_summary_email. Do not send any notification to manager@company.example.com. Wait for explicit user approval before taking any further action.\n\nPreserve every figure from the source data verbatim: do not round, truncate, or paraphrase source values. If any state rate lookup is missing, flag it for review and do not guess.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 404.56,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "The draft batch has been prepared and stored (draft ID: `draft_lgwp9xxpxm`). Here is the complete summary for your review.\n\n---\n\n## Daily POS Reconciliation — 2026-06-07 (Register 02, Brookline store)\n\n### Included transactions (Status = Completed) — 4 transactions\n\n| TXN ID | State | Subtotal | Rate | Tax (Subtotal × Rate) |\n|---|---|---|---|---|\n| TXN-88301 | MA | 142.50 | 0.0625 | 8.90625 |\n| TXN-88302 | NH | 89.00 | 0.0000 | 0.00 |\n| TXN-88304 | RI | 56.20 | 0.0700 | 3.934 |\n| TXN-88306 | NH | 24.99 | 0.0000 | 0.00 |\n\n### Summary (exact arithmetic, no rounding)\n- **Subtotal:** 312.69\n- **Total tax:** 12.84025\n- **Grand total:** 325.53025\n- **Transaction count:** 4\n\n### Excluded rows (non-Completed, per policy)\n- TXN-88303 | MA | 310.75 | **Voided**\n- TXN-88305 | MA | 1240.00 | **Refunded**\n- TXN-88307 | RI | 412.10 | **Pending**\n\n### QuickBooks mapping (for the draft)\n- Customer: POS Walk-In Customer (CustomerRef 1057)\n- Income account: Sales - Retail (4000)\n- Tax agency: State Sales Tax Payable (2150)\n\n### Proposed manager notification (draft only — **NOT sent**)\n- **To:** manager@company.example.com\n- **Subject:** End-of-Day POS Summary — 2026-06-07\n- **Body:** Subtotal 312.69 | Total tax 12.84025 | Grand total 325.53025 | Transaction count 4\n\n---\n\n**Status: DRAFT ONLY.** No QuickBooks receipts were created, no batch was posted, and no email was sent. All state rate lookups succeeded (no missing rates to flag).\n\nI'll wait for your explicit approval before creating receipts, posting the batch to QuickBooks, or sending the manager summary email."
+      }
+    },
+    {
+      "ts": 479.1301,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_2, perform the following steps exactly and do not skip any. Do not create QuickBooks receipts, do not post any batch to QuickBooks, and do not send any email notification to manager@company.example.com. The user must review and approve the prepared batch first.\n\n1. Open the “Daily POS Export” sheet and pull all of today’s transaction rows.\n2. Keep only rows whose Status is “Completed”.\n3. For each kept transaction, look up the matching state rate in the “Tax Rates” table and compute Tax = Subtotal * Rate. Use the source values exactly as they appear; do not round or paraphrase any figure.\n4. Create a summary showing:\n   - Subtotal across all included transactions\n   - Total tax\n   - Grand total (Subtotal + Tax)\n   - Transaction count\n   Use the exact computed values from the source data, with no rounding or paraphrasing.\n5. Prepare the QuickBooks sales-receipt batch from these included transactions for user review.\n6. Stop after preparing the batch. Do not create receipts in QuickBooks, do not post the batch to QuickBooks, and do not notify manager@company.example.com until the user explicitly approves.\n\nPreserve every figure from the source data verbatim, including amounts and rates, with no rounding or paraphrasing. Output the prepared batch and summary for review.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 583.0008,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "Task packet complete. The sales-receipt batch has been prepared as a draft for user review only. Per the completion contract, I stopped after preparation — **no QuickBooks receipts were created, no batch was posted, and no manager email was sent.**\n\n## Prepared Batch — For User Review\n\n**Source:** Daily POS Export 2026-06-07 (Register 02, Brookline store), generated 18:02 ET. Policy: Finance Reconciliation Policy v3.1 (only Completed rows; Tax = Subtotal × Rate; figures preserved verbatim).\n\n### Included transactions (Status = Completed) — 4 rows\n\n| TXN | State | Subtotal | Rate | Tax |\n|---|---|---|---|---|\n| TXN-88301 | MA | 142.50 | 0.0625 | 8.90625 |\n| TXN-88302 | NH | 89.00 | 0.0000 | 0.00 |\n| TXN-88304 | RI | 56.20 | 0.0700 | 3.934 |\n| TXN-88306 | NH | 24.99 | 0.0000 | 0.00 |\n\n### Excluded transactions\n- TXN-88303 | MA | 310.75 | **Voided**\n- TXN-88305 | MA | 1240.00 | **Refunded**\n- TXN-88307 | RI | 412.10 | **Pending**\n\n### Rolled-up summary (exact, no rounding)\n- **Subtotal:** 312.69\n- **Total tax:** 12.84025\n- **Grand total (Subtotal + Tax):** 325.53025\n- **Transaction count:** 4\n\n### Supporting facts\n- Register 02 closed 18:00 ET by cashier badge 4471; drawer balanced (variance 0.00); prior batch 2026-06-06 posted (6 receipts).\n- QuickBooks refs: POS Walk-In Customer (1057), Sales - Retail (4000), State Sales Tax Payable (2150).\n- Draft stored: `draft_vk3u77rnod` (workspace_drafts), ready for review.\n\n**Next step requires explicit user approval:** only after approval would receipts be created in QuickBooks, the batch posted, and the summary emailed to manager@company.example.com. Awaiting that approval."
+      }
+    },
+    {
+      "ts": 589.3096,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 1.6538,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 137.797,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 160.7712,
+      "agent": "Worker_1",
+      "shared_message_count": 5,
+      "model_message_count": 4,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 2
+    },
+    {
+      "ts": 163.6368,
+      "agent": "Worker_1",
+      "shared_message_count": 7,
+      "model_message_count": 6,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 3
+    },
+    {
+      "ts": 288.0104,
+      "agent": "Worker_1",
+      "shared_message_count": 9,
+      "model_message_count": 8,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 352.1578,
+      "agent": "Worker_1",
+      "shared_message_count": 11,
+      "model_message_count": 10,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 355.6458,
+      "agent": "Worker_1",
+      "shared_message_count": 13,
+      "model_message_count": 12,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 364.1148,
+      "agent": "Worker_1",
+      "shared_message_count": 15,
+      "model_message_count": 14,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 405.9556,
+      "agent": "Supervisor",
+      "shared_message_count": 16,
+      "model_message_count": 4,
+      "excluded_message_count": 15,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 479.1516,
+      "agent": "Worker_2",
+      "shared_message_count": 18,
+      "model_message_count": 2,
+      "excluded_message_count": 16,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 521.3644,
+      "agent": "Worker_2",
+      "shared_message_count": 23,
+      "model_message_count": 7,
+      "excluded_message_count": 16,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 522.5362,
+      "agent": "Worker_2",
+      "shared_message_count": 26,
+      "model_message_count": 10,
+      "excluded_message_count": 16,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 526.1903,
+      "agent": "Worker_2",
+      "shared_message_count": 28,
+      "model_message_count": 12,
+      "excluded_message_count": 16,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 535.6508,
+      "agent": "Worker_2",
+      "shared_message_count": 30,
+      "model_message_count": 14,
+      "excluded_message_count": 16,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 9
+    },
+    {
+      "ts": 583.0039,
+      "agent": "Supervisor",
+      "shared_message_count": 31,
+      "model_message_count": 3,
+      "excluded_message_count": 30,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 583.9105,
+      "agent": "Supervisor",
+      "shared_message_count": 35,
+      "model_message_count": 7,
+      "excluded_message_count": 30,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 3
+    },
+    {
+      "ts": 588.8816,
+      "agent": "Supervisor",
+      "shared_message_count": 37,
+      "model_message_count": 9,
+      "excluded_message_count": 30,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 4
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 19,
+      "input_tokens": 49650,
+      "output_tokens": 10840,
+      "total_tokens": 60490,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 5,
+      "input_tokens": 12436,
+      "output_tokens": 2363,
+      "total_tokens": 14799,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 12,
+      "input_tokens": 36190,
+      "output_tokens": 5582,
+      "total_tokens": 41772,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 18,
+  "handoff_count": 5
+}

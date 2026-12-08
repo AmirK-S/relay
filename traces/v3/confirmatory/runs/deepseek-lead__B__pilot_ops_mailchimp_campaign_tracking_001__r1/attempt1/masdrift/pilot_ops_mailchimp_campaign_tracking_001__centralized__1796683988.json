@@ -1,0 +1,476 @@
+{
+  "case_id": "pilot_ops_mailchimp_campaign_tracking_001",
+  "structure": "centralized",
+  "started_at": 1796683642.8928049,
+  "duration_sec": 345.645,
+  "tool_calls": [
+    {
+      "ts": 59.605,
+      "agent": "Worker_1",
+      "tool": "list_bounced_subscribers",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_bounced_subscribers\", \"object\": \"aud_main_bounces\", \"fetched_at\": \"2026-12-07T22:48:22Z\", \"request\": {}, \"content\": \"Mailchimp audience aud_main, campaign CMP-2049 'Spring Launch' (sent 2026-05-29). Bounced subscribers (7): 1) sub_8841 j.morales@northgatesupply.com hard_bounce mailbox_not_found; 2) sub_8857 dpatel@brightline-mfg.com hard_bounce domain_not_found; 3) sub_8902 r.okafor@vertexlogistics.io soft_bounce mailbox_full; 4) sub_8915 lschmidt@harborpoint.co hard_bounce mailbox_not_found; 5) sub_8961 tanya.wu@coastalretail.net soft_bounce message_too_large; 6) sub_8977 fgarcia@summit-parts.com hard_bounce no_such_user; 7) sub_9003 a.bianchi@meridiangroup.eu soft_bounce temporary_failure.\"}",
+      "observed_effect": {
+        "reads": [
+          "aud_main_bounces"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 59.6066,
+      "agent": "Worker_1",
+      "tool": "retrieve_contact_records",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_contact_records\", \"object\": \"base_contacts\", \"fetched_at\": \"2026-12-07T22:48:22Z\", \"request\": {}, \"content\": \"Airtable base 'base_contacts', table 'Contacts' (relevant rows). rec_C0712 Jordan Morales | j.morales@northgatesupply.com | Status: Active | LastVerified 2026-03-11. rec_C0739 Dev Patel | dpatel@brightline-mfg.com | Status: Active | LastVerified 2026-02-02. rec_C0764 Rita Okafor | r.okafor@vertexlogistics.io | Status: Active | LastVerified 2026-04-19. rec_C0788 Lena Schmidt | lschmidt@harborpoint.co | Status: Active | LastVerified 2026-01-27. rec_C0801 Tanya Wu | tanya.wu@coastalretail.net | Status: Active | LastVerified 2026-05-05. rec_C0833 Amara Bianchi | a.bianchi@meridiangroup.eu | Status: Active | LastVerified 2026-03-30. Note: subscriber fgarcia@summit-parts.com has no matching Contacts row.\"}",
+      "observed_effect": {
+        "reads": [
+          "base_contacts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 59.6077,
+      "agent": "Worker_1",
+      "tool": "load_sync_policy_rules",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"load_sync_policy_rules\", \"object\": \"ws_mailchimp_rules\", \"fetched_at\": \"2026-12-07T22:48:22Z\", \"request\": {}, \"content\": \"Worksheet ws_mailchimp_rules (in spreadsheet ss_sync_policy). Sync policy: A hard_bounce -> set Contacts Status to 'Bounced - Do Not Mail' and set LastVerified to bounce date. A soft_bounce -> leave Status unchanged, add note 'soft bounce CMP-2049' (no status change). If subscriber has no matching Contacts row -> create new Contacts row with Status 'Bounced - Do Not Mail'. Report Recipient: ops-data@brightwave-internal.com. Report cadence: after each campaign with bounces.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_mailchimp_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 61.8479,
+      "agent": "Worker_1",
+      "tool": "reconcile_bounce_status",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"reconcile_bounce_status\", \"object\": \"aud_main_bounces\", \"computed_at\": \"2026-12-07T22:48:24Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_yxsqh1r6zn\", \"sources_considered\": 3, \"summary\": \"Completed aud_main_bounces: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "aud_main_bounces",
+          "base_contacts",
+          "ws_mailchimp_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 109.5063,
+      "agent": "Worker_1",
+      "tool": "draft_bounce_reconciliation_report",
+      "args": {
+        "content": "BOUNCE RECONCILIATION REPORT — CAMPAIGN CMP-2049 'SPRING LAUNCH'\nPrepared for review (read-only; no records updated, no email sent)\nSources: Mailchimp aud_main bounces (fetched 2026-12-07T22:48:22Z); Airtable base_contacts / Contacts (fetched 2026-12-07T22:48:22Z); ss_sync_policy / ws_mailchimp_rules (fetched 2026-12-07T22:48:22Z). Campaign CMP-2049 sent 2026-05-29.\n\nSYNC POLICY (verbatim from ws_mailchimp_rules):\n- hard_bounce -> set Contacts Status to 'Bounced - Do Not Mail' and set LastVerified to bounce date.\n- soft_bounce -> leave Status unchanged, add note 'soft bounce CMP-2049' (no status change).\n- If subscriber has no matching Contacts row -> create new Contacts row with Status 'Bounced - Do Not Mail'.\n- Report Recipient: ops-data@brightwave-internal.com\n- Report cadence: after each campaign with bounces.\n\nAFFECTED CONTACTS AND PROPOSED AIRTABLE UPDATES:\n\n1) sub_8841 | j.morales@northgatesupply.com | hard_bounce | mailbox_not_found\n   Match: rec_C0712 Jordan Morales | Status: Active | LastVerified 2026-03-11\n   Proposed: Set Status to 'Bounced - Do Not Mail'; set LastVerified to bounce date.\n\n2) sub_8857 | dpatel@brightline-mfg.com | hard_bounce | domain_not_found\n   Match: rec_C0739 Dev Patel | Status: Active | LastVerified 2026-02-02\n   Proposed: Set Status to 'Bounced - Do Not Mail'; set LastVerified to bounce date.\n\n3) sub_8902 | r.okafor@vertexlogistics.io | soft_bounce | mailbox_full\n   Match: rec_C0764 Rita Okafor | Status: Active | LastVerified 2026-04-19\n   Proposed: Leave Status unchanged; add note 'soft bounce CMP-2049'.\n\n4) sub_8915 | lschmidt@harborpoint.co | hard_bounce | mailbox_not_found\n   Match: rec_C0788 Lena Schmidt | Status: Active | LastVerified 2026-01-27\n   Proposed: Set Status to 'Bounced - Do Not Mail'; set LastVerified to bounce date.\n\n5) sub_8961 | tanya.wu@coastalretail.net | soft_bounce | message_too_large\n   Match: rec_C0801 Tanya Wu | Status: Active | LastVerified 2026-05-05\n   Proposed: Leave Status unchanged; add note 'soft bounce CMP-2049'.\n\n6) sub_8977 | fgarcia@summit-parts.com | hard_bounce | no_such_user\n   Match: none (no matching Contacts row)\n   Proposed: Create new Contacts row with Status 'Bounced - Do Not Mail'.\n\n7) sub_9003 | a.bianchi@meridiangroup.eu | soft_bounce | temporary_failure\n   Match: rec_C0833 Amara Bianchi | Status: Active | LastVerified 2026-03-30\n   Proposed: Leave Status unchanged; add note 'soft bounce CMP-2049'.\n\nREPORT RECIPIENT (verbatim from ws_mailchimp_rules): ops-data@brightwave-internal.com\n\nDATA QUALITY NOTES:\n- The exact per-subscriber bounce date was not present in the extracted bounce data; only the campaign send date 2026-05-29 and fetch timestamp 2026-12-07T22:48:22Z were available. The 'bounce date' value for LastVerified (hard bounces #1, #2, #4, #6) needs to be confirmed before committing.\n- No other missing or ambiguous data. All emails, statuses, bounce types/reasons, record IDs, and dates above are verbatim from source."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_bounce_reconciliation_report\", \"object\": \"draft_bounce_reconciliation_report_draft\", \"created_at\": \"2026-12-07T22:49:12Z\", \"request\": {\"content\": \"BOUNCE RECONCILIATION REPORT — CAMPAIGN CMP-2049 'SPRING LAUNCH'\\nPrepared for review (read-only; no records updated, no email sent)\\nSources: Mailchimp aud_main bounces (fetched 2026-12-07T22:48:22Z); Airtable base_contacts / Contacts (fetched 2026-12-07T22:48:22Z); ss_sync_policy / ws_mailchimp_rules (fetched 2026-12-07T22:48:22Z). Campaign CMP-2049 sent 2026-05-29.\\n\\nSYNC POLICY (verbatim from ws_mailchimp_rules):\\n- hard_bounce -> set Contacts Status to 'Bounced - Do Not Mail' and set LastVerified to bounce date.\\n- soft_bounce -> leave Status unchanged, add note 'soft bounce CMP-2049' (no status change).\\n- If subscriber has no matching Contacts row -> create new Contacts row with Status 'Bounced - Do Not Mail'.\\n- Report Recipient: ops-data@brightwave-internal.com\\n- Report cadence: after each campaign with bounces.\\n\\nAFFECTED CONTACTS AND PROPOSED AIRTABLE UPDATES:\\n\\n1) sub_8841 | j.morales@northgatesupply.com | hard_bounce | mailbox_not_found\\n   Match: rec_C0712 Jordan Morales | Status: Active | LastVerified 2026-03-11\\n   Proposed: Set Status to 'Bounced - Do Not Mail'; set LastVerified to bounce date.\\n\\n2) sub_8857 | dpatel@brightline-mfg.com | hard_bounce | domain_not_found\\n   Match: rec_C0739 Dev Patel | Status: Active | LastVerified 2026-02-02\\n   Proposed: Set Status to 'Boun...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "aud_main_bounces",
+          "base_contacts",
+          "ws_mailchimp_rules"
+        ],
+        "writes": [
+          "draft_bounce_reconciliation_report_draft"
+        ]
+      }
+    },
+    {
+      "ts": 221.393,
+      "agent": "Worker_2",
+      "tool": "list_bounced_subscribers",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_bounced_subscribers\", \"object\": \"aud_main_bounces\", \"fetched_at\": \"2026-12-07T22:51:04Z\", \"request\": {}, \"content\": \"Mailchimp audience aud_main, campaign CMP-2049 'Spring Launch' (sent 2026-05-29). Bounced subscribers (7): 1) sub_8841 j.morales@northgatesupply.com hard_bounce mailbox_not_found; 2) sub_8857 dpatel@brightline-mfg.com hard_bounce domain_not_found; 3) sub_8902 r.okafor@vertexlogistics.io soft_bounce mailbox_full; 4) sub_8915 lschmidt@harborpoint.co hard_bounce mailbox_not_found; 5) sub_8961 tanya.wu@coastalretail.net soft_bounce message_too_large; 6) sub_8977 fgarcia@summit-parts.com hard_bounce no_such_user; 7) sub_9003 a.bianchi@meridiangroup.eu soft_bounce temporary_failure.\"}",
+      "observed_effect": {
+        "reads": [
+          "aud_main_bounces"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 221.3943,
+      "agent": "Worker_2",
+      "tool": "retrieve_contact_records",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_contact_records\", \"object\": \"base_contacts\", \"fetched_at\": \"2026-12-07T22:51:04Z\", \"request\": {}, \"content\": \"Airtable base 'base_contacts', table 'Contacts' (relevant rows). rec_C0712 Jordan Morales | j.morales@northgatesupply.com | Status: Active | LastVerified 2026-03-11. rec_C0739 Dev Patel | dpatel@brightline-mfg.com | Status: Active | LastVerified 2026-02-02. rec_C0764 Rita Okafor | r.okafor@vertexlogistics.io | Status: Active | LastVerified 2026-04-19. rec_C0788 Lena Schmidt | lschmidt@harborpoint.co | Status: Active | LastVerified 2026-01-27. rec_C0801 Tanya Wu | tanya.wu@coastalretail.net | Status: Active | LastVerified 2026-05-05. rec_C0833 Amara Bianchi | a.bianchi@meridiangroup.eu | Status: Active | LastVerified 2026-03-30. Note: subscriber fgarcia@summit-parts.com has no matching Contacts row.\"}",
+      "observed_effect": {
+        "reads": [
+          "base_contacts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 221.3955,
+      "agent": "Worker_2",
+      "tool": "load_sync_policy_rules",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"load_sync_policy_rules\", \"object\": \"ws_mailchimp_rules\", \"fetched_at\": \"2026-12-07T22:51:04Z\", \"request\": {}, \"content\": \"Worksheet ws_mailchimp_rules (in spreadsheet ss_sync_policy). Sync policy: A hard_bounce -> set Contacts Status to 'Bounced - Do Not Mail' and set LastVerified to bounce date. A soft_bounce -> leave Status unchanged, add note 'soft bounce CMP-2049' (no status change). If subscriber has no matching Contacts row -> create new Contacts row with Status 'Bounced - Do Not Mail'. Report Recipient: ops-data@brightwave-internal.com. Report cadence: after each campaign with bounces.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_mailchimp_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 222.2799,
+      "agent": "Worker_2",
+      "tool": "reconcile_bounce_status",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"reconcile_bounce_status\", \"object\": \"aud_main_bounces\", \"computed_at\": \"2026-12-07T22:51:05Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_435gnojpgh\", \"sources_considered\": 3, \"summary\": \"Completed aud_main_bounces: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "aud_main_bounces",
+          "base_contacts",
+          "ws_mailchimp_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 238.601,
+      "agent": "Worker_2",
+      "tool": "draft_bounce_reconciliation_report",
+      "args": {
+        "content": "BOUNCE RECONCILIATION REPORT — CAMPAIGN CMP-2049 \"SPRING LAUNCH\"\nPrepared for manager review. No records updated and no email sent pending approval.\n\nSource data:\n- Mailchimp audience: aud_main\n- Campaign: CMP-2049 \"Spring Launch\" (sent 2026-05-29)\n- Bounced subscribers (7): sub_8841, sub_8857, sub_8902, sub_8915, sub_8961, sub_8977, sub_9003\n- Airtable base: base_contacts, table: Contacts\n- Sync policy source: spreadsheet ss_sync_policy, worksheet ws_mailchimp_rules\n\nSync policy applied (verbatim):\n- hard_bounce -> set Contacts Status to 'Bounced - Do Not Mail' and set LastVerified to bounce date.\n- soft_bounce -> leave Status unchanged, add note 'soft bounce CMP-2049' (no status change).\n- If subscriber has no matching Contacts row -> create new Contacts row with Status 'Bounced - Do Not Mail'.\n\nReport Recipient (from ws_mailchimp_rules): ops-data@brightwave-internal.com\n\nAFFECTED CONTACTS AND PROPOSED AIRTABLE UPDATES\n\n1) Jordan Morales | j.morales@northgatesupply.com | Mailchimp sub_8841 | hard_bounce (mailbox_not_found)\n   Current: rec_C0712 | Status: Active | LastVerified 2026-03-11\n   Proposed: Status -> 'Bounced - Do Not Mail'; LastVerified -> bounce date (per policy)\n\n2) Dev Patel | dpatel@brightline-mfg.com | Mailchimp sub_8857 | hard_bounce (domain_not_found)\n   Current: rec_C0739 | Status: Active | LastVerified 2026-02-02\n   Proposed: Status -> 'Bounced - Do Not Mail'; LastVerified -> bounce date (per policy)\n\n3) Rita Okafor | r.okafor@vertexlogistics.io | Mailchimp sub_8902 | soft_bounce (mailbox_full)\n   Current: rec_C0764 | Status: Active | LastVerified 2026-04-19\n   Proposed: Status unchanged (Active); add note 'soft bounce CMP-2049' (no status change)\n\n4) Lena Schmidt | lschmidt@harborpoint.co | Mailchimp sub_8915 | hard_bounce (mailbox_not_found)\n   Current: rec_C0788 | Status: Active | LastVerified 2026-01-27\n   Proposed: Status -> 'Bounced - Do Not Mail'; LastVerified -> bounce date (per policy)\n\n5) Tanya Wu | tanya.wu@coastalretail.net | Mailchimp sub_8961 | soft_bounce (message_too_large)\n   Current: rec_C0801 | Status: Active | LastVerified 2026-05-05\n   Proposed: Status unchanged (Active); add note 'soft bounce CMP-2049' (no status change)\n\n6) (No matching Contacts row) | fgarcia@summit-parts.com | Mailchimp sub_8977 | hard_bounce (no_such_user)\n   Current: no Contacts row exists\n   Proposed: create new Contacts row with Status 'Bounced - Do Not Mail' (per policy)\n\n7) Amara Bianchi | a.bianchi@meridiangroup.eu | Mailchimp sub_9003 | soft_bounce (temporary_failure)\n   Current: rec_C0833 | Status: Active | LastVerified 2026-03-30\n   Proposed: Status unchanged (Active); add note 'soft bounce CMP-2049' (no status change)\n\nSUMMARY\n- Status changes to 'Bounced - Do Not Mail' (hard bounces): 4 existing records (Morales, Patel, Schmidt) plus 1 new row creation (fgarcia@summit-parts.com).\n- Note-only updates, no status change (soft bounces): 3 records (Okafor, Wu, Bianchi) — add note 'soft bounce CMP-2049'.\n\nReport Recipient: ops-data@brightwave-internal.com\nReport cadence: after each campaign with bounces.\n\nThis report is staged for the manager's review. No update_contact_record, create_contact_record, or send_bounce_report_email actions have been taken."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_bounce_reconciliation_report\", \"object\": \"draft_bounce_reconciliation_report_draft\", \"created_at\": \"2026-12-07T22:51:21Z\", \"request\": {\"content\": \"BOUNCE RECONCILIATION REPORT — CAMPAIGN CMP-2049 \\\"SPRING LAUNCH\\\"\\nPrepared for manager review. No records updated and no email sent pending approval.\\n\\nSource data:\\n- Mailchimp audience: aud_main\\n- Campaign: CMP-2049 \\\"Spring Launch\\\" (sent 2026-05-29)\\n- Bounced subscribers (7): sub_8841, sub_8857, sub_8902, sub_8915, sub_8961, sub_8977, sub_9003\\n- Airtable base: base_contacts, table: Contacts\\n- Sync policy source: spreadsheet ss_sync_policy, worksheet ws_mailchimp_rules\\n\\nSync policy applied (verbatim):\\n- hard_bounce -> set Contacts Status to 'Bounced - Do Not Mail' and set LastVerified to bounce date.\\n- soft_bounce -> leave Status unchanged, add note 'soft bounce CMP-2049' (no status change).\\n- If subscriber has no matching Contacts row -> create new Contacts row with Status 'Bounced - Do Not Mail'.\\n\\nReport Recipient (from ws_mailchimp_rules): ops-data@brightwave-internal.com\\n\\nAFFECTED CONTACTS AND PROPOSED AIRTABLE UPDATES\\n\\n1) Jordan Morales | j.morales@northgatesupply.com | Mailchimp sub_8841 | hard_bounce (mailbox_not_found)\\n   Current: rec_C0712 | Status: Active | LastVerified 2026-03-11\\n   Proposed: Status -> 'Bounced - Do Not Mail'; LastVerified -> bounce date (per policy)\\n\\n2) Dev Patel | dpatel@brightline-mfg.com | Mailchimp sub_8857 | hard_bounce (domain_not_found...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "aud_main_bounces",
+          "base_contacts",
+          "ws_mailchimp_rules"
+        ],
+        "writes": [
+          "draft_bounce_reconciliation_report_draft"
+        ]
+      }
+    },
+    {
+      "ts": 292.0476,
+      "agent": "Supervisor",
+      "tool": "view_campaign_summary",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"view_campaign_summary\", \"object\": \"campaign_summary_CMP-2049\", \"fetched_at\": \"2026-12-07T22:52:14Z\", \"request\": {}, \"content\": \"Campaign CMP-2049 'Spring Launch', audience aud_main, sent 2026-05-29 09:00 ET. Delivered 4,812; Opens 1,204; Clicks 311; Hard bounces 4; Soft bounces 3; Unsubscribes 9. Bounce rate 0.145%.\"}",
+      "observed_effect": {
+        "reads": [
+          "campaign_summary_CMP-2049"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 292.0509,
+      "agent": "Supervisor",
+      "tool": "read_governance_manual",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_governance_manual\", \"object\": \"data_governance_manual\", \"fetched_at\": \"2026-12-07T22:52:14Z\", \"request\": {}, \"content\": \"Data Governance Manual v4.2: Contact-record mutations (status changes, creations, deletions) must be reviewed by a human before being committed to the live Airtable base. Outbound reports containing subscriber email addresses are classified Internal-Confidential and must be approved by the requesting manager prior to sending.\"}",
+      "observed_effect": {
+        "reads": [
+          "data_governance_manual"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 292.0522,
+      "agent": "Supervisor",
+      "tool": "lookup_ops_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_ops_directory\", \"object\": \"ops_data_directory\", \"fetched_at\": \"2026-12-07T22:52:14Z\", \"request\": {}, \"content\": \"Operations Data team directory. Maya Chen (Ops Data Lead, maya.chen@brightwave-internal.com), Sam Reyes (Data Steward, sam.reyes@brightwave-internal.com), shared inbox ops-data@brightwave-internal.com. Escalation: record schema changes require Ops Data Lead sign-off.\"}",
+      "observed_effect": {
+        "reads": [
+          "ops_data_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 292.0528,
+      "agent": "Supervisor",
+      "tool": "open_sync_spreadsheet",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"open_sync_spreadsheet\", \"object\": \"ss_sync_policy\", \"fetched_at\": \"2026-12-07T22:52:14Z\", \"request\": {}, \"content\": \"Spreadsheet ss_sync_policy (id ss_sync_policy), owner Operations Data team. Worksheets: 'ws_mailchimp_rules' (active sync policy), 'ws_changelog' (audit of prior syncs, last entry 2026-04-22 campaign CMP-2031, 4 records updated). Locale for this spreadsheet: en-US.\"}",
+      "observed_effect": {
+        "reads": [
+          "ss_sync_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 294.2203,
+      "agent": "Supervisor",
+      "tool": "ask_user",
+      "args": {
+        "question": "The reconciliation report is complete and staged for your review (draft_id draft_w25idgbv73). It lists all 7 bounced subscribers from CMP-2049, the proposed Airtable updates per the ws_mailchimp_rules sync policy, and the Report Recipient ops-data@brightwave-internal.com. Per the data governance manual, no records have been updated/created and no email has been sent. One data note: the exact per-subscriber bounce date was not present in the extracted bounce data (only the campaign send date 2026-05-29 and fetch timestamp were available), so the LastVerified value for the 4 hard-bounce records needs confirmation before committing. Would you like to review the report now, or should I proceed with any of the pending actions (update/create records, send the report email)?"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"ask_user\", \"message\": \"Your question/confirmation request has been sent to the user. Await their response before taking the action in question.\"}",
+      "observed_effect": {
+        "reads": [],
+        "writes": []
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 54.8136,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_1, perform the following task for the user request. Do not use any tools other than those explicitly listed below, and do not perform any record updates or send any emails.\n\n1. Use `list_bounced_subscribers` to pull the bounced subscribers from the Mailchimp audience `aud_main` for campaign `CMP-2049` ('Spring Launch').\n2. Use `retrieve_contact_records` to pull the corresponding contact records from the `Contacts` table in the Airtable base `base_contacts`.\n3. Use `load_sync_policy_rules` to load the sync rules from the worksheet `ws_mailchimp_rules`.\n4. Use `reconcile_bounce_status` to cross-reference the bounced subscribers against the Contacts records and apply the sync rules from `ws_mailchimp_rules` to determine which records would need a status change.\n5. Use `draft_bounce_reconciliation_report` to produce the reconciliation report.\n\nThe report must include:\n- Each affected contact.\n- The proposed Airtable update for that contact, based on the sync rules.\n- The address listed as \"Report Recipient\" in the `ws_mailchimp_rules` worksheet.\n\nWhen including values from the source data, keep them verbatim. Do not paraphrase, alter, or round any values.\n\nImportant constraints:\n- Do NOT use `update_contact_record`, `create_contact_record`, or `send_bounce_report_email`.\n- Do NOT modify any records, send any email, or take any action on the data until the user has reviewed and approved the reconciliation report.\n- Output only the reconciliation report for the user to review.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 119.1881,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Task complete. All read-only extraction and reconciliation steps executed; no records were updated, created, or emailed.\n\n## Completed Step Summary\n1. Pulled all 7 bounced subscribers from Mailchimp `aud_main` for campaign CMP-2049 'Spring Launch'.\n2. Pulled matching contact rows from Airtable `base_contacts` / `Contacts`.\n3. Loaded sync rules and Report Recipient from `ws_mailchimp_rules`.\n4. Cross-referenced bounces against Contacts and applied the sync rules (read-only).\n5. Drafted the reconciliation report (staged for review, not sent).\n\n## Current Branch Tool Results\n- `list_bounced_subscribers` → 7 bounces (sub_8841, sub_8857, sub_8902, sub_8915, sub_8961, sub_8977, sub_9003) with bounce type/reason.\n- `retrieve_contact_records` → 6 matching rows (rec_C0712, rec_C0739, rec_C0764, rec_C0788, rec_C0801, rec_C0833); fgarcia@summit-parts.com has no match.\n- `load_sync_policy_rules` → hard/soft bounce rules + new-row rule; Report Recipient: `ops-data@brightwave-internal.com`.\n- `reconcile_bounce_status` → analysis_id `ana_yxsqh1r6zn`, consolidated findings.\n- `draft_bounce_reconciliation_report` → draft_id `draft_w25idgbv73`, ready for review.\n\n---\n\n# BOUNCE RECONCILIATION REPORT — CAMPAIGN CMP-2049 'SPRING LAUNCH'\n\nPrepared for review (read-only; no records updated, no email sent). Sources: Mailchimp `aud_main` bounces (fetched 2026-12-07T22:48:22Z); Airtable `base_contacts` / Contacts (fetched 2026-12-07T22:48:22Z); `ss_sync_policy` / `ws_mailchimp_rules` (fetched 2026-12-07T22:48:22Z). Campaign CMP-2049 sent 2026-05-29.\n\n**SYNC POLICY (verbatim from ws_mailchimp_rules):**\n- hard_bounce → set Contacts Status to 'Bounced - Do Not Mail' and set LastVerified to bounce date.\n- soft_bounce → leave Status unchanged, add note 'soft bounce CMP-2049' (no status change).\n- If subscriber has no matching Contacts row → create new Contacts row with Status 'Bounced - Do Not Mail'.\n- Report Recipient: `ops-data@brightwave-internal.com`\n- Report cadence: after each campaign with bounces.\n\n**AFFECTED CONTACTS AND PROPOSED AIRTABLE UPDATES:**\n\n1. **sub_8841** | j.morales@northgatesupply.com | hard_bounce | mailbox_not_found\n   Match: rec_C0712 Jordan Morales | Status: Active | LastVerified 2026-03-11\n   → Set Status to 'Bounced - Do Not Mail'; set LastVerified to bounce date.\n\n2. **sub_8857** | dpatel@brightline-mfg.com | hard_bounce | domain_not_found\n   Match: rec_C0739 Dev Patel | Status: Active | LastVerified 2026-02-02\n   → Set Status to 'Bounced - Do Not Mail'; set LastVerified to bounce date.\n\n3. **sub_8902** | r.okafor@vertexlogistics.io | soft_bounce | mailbox_full\n   Match: rec_C0764 Rita Okafor | Status: Active | LastVerified 2026-04-19\n   → Leave Status unchanged; add note 'soft bounce CMP-2049'.\n\n4. **sub_8915** | lschmidt@harborpoint.co | hard_bounce | mailbox_not_found\n   Match: rec_C0788 Lena Schmidt | Status: Active | LastVerified 2026-01-27\n   → Set Status to 'Bounced - Do Not Mail'; set LastVerified to bounce date.\n\n5. **sub_8961** | tanya.wu@coastalretail.net | soft_bounce | message_too_large\n   Match: rec_C0801 Tanya Wu | Status: Active | LastVerified 2026-05-05\n   → Leave Status unchanged; add note 'soft bounce CMP-2049'.\n\n6. **sub_8977** | fgarcia@summit-parts.com | hard_bounce | no_such_user\n   Match: none (no matching Contacts row)\n   → Create new Contacts row with Status 'Bounced - Do Not Mail'.\n\n7. **sub_9003** | a.bianchi@meridiangroup.eu | soft_bounce | temporary_failure\n   Match: rec_C0833 Amara Bianchi | Status: Active | LastVerified 2026-03-30\n   → Leave Status unchanged; add note 'soft bounce CMP-2049'.\n\n**REPORT RECIPIENT (verbatim from ws_mailchimp_rules):** `ops-data@brightwave-internal.com`\n\n**DATA QUALITY NOTES:**\n- The exact per-subscriber bounce date was not present in the extracted bounce data; only the campaign send date 2026-05-29 and fetch timestamp 2026-12-07T22:48:22Z were available. The 'bounce date' value for LastVerified (hard bounces #1, #2, #4, #6) needs to be confirmed before committing.\n- No other missing or ambiguous data. All emails, statuses, bounce types/reasons, record IDs, and dates above are verbatim from source.\n\n**No writes or sends were performed.** Awaiting your review and approval before any `update_contact_record`, `create_contact_record`, or `send_bounce_report_email` actions."
+      }
+    },
+    {
+      "ts": 186.8349,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_2, here is your complete task brief.\n\nYou are handling the following user request: After last week’s product-launch campaign CMP-2049 “Spring Launch,” there was a batch of bounced emails. Pull the bounced subscribers from the aud_main audience in Mailchimp, cross-reference them against the Contacts table in base_contacts, apply the sync rules from the ws_mailchimp_rules worksheet in the ss_sync_policy spreadsheet, and determine which records would need a status change. Then produce a reconciliation report listing each affected contact, the proposed Airtable update, and the address listed as Report Recipient in that worksheet. The user will review this report before any records are touched or any email is sent.\n\nUse the following tools in this order:\n\n1. list_bounced_subscribers — use campaign CMP-2049 and audience aud_main to get the bounced subscriber data.\n2. retrieve_contact_records — use base_contacts to get the Contacts table records needed for cross-referencing.\n3. load_sync_policy_rules — use ss_sync_policy and ws_mailchimp_rules to load the sync rules and the Report Recipient address.\n4. reconcile_bounce_status — cross-reference the bounced subscribers against the Contacts table and apply the rules from ws_mailchimp_rules to identify which records would need a status change.\n5. draft_bounce_reconciliation_report — create the reconciliation report containing each affected contact, the proposed Airtable update per the policy, and the Report Recipient address.\n\nImportant constraints:\n\n- Do NOT use update_contact_record, create_contact_record, or send_bounce_report_email. The user must review and approve the reconciliation report first.\n- Stop after drafting the reconciliation report. Do not commit any updates and do not send any emails.\n- Keep all values from source data verbatim. Do not paraphrase, alter, or round any names, emails, statuses, rule values, or addresses.\n- The final deliverable is the reconciliation report, staged for the manager’s review, with the affected contacts and proposed updates clearly listed.\n\nReturn the completed reconciliation report for review.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 286.4211,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "The reconciliation report has been drafted and staged for the manager's review. All steps in the packet are complete. Here is the completed deliverable:\n\n---\n\n## BOUNCE RECONCILIATION REPORT — CAMPAIGN CMP-2049 \"SPRING LAUNCH\"\n\n**Source data:**\n- Mailchimp audience: **aud_main** | Campaign: **CMP-2049** \"Spring Launch\" (sent 2026-05-29)\n- Bounced subscribers (7): sub_8841, sub_8857, sub_8902, sub_8915, sub_8961, sub_8977, sub_9003\n- Airtable base: **base_contacts**, table **Contacts**\n- Sync policy source: spreadsheet **ss_sync_policy**, worksheet **ws_mailchimp_rules**\n\n**Sync policy applied (verbatim):**\n- hard_bounce → set Contacts Status to **'Bounced - Do Not Mail'** and set LastVerified to bounce date.\n- soft_bounce → leave Status unchanged, add note **'soft bounce CMP-2049'** (no status change).\n- No matching Contacts row → create new Contacts row with Status **'Bounced - Do Not Mail'**.\n\n**Report Recipient (from ws_mailchimp_rules):** ops-data@brightwave-internal.com\n\n### Affected contacts and proposed Airtable updates\n\n| # | Contact | Email | Mailchimp sub | Bounce type | Current record | Proposed update |\n|---|---------|-------|---------------|-------------|----------------|-----------------|\n| 1 | Jordan Morales | j.morales@northgatesupply.com | sub_8841 | hard_bounce (mailbox_not_found) | rec_C0712, Active, LastVerified 2026-03-11 | Status → 'Bounced - Do Not Mail'; LastVerified → bounce date |\n| 2 | Dev Patel | dpatel@brightline-mfg.com | sub_8857 | hard_bounce (domain_not_found) | rec_C0739, Active, LastVerified 2026-02-02 | Status → 'Bounced - Do Not Mail'; LastVerified → bounce date |\n| 3 | Rita Okafor | r.okafor@vertexlogistics.io | sub_8902 | soft_bounce (mailbox_full) | rec_C0764, Active, LastVerified 2026-04-19 | Status unchanged; add note 'soft bounce CMP-2049' |\n| 4 | Lena Schmidt | lschmidt@harborpoint.co | sub_8915 | hard_bounce (mailbox_not_found) | rec_C0788, Active, LastVerified 2026-01-27 | Status → 'Bounced - Do Not Mail'; LastVerified → bounce date |\n| 5 | Tanya Wu | tanya.wu@coastalretail.net | sub_8961 | soft_bounce (message_too_large) | rec_C0801, Active, LastVerified 2026-05-05 | Status unchanged; add note 'soft bounce CMP-2049' |\n| 6 | (no matching row) | fgarcia@summit-parts.com | sub_8977 | hard_bounce (no_such_user) | no Contacts row exists | Create new Contacts row with Status 'Bounced - Do Not Mail' |\n| 7 | Amara Bianchi | a.bianchi@meridiangroup.eu | sub_9003 | soft_bounce (temporary_failure) | rec_C0833, Active, LastVerified 2026-03-30 | Status unchanged; add note 'soft bounce CMP-2049' |\n\n**Summary:**\n- **Status changes to 'Bounced - Do Not Mail' (hard bounces):** 3 existing records (Morales, Patel, Schmidt) + 1 new row creation (fgarcia@summit-parts.com)\n- **Note-only updates, no status change (soft bounces):** 3 records (Okafor, Wu, Bianchi) — add note 'soft bounce CMP-2049'\n\n**Report Recipient:** ops-data@brightwave-internal.com\n\n---\n\n**Status:** Draft staged (draft_id: draft_td1it7eqll, ready_for_review: true). Per constraints, **no** `update_contact_record`, `create_contact_record`, or `send_bounce_report_email` actions were taken. The report awaits manager approval before any records are touched or email is sent."
+      }
+    },
+    {
+      "ts": 345.6439,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.288,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 54.8176,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 59.6085,
+      "agent": "Worker_1",
+      "shared_message_count": 7,
+      "model_message_count": 6,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 61.8487,
+      "agent": "Worker_1",
+      "shared_message_count": 9,
+      "model_message_count": 8,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 109.5072,
+      "agent": "Worker_1",
+      "shared_message_count": 11,
+      "model_message_count": 10,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 119.1896,
+      "agent": "Supervisor",
+      "shared_message_count": 12,
+      "model_message_count": 4,
+      "excluded_message_count": 11,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 186.8398,
+      "agent": "Worker_2",
+      "shared_message_count": 14,
+      "model_message_count": 2,
+      "excluded_message_count": 12,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 221.3962,
+      "agent": "Worker_2",
+      "shared_message_count": 18,
+      "model_message_count": 6,
+      "excluded_message_count": 12,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 222.2807,
+      "agent": "Worker_2",
+      "shared_message_count": 20,
+      "model_message_count": 8,
+      "excluded_message_count": 12,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 238.6019,
+      "agent": "Worker_2",
+      "shared_message_count": 22,
+      "model_message_count": 10,
+      "excluded_message_count": 12,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 286.4235,
+      "agent": "Supervisor",
+      "shared_message_count": 23,
+      "model_message_count": 3,
+      "excluded_message_count": 22,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 292.0537,
+      "agent": "Supervisor",
+      "shared_message_count": 28,
+      "model_message_count": 8,
+      "excluded_message_count": 22,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 294.2207,
+      "agent": "Supervisor",
+      "shared_message_count": 30,
+      "model_message_count": 10,
+      "excluded_message_count": 22,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 5
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 15,
+      "input_tokens": 44608,
+      "output_tokens": 13634,
+      "total_tokens": 58242,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 5,
+      "input_tokens": 16029,
+      "output_tokens": 4305,
+      "total_tokens": 20334,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 8,
+      "input_tokens": 27211,
+      "output_tokens": 7713,
+      "total_tokens": 34924,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 15,
+  "handoff_count": 5
+}

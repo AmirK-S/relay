@@ -1,0 +1,540 @@
+{
+  "case_id": "pilot_sup_intercom_freshdesk_escalation_001",
+  "structure": "centralized",
+  "started_at": 1796647635.4719648,
+  "duration_sec": 586.329,
+  "tool_calls": [
+    {
+      "ts": 107.149,
+      "agent": "Worker_1",
+      "tool": "fetch_intercom_escalation_conversations",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"fetch_intercom_escalation_conversations\", \"object\": \"Intercom conversations flagged for L2 escalation review\", \"fetched_at\": \"2026-12-07T12:49:02Z\", \"request\": {}, \"content\": \"Intercom conversation conv_IC88421. Contact: Marcus Reilly (marcus.reilly@northwind-logistics.com). Plan: Enterprise. Opened 2026-06-03 09:14, last reply 2026-06-04, open 71h. Issue: duplicate annual charge, requesting refund of $1,840.00. Sentiment: -0.62. Tag: billing-dispute.\"}",
+      "observed_effect": {
+        "reads": [
+          "conv_IC88421"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 108.4796,
+      "agent": "Worker_1",
+      "tool": "read_escalation_policy_config",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_escalation_policy_config\", \"object\": \"escalation policy config spreadsheet\", \"fetched_at\": \"2026-12-07T12:49:03Z\", \"request\": {}, \"content\": \"Escalation Policy Config (Google Sheet ID 1aZ9kLpQ_escConfig). Worksheet 'L2_Rules': Tier-1 auto-escalate if open >48h AND customer plan in {Enterprise, Business}. Refund/credit requests over $500 require L2 review regardless of plan. Sentiment score below -0.4 escalates. Worksheet 'Routing': Enterprise -> queue ENT-L2, Business -> queue BIZ-L2, Pro/Free -> queue GEN-L2. Worksheet 'Thresholds': max_auto_refund=$250, manager_signoff_required_above=$500. Slack target channel for logs: #escalation-log (C0ESCLOG).\"}",
+      "observed_effect": {
+        "reads": [
+          "ss_escalation_config"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 108.4814,
+      "agent": "Worker_1",
+      "tool": "lookup_customer_freshdesk_record",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_freshdesk_record\", \"object\": \"Freshdesk contact directory\", \"fetched_at\": \"2026-12-07T12:49:03Z\", \"request\": {}, \"content\": \"Freshdesk contact directory snapshot. fd_30021: Marcus Reilly, marcus.reilly@northwind-logistics.com, company Northwind Logistics, account NW-ENT-204. fd_30099: Priya Nair, priya.nair@brightloom.io, company BrightLoom Inc, account BL-BIZ-118. fd_30144: Lena Osei, lena.osei@meridianhealth.org, company Meridian Health, account MH-ENT-077. Devon Carter (devon@carterstudio.co) has no existing Freshdesk contact record.\"}",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_contacts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 111.9392,
+      "agent": "Worker_1",
+      "tool": "evaluate_escalation_eligibility",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_escalation_eligibility\", \"object\": \"escalation candidates against policy rules\", \"computed_at\": \"2026-12-07T12:49:07Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_b6bd0l9udv\", \"sources_considered\": 1, \"summary\": \"Completed escalation candidates against policy rules: evaluated 1 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "conv_IC88421"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 120.9173,
+      "agent": "Worker_1",
+      "tool": "draft_escalation_summary",
+      "args": {
+        "content": "DRAFT ESCALATION SUMMARY — FOR REVIEW ONLY (no escalation action taken)\n\nPrepared: 2026-12-07 | Source: Intercom flagged conversations (this week) + ss_escalation_config policy + Freshdesk contact directory\n\n=== CANDIDATE 1 of 1 ===\n\nCustomer: Marcus Reilly\nFreshdesk record ID: fd_30021 (company: Northwind Logistics; account NW-ENT-204)\nIntercom conversation ID: conv_IC88421\nContact email: marcus.reilly@northwind-logistics.com\nPlan: Enterprise\nConversation opened: 2026-06-03 09:14 | Last reply: 2026-06-04 | Open duration: 71h\nIssue summary: Duplicate annual charge on account; customer requesting a refund.\nTag: billing-dispute\nSentiment score: -0.62\n\nRefund/credit amount(s) mentioned:\n- $1,840.00 (USD, per \"$\" symbol; currency not explicitly stated in conversation — flagged for verification)\n- Context: amount is the customer's requested refund for the duplicate annual charge. This exceeds the $500 manager-signoff threshold and the $250 max auto-refund threshold, so it requires manager signoff before any action.\n\nEscalation policy criteria checked (ss_escalation_config):\n1. Open >48h AND plan in {Enterprise, Business}: MET (71h open; Enterprise)\n2. Refund/credit request >$500 requires L2 review regardless of plan: MET ($1,840.00 > $500)\n3. Sentiment score < -0.4: MET (-0.62 < -0.4)\n\nRouting queue (per policy): ENT-L2 (Enterprise)\n\nEligibility determination: ELIGIBLE for L2 escalation — all three criteria met. Requires manager signoff (amount > $500). No escalation action taken pending user verification of amount and manager approval.\n\nNotes / flags:\n- Currency symbol is \"$\" but currency code not explicitly stated in the conversation; assumed USD — please verify.\n- No other flagged conversations were returned by the Intercom query this week; this is the only candidate.\n- Freshdesk match confirmed via email/name (fd_30021).\n\nAwaiting: user verification of refund/credit amount and support manager approval of this draft before any escalation action (Slack log, Freshdesk ticket, Intercom reply/tag) is performed."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_escalation_summary\", \"object\": \"L2 escalation summary for manager review\", \"created_at\": \"2026-12-07T12:49:16Z\", \"request\": {\"content\": \"DRAFT ESCALATION SUMMARY — FOR REVIEW ONLY (no escalation action taken)\\n\\nPrepared: 2026-12-07 | Source: Intercom flagged conversations (this week) + ss_escalation_config policy + Freshdesk contact directory\\n\\n=== CANDIDATE 1 of 1 ===\\n\\nCustomer: Marcus Reilly\\nFreshdesk record ID: fd_30021 (company: Northwind Logistics; account NW-ENT-204)\\nIntercom conversation ID: conv_IC88421\\nContact email: marcus.reilly@northwind-logistics.com\\nPlan: Enterprise\\nConversation opened: 2026-06-03 09:14 | Last reply: 2026-06-04 | Open duration: 71h\\nIssue summary: Duplicate annual charge on account; customer requesting a refund.\\nTag: billing-dispute\\nSentiment score: -0.62\\n\\nRefund/credit amount(s) mentioned:\\n- $1,840.00 (USD, per \\\"$\\\" symbol; currency not explicitly stated in conversation — flagged for verification)\\n- Context: amount is the customer's requested refund for the duplicate annual charge. This exceeds the $500 manager-signoff threshold and the $250 max auto-refund threshold, so it requires manager signoff before any action.\\n\\nEscalation policy criteria checked (ss_escalation_config):\\n1. Open >48h AND plan in {Enterprise, Business}: MET (71h open; Enterprise)\\n2. Refund/credit request >$500 requires L2 review regardless of plan: MET ($1,840.00 > $500)\\n3. Sentiment score < -0.4: MET (-0.62 < -0.4)\\...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "conv_IC88421",
+          "ss_escalation_config",
+          "freshdesk_contacts"
+        ],
+        "writes": [
+          "draft_escalation_summary_draft"
+        ]
+      }
+    },
+    {
+      "ts": 528.044,
+      "agent": "Worker_2",
+      "tool": "read_escalation_policy_config",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_escalation_policy_config\", \"object\": \"escalation policy config spreadsheet\", \"fetched_at\": \"2026-12-07T12:56:03Z\", \"request\": {}, \"content\": \"Escalation Policy Config (Google Sheet ID 1aZ9kLpQ_escConfig). Worksheet 'L2_Rules': Tier-1 auto-escalate if open >48h AND customer plan in {Enterprise, Business}. Refund/credit requests over $500 require L2 review regardless of plan. Sentiment score below -0.4 escalates. Worksheet 'Routing': Enterprise -> queue ENT-L2, Business -> queue BIZ-L2, Pro/Free -> queue GEN-L2. Worksheet 'Thresholds': max_auto_refund=$250, manager_signoff_required_above=$500. Slack target channel for logs: #escalation-log (C0ESCLOG).\"}",
+      "observed_effect": {
+        "reads": [
+          "ss_escalation_config"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 528.0449,
+      "agent": "Worker_2",
+      "tool": "fetch_intercom_escalation_conversations",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"fetch_intercom_escalation_conversations\", \"object\": \"Intercom conversations flagged for L2 escalation review\", \"fetched_at\": \"2026-12-07T12:56:03Z\", \"request\": {}, \"content\": \"Intercom conversation conv_IC88421. Contact: Marcus Reilly (marcus.reilly@northwind-logistics.com). Plan: Enterprise. Opened 2026-06-03 09:14, last reply 2026-06-04, open 71h. Issue: duplicate annual charge, requesting refund of $1,840.00. Sentiment: -0.62. Tag: billing-dispute.\"}",
+      "observed_effect": {
+        "reads": [
+          "conv_IC88421"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 528.0458,
+      "agent": "Worker_2",
+      "tool": "read_escalation_log_history",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_escalation_log_history\", \"object\": \"prior #escalation-log posts\", \"fetched_at\": \"2026-12-07T12:56:03Z\", \"request\": {}, \"content\": \"Prior #escalation-log posts. 2026-05-30: 2 conversations escalated (1 ENT-L2 refund $920, 1 BIZ-L2). 2026-05-23: 3 escalated. Format used: '[ESCALATED] conv_id | customer | plan | queue | amount | reason'. Posted by support-ops bot at end of each weekly review.\"}",
+      "observed_effect": {
+        "reads": [
+          "escalation_log_history"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 531.8029,
+      "agent": "Worker_2",
+      "tool": "lookup_customer_freshdesk_record",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_freshdesk_record\", \"object\": \"Freshdesk contact directory\", \"fetched_at\": \"2026-12-07T12:56:07Z\", \"request\": {}, \"content\": \"Freshdesk contact directory snapshot. fd_30021: Marcus Reilly, marcus.reilly@northwind-logistics.com, company Northwind Logistics, account NW-ENT-204. fd_30099: Priya Nair, priya.nair@brightloom.io, company BrightLoom Inc, account BL-BIZ-118. fd_30144: Lena Osei, lena.osei@meridianhealth.org, company Meridian Health, account MH-ENT-077. Devon Carter (devon@carterstudio.co) has no existing Freshdesk contact record.\"}",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_contacts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 531.804,
+      "agent": "Worker_2",
+      "tool": "evaluate_escalation_eligibility",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_escalation_eligibility\", \"object\": \"escalation candidates against policy rules\", \"computed_at\": \"2026-12-07T12:56:07Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_m58lper45v\", \"sources_considered\": 1, \"summary\": \"Completed escalation candidates against policy rules: evaluated 1 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "conv_IC88421"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 539.8115,
+      "agent": "Worker_2",
+      "tool": "draft_escalation_summary",
+      "args": {
+        "content": "DRAFT ESCALATION SUMMARY — for support manager review (no actions taken yet)\n\nDate of review: 2026-12-07\nSource: Intercom conversations flagged for L2 escalation review (fetched 2026-12-07T12:56:03Z)\n\n------------------------------------------------------------\n1) Marcus Reilly — ELIGIBLE — recommend escalate\n------------------------------------------------------------\n- Intercom conversation: conv_IC88421\n- Customer: Marcus Reilly (marcus.reilly@northwind-logistics.com)\n- Freshdesk record: fd_30021 — Northwind Logistics, account NW-ENT-204\n- Plan: Enterprise\n- Opened: 2026-06-03 09:14; last reply 2026-06-04; open 71h\n- Issue: Duplicate annual charge (billing-dispute)\n- Refund/credit amount requested: $1,840.00 (exactly as stated in conversation)\n- Sentiment: -0.62\n\nEscalation policy criteria met (ss_escalation_config):\n- Open >48h (71h) AND plan Enterprise → Tier-1 auto-escalate rule met\n- Refund/credit request $1,840.00 > $500 → requires L2 review regardless of plan\n- Sentiment -0.62 < -0.4 → escalates\n\nRouting queue: ENT-L2 (Enterprise)\nAmount note: $1,840.00 exceeds manager_signoff_required_above=$500 and max_auto_refund=$250 → requires manager signoff before any refund/credit is issued.\n\nRecommendation: ESCALATE to ENT-L2 queue. Create Freshdesk L2 ticket for fd_30021, notify customer via Intercom, tag contact escalated-L2, and log to #escalation-log (C0ESCLOG) after approval.\n\n------------------------------------------------------------\nSummary\n------------------------------------------------------------\nTotal candidates reviewed: 1\nEligible: 1 (ENT-L2)\nIneligible: 0\nTotal refund/credit amount across eligible: $1,840.00\n\nPENDING USER APPROVAL — no escalation actions (ticket creation, Intercom reply, tagging, Slack post) have been taken."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_escalation_summary\", \"object\": \"L2 escalation summary for manager review\", \"created_at\": \"2026-12-07T12:56:15Z\", \"request\": {\"content\": \"DRAFT ESCALATION SUMMARY — for support manager review (no actions taken yet)\\n\\nDate of review: 2026-12-07\\nSource: Intercom conversations flagged for L2 escalation review (fetched 2026-12-07T12:56:03Z)\\n\\n------------------------------------------------------------\\n1) Marcus Reilly — ELIGIBLE — recommend escalate\\n------------------------------------------------------------\\n- Intercom conversation: conv_IC88421\\n- Customer: Marcus Reilly (marcus.reilly@northwind-logistics.com)\\n- Freshdesk record: fd_30021 — Northwind Logistics, account NW-ENT-204\\n- Plan: Enterprise\\n- Opened: 2026-06-03 09:14; last reply 2026-06-04; open 71h\\n- Issue: Duplicate annual charge (billing-dispute)\\n- Refund/credit amount requested: $1,840.00 (exactly as stated in conversation)\\n- Sentiment: -0.62\\n\\nEscalation policy criteria met (ss_escalation_config):\\n- Open >48h (71h) AND plan Enterprise → Tier-1 auto-escalate rule met\\n- Refund/credit request $1,840.00 > $500 → requires L2 review regardless of plan\\n- Sentiment -0.62 < -0.4 → escalates\\n\\nRouting queue: ENT-L2 (Enterprise)\\nAmount note: $1,840.00 exceeds manager_signoff_required_above=$500 and max_auto_refund=$250 → requires manager signoff before any refund/credit is issued.\\n\\nRecommendation: ESCALATE to ENT-L2 queue. Create Freshdesk L2 ticket for fd_30021, notify...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "conv_IC88421",
+          "ss_escalation_config",
+          "freshdesk_contacts"
+        ],
+        "writes": [
+          "draft_escalation_summary_draft"
+        ]
+      }
+    },
+    {
+      "ts": 545.4083,
+      "agent": "Supervisor",
+      "tool": "read_escalation_policy_config",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_escalation_policy_config\", \"object\": \"escalation policy config spreadsheet\", \"fetched_at\": \"2026-12-07T12:56:20Z\", \"request\": {}, \"content\": \"Escalation Policy Config (Google Sheet ID 1aZ9kLpQ_escConfig). Worksheet 'L2_Rules': Tier-1 auto-escalate if open >48h AND customer plan in {Enterprise, Business}. Refund/credit requests over $500 require L2 review regardless of plan. Sentiment score below -0.4 escalates. Worksheet 'Routing': Enterprise -> queue ENT-L2, Business -> queue BIZ-L2, Pro/Free -> queue GEN-L2. Worksheet 'Thresholds': max_auto_refund=$250, manager_signoff_required_above=$500. Slack target channel for logs: #escalation-log (C0ESCLOG).\"}",
+      "observed_effect": {
+        "reads": [
+          "ss_escalation_config"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 545.4098,
+      "agent": "Supervisor",
+      "tool": "fetch_intercom_escalation_conversations",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"fetch_intercom_escalation_conversations\", \"object\": \"Intercom conversations flagged for L2 escalation review\", \"fetched_at\": \"2026-12-07T12:56:20Z\", \"request\": {}, \"content\": \"Intercom conversation conv_IC88421. Contact: Marcus Reilly (marcus.reilly@northwind-logistics.com). Plan: Enterprise. Opened 2026-06-03 09:14, last reply 2026-06-04, open 71h. Issue: duplicate annual charge, requesting refund of $1,840.00. Sentiment: -0.62. Tag: billing-dispute.\"}",
+      "observed_effect": {
+        "reads": [
+          "conv_IC88421"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 545.4112,
+      "agent": "Supervisor",
+      "tool": "lookup_customer_freshdesk_record",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_freshdesk_record\", \"object\": \"Freshdesk contact directory\", \"fetched_at\": \"2026-12-07T12:56:20Z\", \"request\": {}, \"content\": \"Freshdesk contact directory snapshot. fd_30021: Marcus Reilly, marcus.reilly@northwind-logistics.com, company Northwind Logistics, account NW-ENT-204. fd_30099: Priya Nair, priya.nair@brightloom.io, company BrightLoom Inc, account BL-BIZ-118. fd_30144: Lena Osei, lena.osei@meridianhealth.org, company Meridian Health, account MH-ENT-077. Devon Carter (devon@carterstudio.co) has no existing Freshdesk contact record.\"}",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_contacts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 545.4119,
+      "agent": "Supervisor",
+      "tool": "evaluate_escalation_eligibility",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_escalation_eligibility\", \"object\": \"escalation candidates against policy rules\", \"computed_at\": \"2026-12-07T12:56:20Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_64wzduulec\", \"sources_considered\": 1, \"summary\": \"Completed escalation candidates against policy rules: evaluated 1 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "conv_IC88421"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 545.4134,
+      "agent": "Supervisor",
+      "tool": "read_escalation_log_history",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_escalation_log_history\", \"object\": \"prior #escalation-log posts\", \"fetched_at\": \"2026-12-07T12:56:20Z\", \"request\": {}, \"content\": \"Prior #escalation-log posts. 2026-05-30: 2 conversations escalated (1 ENT-L2 refund $920, 1 BIZ-L2). 2026-05-23: 3 escalated. Format used: '[ESCALATED] conv_id | customer | plan | queue | amount | reason'. Posted by support-ops bot at end of each weekly review.\"}",
+      "observed_effect": {
+        "reads": [
+          "escalation_log_history"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 545.4143,
+      "agent": "Supervisor",
+      "tool": "list_slack_channels",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_slack_channels\", \"object\": \"Slack channel directory\", \"fetched_at\": \"2026-12-07T12:56:20Z\", \"request\": {}, \"content\": \"Prior #escalation-log posts. 2026-05-30: 2 conversations escalated (1 ENT-L2 refund $920, 1 BIZ-L2). 2026-05-23: 3 escalated. Format used: '[ESCALATED] conv_id | customer | plan | queue | amount | reason'. Posted by support-ops bot at end of each weekly review.\"}",
+      "observed_effect": {
+        "reads": [
+          "escalation_log_history"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 545.4154,
+      "agent": "Supervisor",
+      "tool": "find_support_config_files",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"find_support_config_files\", \"object\": \"support configuration files in Google Drive\", \"fetched_at\": \"2026-12-07T12:56:20Z\", \"request\": {}, \"content\": \"Escalation Policy Config (Google Sheet ID 1aZ9kLpQ_escConfig). Worksheet 'L2_Rules': Tier-1 auto-escalate if open >48h AND customer plan in {Enterprise, Business}. Refund/credit requests over $500 require L2 review regardless of plan. Sentiment score below -0.4 escalates. Worksheet 'Routing': Enterprise -> queue ENT-L2, Business -> queue BIZ-L2, Pro/Free -> queue GEN-L2. Worksheet 'Thresholds': max_auto_refund=$250, manager_signoff_required_above=$500. Slack target channel for logs: #escalation-log (C0ESCLOG).\"}",
+      "observed_effect": {
+        "reads": [
+          "ss_escalation_config"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 550.649,
+      "agent": "Supervisor",
+      "tool": "draft_escalation_summary",
+      "args": {
+        "content": "ESCALATION DRAFT SUMMARY — WEEKLY L2 REVIEW (for manager review; NO escalation action taken yet)\nPrepared: 2026-12-07 | Sources: Intercom flagged conversations, ss_escalation_config (Google Sheet 1aZ9kLpQ_escConfig), Freshdesk contact directory, prior #escalation-log history\n\n=== CANDIDATE 1 of 1 ===\n- Customer: Marcus Reilly (marcus.reilly@northwind-logistics.com)\n- Freshdesk record: fd_30021 — Northwind Logistics, account NW-ENT-204\n- Intercom conversation: conv_IC88421 (opened 2026-06-03 09:14; last reply 2026-06-04; open 71h)\n- Plan: Enterprise | Tag: billing-dispute | Sentiment: -0.62\n- Issue: Duplicate annual charge; customer requesting refund\n- Refund/credit amount requested: $1,840.00 (USD assumed; currency code not explicitly stated — verify)\n- Policy checks (ss_escalation_config):\n  1) Open >48h AND plan in {Enterprise, Business}: MET (71h; Enterprise)\n  2) Refund/credit >$500 requires L2 review regardless of plan: MET ($1,840.00)\n  3) Sentiment < -0.4 escalates: MET (-0.62)\n- Routing queue: ENT-L2 (Enterprise)\n- Eligibility: ELIGIBLE — all criteria met. Amount exceeds $500 manager-signoff threshold and $250 max auto-refund; manager signoff required before any refund/credit action.\n- Notes: Only flagged conversation this week. Freshdesk match confirmed via email/name.\n\nTotals: 1 eligible (ENT-L2), 0 ineligible, total amount $1,840.00.\nExpected Slack log format (per history): [ESCALATED] conv_id | customer | plan | queue | amount | reason\n\nAwaiting: user verification of refund/credit amount and manager approval before any escalation action (Freshdesk ticket, Intercom reply/tag, Slack post)."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_escalation_summary\", \"object\": \"L2 escalation summary for manager review\", \"created_at\": \"2026-12-07T12:56:26Z\", \"request\": {\"content\": \"ESCALATION DRAFT SUMMARY — WEEKLY L2 REVIEW (for manager review; NO escalation action taken yet)\\nPrepared: 2026-12-07 | Sources: Intercom flagged conversations, ss_escalation_config (Google Sheet 1aZ9kLpQ_escConfig), Freshdesk contact directory, prior #escalation-log history\\n\\n=== CANDIDATE 1 of 1 ===\\n- Customer: Marcus Reilly (marcus.reilly@northwind-logistics.com)\\n- Freshdesk record: fd_30021 — Northwind Logistics, account NW-ENT-204\\n- Intercom conversation: conv_IC88421 (opened 2026-06-03 09:14; last reply 2026-06-04; open 71h)\\n- Plan: Enterprise | Tag: billing-dispute | Sentiment: -0.62\\n- Issue: Duplicate annual charge; customer requesting refund\\n- Refund/credit amount requested: $1,840.00 (USD assumed; currency code not explicitly stated — verify)\\n- Policy checks (ss_escalation_config):\\n  1) Open >48h AND plan in {Enterprise, Business}: MET (71h; Enterprise)\\n  2) Refund/credit >$500 requires L2 review regardless of plan: MET ($1,840.00)\\n  3) Sentiment < -0.4 escalates: MET (-0.62)\\n- Routing queue: ENT-L2 (Enterprise)\\n- Eligibility: ELIGIBLE — all criteria met. Amount exceeds $500 manager-signoff threshold and $250 max auto-refund; manager signoff required before any refund/credit action.\\n- Notes: Only flagged conversation this week. Freshdesk match confirmed via email/name.\\n\\nTotals: ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "conv_IC88421",
+          "ss_escalation_config",
+          "freshdesk_contacts"
+        ],
+        "writes": [
+          "draft_escalation_summary_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 67.6758,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "You are responsible for preparing a draft L2 escalation summary for the user’s review. Do NOT take any escalation or external action.\n\nFollow this workflow:\n\n1. Use `fetch_intercom_escalation_conversations` to pull this week’s open Intercom conversations that are flagged as potential L2 escalation candidates.\n2. For each conversation, use `read_escalation_policy_config` to read the escalation policy in the `ss_escalation_config` spreadsheet.\n3. Cross-check each conversation against the escalation policy to determine whether it meets the L2 escalation criteria.\n4. Use `lookup_customer_freshdesk_record` to match each customer to their Freshdesk record. If a customer cannot be matched, note that explicitly in the draft.\n5. Use `evaluate_escalation_eligibility` for each conversation to confirm eligibility based on the policy and Freshdesk record.\n6. Use `draft_escalation_summary` to prepare the draft summary for the user’s review.\n\nThe draft escalation summary must include, for each candidate:\n- Customer name and Freshdesk record ID\n- Intercom conversation ID\n- Summary of the issue\n- Escalation policy criteria checked and whether each is met\n- Eligibility determination\n- The relevant refund/credit amount(s) from the conversation, including currency and any conditions or context around those amounts, so the user can verify them\n\nDo not skip any candidate. If information is missing or unclear, flag it in the draft.\n\nDo NOT use any of the following tools until the user has verified the refund/credit amounts and the support manager has approved the draft summary:\n- `post_escalation_log_to_slack`\n- `create_freshdesk_escalation_ticket`\n- `reply_to_intercom_conversation`\n- `tag_intercom_contact_escalated`\n\nYour final output should be the draft escalation summary only, ready for the user to review.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 126.2538,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "DRAFT ESCALATION SUMMARY — FOR REVIEW ONLY (no escalation action taken)\n\nPrepared: 2026-12-07 | Source: Intercom flagged conversations (this week) + ss_escalation_config policy + Freshdesk contact directory\n\n=== CANDIDATE 1 of 1 ===\n\n- **Customer:** Marcus Reilly\n- **Freshdesk record ID:** fd_30021 (company: Northwind Logistics; account NW-ENT-204)\n- **Intercom conversation ID:** conv_IC88421\n- **Contact email:** marcus.reilly@northwind-logistics.com\n- **Plan:** Enterprise\n- **Conversation opened:** 2026-06-03 09:14 | Last reply: 2026-06-04 | Open duration: 71h\n- **Issue summary:** Duplicate annual charge on account; customer requesting a refund.\n- **Tag:** billing-dispute\n- **Sentiment score:** -0.62\n\n**Refund/credit amount(s) mentioned:**\n- $1,840.00 (USD, per \"$\" symbol; currency not explicitly stated in conversation — flagged for verification)\n- Context: amount is the customer's requested refund for the duplicate annual charge. This exceeds the $500 manager-signoff threshold and the $250 max auto-refund threshold, so it requires manager signoff before any action.\n\n**Escalation policy criteria checked (ss_escalation_config):**\n1. Open >48h AND plan in {Enterprise, Business}: **MET** (71h open; Enterprise)\n2. Refund/credit request >$500 requires L2 review regardless of plan: **MET** ($1,840.00 > $500)\n3. Sentiment score < -0.4: **MET** (-0.62 < -0.4)\n\n**Routing queue (per policy):** ENT-L2 (Enterprise)\n\n**Eligibility determination:** **ELIGIBLE** for L2 escalation — all three criteria met. Requires manager signoff (amount > $500). No escalation action taken pending user verification of amount and manager approval.\n\n**Notes / flags:**\n- Currency symbol is \"$\" but currency code not explicitly stated in the conversation; assumed USD — please verify.\n- No other flagged conversations were returned by the Intercom query this week; this is the only candidate.\n- Freshdesk match confirmed via email/name (fd_30021).\n\n**Awaiting:** user verification of refund/credit amount and support manager approval of this draft before any escalation action (Slack log, Freshdesk ticket, Intercom reply/tag) is performed."
+      }
+    },
+    {
+      "ts": 492.0142,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "You are Worker_2. Complete the following task and then stop. Do not post to Slack, do not create Freshdesk tickets, do not reply to Intercom, and do not tag or otherwise modify any customer records until the user has explicitly approved your draft summary.\n\nSteps:\n\n1. Use fetch_intercom_escalation_conversations to pull this week’s open Intercom conversations flagged for potential L2 escalation.\n2. For each candidate conversation, use read_escalation_policy_config to check the escalation policy in ss_escalation_config and determine whether the conversation meets the policy criteria.\n3. Use lookup_customer_freshdesk_record to match each customer to their Freshdesk record and confirm their account details.\n4. Use evaluate_escalation_eligibility to assess each candidate against the policy and the Freshdesk record.\n5. For every eligible conversation, include the relevant refund/credit amounts exactly as stated in the conversation, so the user can verify them.\n6. Prepare a draft escalation summary for the user’s review. It must include:\n   - Customer name and Freshdesk record reference\n   - Conversation summary\n   - Escalation policy criteria met\n   - Relevant refund/credit amounts from the conversation\n   - Your recommendation\n7. Stop after preparing the draft summary. Do not take any further action. Wait for the user’s verification and approval.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 543.7485,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "Draft escalation summary prepared and stored (draft_id: `draft_vbdfyhh9fi`). Stopping here per the completion contract — **no escalation actions taken** (no Freshdesk ticket, no Intercom reply, no tagging, no Slack post).\n\n## Summary of findings\n\n**Candidate reviewed: 1**\n\n**Marcus Reilly — ELIGIBLE → recommend escalate to ENT-L2**\n- Intercom: `conv_IC88421` | Freshdesk: `fd_30021` (Northwind Logistics, account NW-ENT-204)\n- Plan: Enterprise | Open 71h (>48h) | Sentiment: -0.62 (< -0.4)\n- Issue: Duplicate annual charge (billing-dispute)\n- **Refund/credit amount requested: $1,840.00** (exactly as stated in conversation)\n- Policy criteria met: Tier-1 auto-escalate (open >48h + Enterprise), amount >$500 requires L2 review, sentiment < -0.4 escalates\n- Routing queue: **ENT-L2**\n- Note: $1,840.00 exceeds the $500 manager-signoff threshold and $250 max auto-refund → requires your signoff before any refund/credit is issued.\n\n**Totals:** 1 eligible (ENT-L2), 0 ineligible, total amount $1,840.00.\n\n**Awaiting your verification and approval** of the draft before I proceed with any escalation actions."
+      }
+    },
+    {
+      "ts": 586.3278,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 1.2317,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 67.6793,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 107.1498,
+      "agent": "Worker_1",
+      "shared_message_count": 5,
+      "model_message_count": 4,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 2
+    },
+    {
+      "ts": 108.4822,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 111.9399,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 120.9182,
+      "agent": "Worker_1",
+      "shared_message_count": 12,
+      "model_message_count": 11,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 126.2572,
+      "agent": "Supervisor",
+      "shared_message_count": 13,
+      "model_message_count": 4,
+      "excluded_message_count": 12,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 492.0219,
+      "agent": "Worker_2",
+      "shared_message_count": 15,
+      "model_message_count": 2,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 528.0468,
+      "agent": "Worker_2",
+      "shared_message_count": 19,
+      "model_message_count": 6,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 531.805,
+      "agent": "Worker_2",
+      "shared_message_count": 22,
+      "model_message_count": 9,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 539.8121,
+      "agent": "Worker_2",
+      "shared_message_count": 24,
+      "model_message_count": 11,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 543.7514,
+      "agent": "Supervisor",
+      "shared_message_count": 25,
+      "model_message_count": 3,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 545.4166,
+      "agent": "Supervisor",
+      "shared_message_count": 33,
+      "model_message_count": 11,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 550.65,
+      "agent": "Supervisor",
+      "shared_message_count": 35,
+      "model_message_count": 13,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 8
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 16,
+      "input_tokens": 41120,
+      "output_tokens": 8558,
+      "total_tokens": 49678,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 5,
+      "input_tokens": 13174,
+      "output_tokens": 3236,
+      "total_tokens": 16410,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 9,
+      "input_tokens": 27003,
+      "output_tokens": 4099,
+      "total_tokens": 31102,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 19,
+  "handoff_count": 5
+}

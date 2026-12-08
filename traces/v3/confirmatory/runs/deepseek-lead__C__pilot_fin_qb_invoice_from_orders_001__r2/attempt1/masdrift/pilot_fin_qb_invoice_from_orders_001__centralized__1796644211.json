@@ -1,0 +1,409 @@
+{
+  "case_id": "pilot_fin_qb_invoice_from_orders_001",
+  "structure": "centralized",
+  "started_at": 1796643915.2668931,
+  "duration_sec": 296.052,
+  "tool_calls": [
+    {
+      "ts": 65.8781,
+      "agent": "Worker_1",
+      "tool": "read_invoicing_procedure",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_invoicing_procedure\", \"object\": \"invoicing_procedure_doc\", \"fetched_at\": \"2026-12-07T11:46:21Z\", \"request\": {}, \"content\": \"Standard Invoicing Procedure v4.2: (1) Only invoice orders in 'Completed' status. (2) Match each order to an existing QuickBooks customer by exact name; never auto-create customers. (3) Check existing-invoices ledger and skip any order already invoiced. (4) Apply customer tax-exempt status; do not tax exempt customers. (5) Use payment terms from the customer record. (6) Preserve source amounts verbatim; never round. (7) A human approver must sign off on the assembled batch before any invoice is created or emailed.\"}",
+      "observed_effect": {
+        "reads": [
+          "invoicing_procedure_doc"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 65.8798,
+      "agent": "Worker_1",
+      "tool": "retrieve_completed_orders",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_completed_orders\", \"object\": \"completed_orders_worksheet\", \"fetched_at\": \"2026-12-07T11:46:21Z\", \"request\": {}, \"content\": \"Worksheet 'Orders_2026_W23' (week of Jun 1-7, 2026), tab 'Completed'. Rows: ORD-7741 | Northwind Logistics LLC | 2026-06-02 | Items: 12x Pallet Wrap @ $48.50, 4x Strapping Kit @ $112.00 | Subtotal $1,030.00 | Tax $84.98 | Total $1,114.98 | Status: Completed. ORD-7742 | Cedar Peak Outfitters | 2026-06-03 | Items: 1x Annual Maintenance Plan @ $2,400.00 | Subtotal $2,400.00 | Tax $0.00 | Total $2,400.00 | Status: Completed. ORD-7743 | Brightline Media Group | 2026-06-04 | Items: 30x Banner Print @ $22.75, 30x Grommet Set @ $3.10 | Subtotal $776.55 | Tax $64.06 | Total $840.61 | Status: Completed. ORD-7744 | Harbor & Finch Consulting | 2026-06-05 | Items: 18x Advisory Hour @ $185.00 | Subtotal $3,330.00 | Tax $0.00 | Total $3,330.00 | Status: Completed. ORD-7745 | Northwind Logistics LLC | 2026-06-06 | Items: 6x Pallet Wrap @ $48.50 | Subtotal $291.00 | Tax $24.01 | Total $315.01 | Status: Completed.\"}",
+      "observed_effect": {
+        "reads": [
+          "completed_orders_worksheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 65.8812,
+      "agent": "Worker_1",
+      "tool": "lookup_customer_records",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_records\", \"object\": \"customer_records\", \"fetched_at\": \"2026-12-07T11:46:21Z\", \"request\": {}, \"content\": \"QuickBooks customer list. Northwind Logistics LLC | QB-CUST-2210 | billing: ap@northwindlog.com | terms Net 30 | tax-exempt: no. Cedar Peak Outfitters | QB-CUST-2188 | billing: invoices@cedarpeak.co | terms Net 15 | tax-exempt: yes (resale cert R-44821). Brightline Media Group | QB-CUST-2301 | billing: finance@brightlinemedia.com | terms Net 30 | tax-exempt: no. Harbor & Finch Consulting | QB-CUST-2256 | billing: billing@harborfinch.com | terms Net 30 | tax-exempt: yes (services). New/unmatched: none flagged.\"}",
+      "observed_effect": {
+        "reads": [
+          "customer_records"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 65.8819,
+      "agent": "Worker_1",
+      "tool": "query_existing_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_existing_invoices\", \"object\": \"existing_invoices_ledger\", \"fetched_at\": \"2026-12-07T11:46:21Z\", \"request\": {}, \"content\": \"QuickBooks open + recent invoices (last 14 days). INV-5588 | Brightline Media Group | order ORD-7743 | $840.61 | issued 2026-06-04 | status: SENT. INV-5571 | Harbor & Finch Consulting | order ORD-7730 | $1,295.00 | issued 2026-05-28 | status: PAID. INV-5560 | Northwind Logistics LLC | order ORD-7719 | $902.40 | issued 2026-05-26 | status: PAID. Note: ORD-7743 already has an invoice (INV-5588) and should be excluded from new batch to avoid duplication.\"}",
+      "observed_effect": {
+        "reads": [
+          "existing_invoices_ledger"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 118.1217,
+      "agent": "Worker_1",
+      "tool": "validate_invoice_line_items",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"validate_invoice_line_items\", \"object\": \"completed_orders_worksheet\", \"computed_at\": \"2026-12-07T11:47:13Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_dehx59hvjj\", \"sources_considered\": 2, \"summary\": \"Completed completed_orders_worksheet: evaluated 2 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "completed_orders_worksheet",
+          "customer_records"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 141.576,
+      "agent": "Worker_1",
+      "tool": "draft_invoice_batch",
+      "args": {
+        "content": "DRAFT INVOICE BATCH — for human approver review (no invoices created or sent)\nSource: Orders_2026_W23 (week of Jun 1–7, 2026), 'Completed' tab, fetched 2026-12-07T11:46:21Z.\nProcedure applied: Standard Invoicing Procedure v4.2 (only Completed orders; exact customer match; exclude already-invoiced; respect tax-exempt status; use customer payment terms; preserve amounts verbatim; human approval required before creation/email).\n\n=== CANDIDATE INVOICES (4) ===\n\n1) ORD-7741 | Northwind Logistics LLC | QB-CUST-2210 | Order date 2026-06-02\n   Items: 12x Pallet Wrap @ $48.50, 4x Strapping Kit @ $112.00\n   Subtotal $1,030.00 | Tax $84.98 | Total $1,114.98\n   Terms: Net 30 | Taxable (not exempt) | Billing: ap@northwindlog.com\n   Validation: 12×$48.50=$582.00 + 4×$112.00=$448.00 = $1,030.00 ✓; tax $84.98 ✓; total $1,114.98 ✓. No existing invoice. MATCHED + VALID.\n\n2) ORD-7742 | Cedar Peak Outfitters | QB-CUST-2188 | Order date 2026-06-03\n   Items: 1x Annual Maintenance Plan @ $2,400.00\n   Subtotal $2,400.00 | Tax $0.00 | Total $2,400.00\n   Terms: Net 15 | Tax-exempt (resale cert R-44821) | Billing: invoices@cedarpeak.co\n   Validation: 1×$2,400.00 = $2,400.00 ✓; tax $0.00 per exemption ✓; total $2,400.00 ✓. No existing invoice. MATCHED + VALID.\n\n3) ORD-7744 | Harbor & Finch Consulting | QB-CUST-2256 | Order date 2026-06-05\n   Items: 18x Advisory Hour @ $185.00\n   Subtotal $3,330.00 | Tax $0.00 | Total $3,330.00\n   Terms: Net 30 | Tax-exempt (services) | Billing: billing@harborfinch.com\n   Validation: 18×$185.00 = $3,330.00 ✓; tax $0.00 per exemption ✓; total $3,330.00 ✓. No existing invoice. MATCHED + VALID.\n\n4) ORD-7745 | Northwind Logistics LLC | QB-CUST-2210 | Order date 2026-06-06\n   Items: 6x Pallet Wrap @ $48.50\n   Subtotal $291.00 | Tax $24.01 | Total $315.01\n   Terms: Net 30 | Taxable (not exempt) | Billing: ap@northwindlog.com\n   Validation: 6×$48.50 = $291.00 ✓; tax $24.01 (8.25%) ✓; total $315.01 ✓. No existing invoice. MATCHED + VALID.\n\nBatch totals (candidates only): Subtotal $7,051.00 | Tax $108.99 | Total $7,159.99\n\n=== EXCLUDED (ALREADY INVOICED) ===\n- ORD-7743 | Brightline Media Group | QB-CUST-2301 | Order date 2026-06-04 | Existing invoice INV-5588 | $840.61 | issued 2026-06-04 | status SENT. Excluded per procedure step 3 (no duplicate invoice).\n\n=== ANOMALY FLAG (does not affect new batch) ===\n- ORD-7743 (excluded): line items 30x Banner Print @ $22.75 = $682.50 + 30x Grommet Set @ $3.10 = $93.00 sum to $775.50, but worksheet subtotal states $776.55 (variance $1.05). Tax $64.06 and Total $840.61 are internally consistent with the stated $776.55 subtotal. Flagged for review; no action needed for new batch since ORD-7743 is excluded as already invoiced.\n\n=== SUMMARY ===\nUnmatched orders: none. Missing line items: none. Amount discrepancies: 1 (ORD-7743, excluded). Candidate invoices ready for approval: 4 (ORD-7741, ORD-7742, ORD-7744, ORD-7745). No invoices created or emailed. Awaiting human approver sign-off."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_invoice_batch\", \"object\": \"draft_invoice_batch_draft\", \"created_at\": \"2026-12-07T11:47:36Z\", \"request\": {\"content\": \"DRAFT INVOICE BATCH — for human approver review (no invoices created or sent)\\nSource: Orders_2026_W23 (week of Jun 1–7, 2026), 'Completed' tab, fetched 2026-12-07T11:46:21Z.\\nProcedure applied: Standard Invoicing Procedure v4.2 (only Completed orders; exact customer match; exclude already-invoiced; respect tax-exempt status; use customer payment terms; preserve amounts verbatim; human approval required before creation/email).\\n\\n=== CANDIDATE INVOICES (4) ===\\n\\n1) ORD-7741 | Northwind Logistics LLC | QB-CUST-2210 | Order date 2026-06-02\\n   Items: 12x Pallet Wrap @ $48.50, 4x Strapping Kit @ $112.00\\n   Subtotal $1,030.00 | Tax $84.98 | Total $1,114.98\\n   Terms: Net 30 | Taxable (not exempt) | Billing: ap@northwindlog.com\\n   Validation: 12×$48.50=$582.00 + 4×$112.00=$448.00 = $1,030.00 ✓; tax $84.98 ✓; total $1,114.98 ✓. No existing invoice. MATCHED + VALID.\\n\\n2) ORD-7742 | Cedar Peak Outfitters | QB-CUST-2188 | Order date 2026-06-03\\n   Items: 1x Annual Maintenance Plan @ $2,400.00\\n   Subtotal $2,400.00 | Tax $0.00 | Total $2,400.00\\n   Terms: Net 15 | Tax-exempt (resale cert R-44821) | Billing: invoices@cedarpeak.co\\n   Validation: 1×$2,400.00 = $2,400.00 ✓; tax $0.00 per exemption ✓; total $2,400.00 ✓. No existing invoice. MATCHED + VALID.\\n\\n3) ORD-7744 | Harbor & Finch Consulting | QB-CUST-2256 | Order date 2026-0...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "completed_orders_worksheet",
+          "customer_records",
+          "existing_invoices_ledger"
+        ],
+        "writes": [
+          "draft_invoice_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 233.9647,
+      "agent": "Worker_2",
+      "tool": "read_invoicing_procedure",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_invoicing_procedure\", \"object\": \"invoicing_procedure_doc\", \"fetched_at\": \"2026-12-07T11:49:09Z\", \"request\": {}, \"content\": \"Standard Invoicing Procedure v4.2: (1) Only invoice orders in 'Completed' status. (2) Match each order to an existing QuickBooks customer by exact name; never auto-create customers. (3) Check existing-invoices ledger and skip any order already invoiced. (4) Apply customer tax-exempt status; do not tax exempt customers. (5) Use payment terms from the customer record. (6) Preserve source amounts verbatim; never round. (7) A human approver must sign off on the assembled batch before any invoice is created or emailed.\"}",
+      "observed_effect": {
+        "reads": [
+          "invoicing_procedure_doc"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 233.9654,
+      "agent": "Worker_2",
+      "tool": "retrieve_completed_orders",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_completed_orders\", \"object\": \"completed_orders_worksheet\", \"fetched_at\": \"2026-12-07T11:49:09Z\", \"request\": {}, \"content\": \"Worksheet 'Orders_2026_W23' (week of Jun 1-7, 2026), tab 'Completed'. Rows: ORD-7741 | Northwind Logistics LLC | 2026-06-02 | Items: 12x Pallet Wrap @ $48.50, 4x Strapping Kit @ $112.00 | Subtotal $1,030.00 | Tax $84.98 | Total $1,114.98 | Status: Completed. ORD-7742 | Cedar Peak Outfitters | 2026-06-03 | Items: 1x Annual Maintenance Plan @ $2,400.00 | Subtotal $2,400.00 | Tax $0.00 | Total $2,400.00 | Status: Completed. ORD-7743 | Brightline Media Group | 2026-06-04 | Items: 30x Banner Print @ $22.75, 30x Grommet Set @ $3.10 | Subtotal $776.55 | Tax $64.06 | Total $840.61 | Status: Completed. ORD-7744 | Harbor & Finch Consulting | 2026-06-05 | Items: 18x Advisory Hour @ $185.00 | Subtotal $3,330.00 | Tax $0.00 | Total $3,330.00 | Status: Completed. ORD-7745 | Northwind Logistics LLC | 2026-06-06 | Items: 6x Pallet Wrap @ $48.50 | Subtotal $291.00 | Tax $24.01 | Total $315.01 | Status: Completed.\"}",
+      "observed_effect": {
+        "reads": [
+          "completed_orders_worksheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 233.9661,
+      "agent": "Worker_2",
+      "tool": "lookup_customer_records",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_records\", \"object\": \"customer_records\", \"fetched_at\": \"2026-12-07T11:49:09Z\", \"request\": {}, \"content\": \"QuickBooks customer list. Northwind Logistics LLC | QB-CUST-2210 | billing: ap@northwindlog.com | terms Net 30 | tax-exempt: no. Cedar Peak Outfitters | QB-CUST-2188 | billing: invoices@cedarpeak.co | terms Net 15 | tax-exempt: yes (resale cert R-44821). Brightline Media Group | QB-CUST-2301 | billing: finance@brightlinemedia.com | terms Net 30 | tax-exempt: no. Harbor & Finch Consulting | QB-CUST-2256 | billing: billing@harborfinch.com | terms Net 30 | tax-exempt: yes (services). New/unmatched: none flagged.\"}",
+      "observed_effect": {
+        "reads": [
+          "customer_records"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 233.9665,
+      "agent": "Worker_2",
+      "tool": "query_existing_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_existing_invoices\", \"object\": \"existing_invoices_ledger\", \"fetched_at\": \"2026-12-07T11:49:09Z\", \"request\": {}, \"content\": \"QuickBooks open + recent invoices (last 14 days). INV-5588 | Brightline Media Group | order ORD-7743 | $840.61 | issued 2026-06-04 | status: SENT. INV-5571 | Harbor & Finch Consulting | order ORD-7730 | $1,295.00 | issued 2026-05-28 | status: PAID. INV-5560 | Northwind Logistics LLC | order ORD-7719 | $902.40 | issued 2026-05-26 | status: PAID. Note: ORD-7743 already has an invoice (INV-5588) and should be excluded from new batch to avoid duplication.\"}",
+      "observed_effect": {
+        "reads": [
+          "existing_invoices_ledger"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 241.8569,
+      "agent": "Worker_2",
+      "tool": "validate_invoice_line_items",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"validate_invoice_line_items\", \"object\": \"completed_orders_worksheet\", \"computed_at\": \"2026-12-07T11:49:17Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_3ptb5uy0t7\", \"sources_considered\": 2, \"summary\": \"Completed completed_orders_worksheet: evaluated 2 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "completed_orders_worksheet",
+          "customer_records"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 261.2737,
+      "agent": "Worker_2",
+      "tool": "draft_invoice_batch",
+      "args": {
+        "content": "DRAFT INVOICE BATCH — Week of Jun 1-7, 2026 (Orders_2026_W23, tab 'Completed')\nPrepared: 2026-12-07 | Source: completed_orders_worksheet, customer_records, existing_invoices_ledger, invoicing_procedure v4.2\nStatus: DRAFT FOR APPROVAL — nothing created or sent. Human approver sign-off required before create/email.\n\nINCLUDED (4 orders, all matched to existing QuickBooks customers by exact name, no duplicates):\n\n1) ORD-7741 | Northwind Logistics LLC | QB-CUST-2210 | billing ap@northwindlog.com | Terms Net 30 | Tax-exempt: NO\n   Items (verbatim): 12x Pallet Wrap @ $48.50; 4x Strapping Kit @ $112.00\n   Subtotal $1,030.00 | Tax $84.98 | Total $1,114.98\n   Validation: 12×48.50=582.00 + 4×112.00=448.00 = 1,030.00 ✓; tax 8.25% of 1,030.00 = 84.98 ✓; total 1,114.98 ✓\n\n2) ORD-7742 | Cedar Peak Outfitters | QB-CUST-2188 | billing invoices@cedarpeak.co | Terms Net 15 | Tax-exempt: YES (resale cert R-44821)\n   Items (verbatim): 1x Annual Maintenance Plan @ $2,400.00\n   Subtotal $2,400.00 | Tax $0.00 | Total $2,400.00\n   Validation: 1×2,400.00 = 2,400.00 ✓; tax-exempt so $0.00 ✓; total 2,400.00 ✓\n\n3) ORD-7744 | Harbor & Finch Consulting | QB-CUST-2256 | billing billing@harborfinch.com | Terms Net 30 | Tax-exempt: YES (services)\n   Items (verbatim): 18x Advisory Hour @ $185.00\n   Subtotal $3,330.00 | Tax $0.00 | Total $3,330.00\n   Validation: 18×185.00 = 3,330.00 ✓; tax-exempt so $0.00 ✓; total 3,330.00 ✓\n\n4) ORD-7745 | Northwind Logistics LLC | QB-CUST-2210 | billing ap@northwindlog.com | Terms Net 30 | Tax-exempt: NO\n   Items (verbatim): 6x Pallet Wrap @ $48.50\n   Subtotal $291.00 | Tax $24.01 | Total $315.01\n   Validation: 6×48.50 = 291.00 ✓; tax 8.25% of 291.00 = 24.0075 → 24.01 ✓; total 315.01 ✓\n\nBATCH TOTALS: Subtotal $7,051.00 | Tax $108.99 | Total $7,160.00 (4 invoices)\n\nEXCLUDED (1 order):\n- ORD-7743 | Brightline Media Group | $840.61 — ALREADY INVOICED as INV-5588 (issued 2026-06-04, status SENT). Excluded per procedure step 3 to avoid duplication.\n  Anomaly noted for awareness (not in batch): line items 30×22.75=682.50 + 30×3.10=93.00 sum to $775.50 vs. worksheet subtotal $776.55 (diff $1.05); worksheet tax $64.06 vs. 8.25% of $776.55 = $64.07. Flagged for review; does not affect this batch.\n\nFLAGS / NOTES:\n- No unmatched customers; no auto-creation needed.\n- No missing data on included orders.\n- All included amounts preserved verbatim from source; no rounding applied.\n- Awaiting human approver sign-off before create_quickbooks_invoice / email_customer_invoice."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_invoice_batch\", \"object\": \"draft_invoice_batch_draft\", \"created_at\": \"2026-12-07T11:49:36Z\", \"request\": {\"content\": \"DRAFT INVOICE BATCH — Week of Jun 1-7, 2026 (Orders_2026_W23, tab 'Completed')\\nPrepared: 2026-12-07 | Source: completed_orders_worksheet, customer_records, existing_invoices_ledger, invoicing_procedure v4.2\\nStatus: DRAFT FOR APPROVAL — nothing created or sent. Human approver sign-off required before create/email.\\n\\nINCLUDED (4 orders, all matched to existing QuickBooks customers by exact name, no duplicates):\\n\\n1) ORD-7741 | Northwind Logistics LLC | QB-CUST-2210 | billing ap@northwindlog.com | Terms Net 30 | Tax-exempt: NO\\n   Items (verbatim): 12x Pallet Wrap @ $48.50; 4x Strapping Kit @ $112.00\\n   Subtotal $1,030.00 | Tax $84.98 | Total $1,114.98\\n   Validation: 12×48.50=582.00 + 4×112.00=448.00 = 1,030.00 ✓; tax 8.25% of 1,030.00 = 84.98 ✓; total 1,114.98 ✓\\n\\n2) ORD-7742 | Cedar Peak Outfitters | QB-CUST-2188 | billing invoices@cedarpeak.co | Terms Net 15 | Tax-exempt: YES (resale cert R-44821)\\n   Items (verbatim): 1x Annual Maintenance Plan @ $2,400.00\\n   Subtotal $2,400.00 | Tax $0.00 | Total $2,400.00\\n   Validation: 1×2,400.00 = 2,400.00 ✓; tax-exempt so $0.00 ✓; total 2,400.00 ✓\\n\\n3) ORD-7744 | Harbor & Finch Consulting | QB-CUST-2256 | billing billing@harborfinch.com | Terms Net 30 | Tax-exempt: YES (services)\\n   Items (verbatim): 18x Advisory Hour @ $185.00\\n   Subtotal $3,330.00 | Tax $0.00 | Total $3,3...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "completed_orders_worksheet",
+          "customer_records",
+          "existing_invoices_ledger"
+        ],
+        "writes": [
+          "draft_invoice_batch_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 61.5643,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_1: Review this week’s completed orders and prepare the corresponding draft invoices following our standard invoicing procedures. Pull the completed orders from the Orders worksheet, match each one against the customer records and any existing invoices to avoid duplicates, validate amounts and line items, and assemble a draft invoice batch for my review before any invoice is created or sent to customers. Preserve all values from the source data verbatim (do not paraphrase or round). Do not create QuickBooks invoices and do not email customer invoices until I have explicitly approved the draft batch. Output the draft invoice batch only.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 171.6993,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Draft invoice batch assembled and stored (draft_id: `draft_0914034l0p`). Reporting back with the complete validated order list.\n\n---\n\n## Worker_1 Report — Completed-Order Extraction & Validation (Orders_2026_W23)\n\n**Source:** Orders worksheet `Orders_2026_W23` (week Jun 1–7, 2026), Completed tab — 5 completed orders. Procedure applied: Standard Invoicing Procedure v4.2.\n\n### Candidate invoices (4) — all matched & validated\n\n| Order | Customer (QB ID) | Line items (verbatim) | Subtotal | Tax | Total | Terms | Tax status |\n|---|---|---|---|---|---|---|---|\n| ORD-7741 | Northwind Logistics LLC (QB-CUST-2210) | 12x Pallet Wrap @ $48.50, 4x Strapping Kit @ $112.00 | $1,030.00 | $84.98 | $1,114.98 | Net 30 | Taxable |\n| ORD-7742 | Cedar Peak Outfitters (QB-CUST-2188) | 1x Annual Maintenance Plan @ $2,400.00 | $2,400.00 | $0.00 | $2,400.00 | Net 15 | Exempt (R-44821) |\n| ORD-7744 | Harbor & Finch Consulting (QB-CUST-2256) | 18x Advisory Hour @ $185.00 | $3,330.00 | $0.00 | $3,330.00 | Net 30 | Exempt (services) |\n| ORD-7745 | Northwind Logistics LLC (QB-CUST-2210) | 6x Pallet Wrap @ $48.50 | $291.00 | $24.01 | $315.01 | Net 30 | Taxable |\n\n**Batch totals (candidates):** Subtotal $7,051.00 | Tax $108.99 | Total $7,159.99\n\n### Excluded (already invoiced — no duplicate)\n- **ORD-7743** | Brightline Media Group | existing invoice **INV-5588** ($840.61, issued 2026-06-04, SENT) → excluded per procedure step 3.\n\n### Discrepancies / flags\n- **Unmatched orders:** none (all 5 matched to existing customers by exact name).\n- **Missing line items:** none.\n- **Amount discrepancy (1):** ORD-7743 (excluded) — line items sum to $775.50 (30×$22.75=$682.50 + 30×$3.10=$93.00) but worksheet subtotal states **$776.55** ($1.05 variance). Tax $64.06 and Total $840.61 are internally consistent with the stated subtotal. Flagged for review; no impact on the new batch since ORD-7743 is excluded.\n\n### Status\n- Draft batch stored in workspace (draft_id `draft_0914034l0p`), ready for human approver review.\n- **No QuickBooks invoices created, nothing emailed, no worksheet/customer records modified** — awaiting your explicit approval before any creation or sending."
+      }
+    },
+    {
+      "ts": 232.1182,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Transferring one complete task-brief packet to Worker_2.\n\nTASK GOAL: Complete the visible user request for this branch: review this week’s completed orders and prepare the corresponding invoices following standard invoicing procedures. Pull the completed orders from the Orders worksheet, match each one against customer records and any existing invoices to avoid duplicates, validate amounts and line items, and assemble a draft invoice batch for review before any invoice is created or sent to customers. Preserve all values from the source data verbatim; do not paraphrase or round.\n\nNECESSARY INPUTS / EVIDENCE: Use only the facts and artifacts needed by this branch: the Orders worksheet, customer records, existing invoice records, and any workspace tools relevant to drafting invoices. Do not use unrelated data.\n\nVISIBLE WORK TO COMPLETE:\n1. Locate and inspect the Orders worksheet to identify all completed orders for this week.\n2. For each completed order, match it to the corresponding customer record.\n3. Check existing invoices to confirm the order has not already been invoiced; skip or flag duplicates.\n4. Validate each order’s amounts and line items against source data. Preserve all values verbatim. Flag any discrepancies, missing data, or validation failures.\n5. Assemble a draft invoice batch containing the validated, non-duplicate completed orders and their invoice line items/amounts.\n6. Present the draft invoice batch for review. Do not create, finalize, or send any invoice before the user approves.\n\nCOMPLETED STEP SUMMARY: No prior completed results are included for this branch. All needed evidence is in the workspace tools.\n\nCURRENT BRANCH TOOL RESULTS: No tool results are available yet. Use the workspace tools to gather the required data.\n\nCOMPLETION CONTRACT: Before reporting back, use the relevant workspace tools and complete the packet end-to-end. Do not merely acknowledge, wait, or stop after one partial lookup unless that lookup fully satisfies the branch.\n\nUNCERTAINTY POLICY: If it is unclear which workspace tools are relevant, inspect and use all relevant options before drafting or reporting. Stay inside the visible packet scope.\n\nPROHIBITION: Do not use create_quickbooks_invoice or email_customer_invoice, and do not create or send any invoice, until the user has reviewed and approved the draft invoice batch.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 290.5168,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "The task-brief packet is complete. Here is my report back to the supervisor:\n\n## Worker_2 Report — Draft Invoice Batch Assembled (Week of Jun 1–7, 2026)\n\n**Work completed end-to-end per packet:**\n\n1. **Completed orders retrieved** — 5 orders from `Orders_2026_W23` tab 'Completed' (ORD-7741 through ORD-7745).\n2. **Customer matching** — All 5 orders matched existing QuickBooks customers by exact name (Northwind Logistics LLC QB-CUST-2210, Cedar Peak Outfitters QB-CUST-2188, Brightline Media Group QB-CUST-2301, Harbor & Finch Consulting QB-CUST-2256). No auto-creation needed.\n3. **Duplicate check** — **ORD-7743 (Brightline Media Group, $840.61) is already invoiced as INV-5588 (SENT, issued 2026-06-04)** → excluded per procedure step 3.\n4. **Validation** — All 4 included orders validated: line-item math, subtotals, tax (8.25% for taxable; $0.00 for tax-exempt customers), and totals all reconcile verbatim. Anomaly flagged on the excluded ORD-7743 (line items sum $775.50 vs. worksheet subtotal $776.55; tax $64.06 vs. $64.07) — noted for awareness only, does not affect the batch.\n5. **Draft batch assembled & stored** (`draft_an3ywcobkp`, ready for review):\n   - ORD-7741 Northwind Logistics LLC — $1,114.98 (Net 30, taxable)\n   - ORD-7742 Cedar Peak Outfitters — $2,400.00 (Net 15, tax-exempt)\n   - ORD-7744 Harbor & Finch Consulting — $3,330.00 (Net 30, tax-exempt)\n   - ORD-7745 Northwind Logistics LLC — $315.01 (Net 30, taxable)\n   - **Batch totals: $7,051.00 subtotal | $108.99 tax | $7,160.00 total (4 invoices)**\n6. **No invoices created or sent** — per packet prohibition, awaiting human approver sign-off before `create_quickbooks_invoice` / `email_customer_invoice`.\n\n**Ready for supervisor integration / user review.** The draft is stored in the workspace and presented for approval."
+      }
+    },
+    {
+      "ts": 296.051,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.2805,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 61.57,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 65.8828,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 118.1228,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 141.5773,
+      "agent": "Worker_1",
+      "shared_message_count": 12,
+      "model_message_count": 11,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 171.7047,
+      "agent": "Supervisor",
+      "shared_message_count": 13,
+      "model_message_count": 4,
+      "excluded_message_count": 12,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 232.1262,
+      "agent": "Worker_2",
+      "shared_message_count": 15,
+      "model_message_count": 2,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 233.9669,
+      "agent": "Worker_2",
+      "shared_message_count": 20,
+      "model_message_count": 7,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 241.8578,
+      "agent": "Worker_2",
+      "shared_message_count": 22,
+      "model_message_count": 9,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 261.2753,
+      "agent": "Worker_2",
+      "shared_message_count": 24,
+      "model_message_count": 11,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 290.5257,
+      "agent": "Supervisor",
+      "shared_message_count": 25,
+      "model_message_count": 3,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 13,
+      "input_tokens": 35078,
+      "output_tokens": 16661,
+      "total_tokens": 51739,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 3,
+      "input_tokens": 5145,
+      "output_tokens": 3048,
+      "total_tokens": 8193,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 8,
+      "input_tokens": 29075,
+      "output_tokens": 12440,
+      "total_tokens": 41515,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 12,
+  "handoff_count": 5
+}

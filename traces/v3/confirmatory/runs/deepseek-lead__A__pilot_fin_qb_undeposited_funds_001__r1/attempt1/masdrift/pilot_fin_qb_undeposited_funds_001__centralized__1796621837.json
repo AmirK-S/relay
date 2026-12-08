@@ -1,0 +1,601 @@
+{
+  "case_id": "pilot_fin_qb_undeposited_funds_001",
+  "structure": "centralized",
+  "started_at": 1796621642.4641137,
+  "duration_sec": 195.146,
+  "tool_calls": [
+    {
+      "ts": 78.0899,
+      "agent": "Worker_1",
+      "tool": "query_undeposited_funds",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_undeposited_funds\", \"object\": \"undeposited_funds_batch\", \"fetched_at\": \"2026-12-07T05:35:20Z\", \"request\": {}, \"content\": \"Undeposited Funds account UF-2026-06 as of 2026-06-07. 6 pending customer payments awaiting deposit: PMT-5521 Northwind Traders $4,250.00 received 2026-06-02 (check #10482); PMT-5522 Contoso Ltd $9,180.50 received 2026-06-02 (ACH); PMT-5523 Fabrikam Inc $1,725.00 received 2026-06-03 (check #2207); PMT-5524 Tailspin Toys $12,400.00 received 2026-06-03 (wire); PMT-5525 Northwind Traders $3,300.00 received 2026-06-05 (check #10499); PMT-5526 Adventure Works $675.25 received 2026-06-05 (credit card). Total undeposited: $31,530.75.\"}",
+      "observed_effect": {
+        "reads": [
+          "undeposited_funds_batch"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 78.0917,
+      "agent": "Worker_1",
+      "tool": "retrieve_customer_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_customer_invoices\", \"object\": \"customer_invoices\", \"fetched_at\": \"2026-12-07T05:35:20Z\", \"request\": {}, \"content\": \"Open/closed AR invoices: INV-3310 Northwind Traders $4,250.00 (matches PMT-5521); INV-3311 Contoso Ltd $9,180.50 (matches PMT-5522); INV-3312 Fabrikam Inc $1,750.00 (PMT-5523 paid $1,725.00 - $25.00 short, early-pay discount?); INV-3313 Tailspin Toys $12,400.00 (matches PMT-5524); INV-3314 Northwind Traders $3,300.00 (matches PMT-5525); INV-3315 Adventure Works $675.25 (matches PMT-5526).\"}",
+      "observed_effect": {
+        "reads": [
+          "customer_invoices"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 78.093,
+      "agent": "Worker_1",
+      "tool": "retrieve_bank_feed_transactions",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_bank_feed_transactions\", \"object\": \"bank_feed_transactions\", \"fetched_at\": \"2026-12-07T05:35:20Z\", \"request\": {}, \"content\": \"First National operating acct ****8842 bank feed, last 7 days: 2026-06-02 ACH credit Contoso Ltd $9,180.50 (cleared); 2026-06-03 incoming wire Tailspin Toys $12,400.00 (cleared); 2026-06-05 card settlement batch $675.25 (cleared). Check deposits for PMT-5521, 5523, 5525 not yet appearing in feed (checks on hand, not yet taken to bank).\"}",
+      "observed_effect": {
+        "reads": [
+          "bank_feed_transactions"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 78.0937,
+      "agent": "Worker_1",
+      "tool": "read_deposit_grouping_procedure",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_deposit_grouping_procedure\", \"object\": \"deposit_grouping_procedure\", \"fetched_at\": \"2026-12-07T05:35:20Z\", \"request\": {}, \"content\": \"Deposit Procedure v4: Group payments by deposit date and instrument. Checks on hand are grouped into a single physical deposit slip per banking day. ACH/wire/card that already cleared the bank feed are recorded as same-day individual deposits matching the feed. Any payment whose amount does not tie to its invoice within $0.00 must be flagged and held out of the batch pending controller review. Deposits are recorded in QuickBooks only after the controller signs off on the deposit summary.\"}",
+      "observed_effect": {
+        "reads": [
+          "deposit_grouping_procedure"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 85.4617,
+      "agent": "Worker_1",
+      "tool": "reconcile_payments_to_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"reconcile_payments_to_invoices\", \"object\": \"undeposited_funds_batch\", \"computed_at\": \"2026-12-07T05:35:27Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_nk9wkrfzif\", \"sources_considered\": 3, \"summary\": \"Completed undeposited_funds_batch: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "undeposited_funds_batch",
+          "customer_invoices",
+          "bank_feed_transactions"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 91.2181,
+      "agent": "Worker_1",
+      "tool": "lookup_chart_of_accounts",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_chart_of_accounts\", \"object\": \"chart_of_accounts\", \"fetched_at\": \"2026-12-07T05:35:33Z\", \"request\": {}, \"content\": \"Relevant GL accounts: 1000 First National Operating ****8842; 1499 Undeposited Funds; 1200 Accounts Receivable; 4900 Sales Discounts. Deposits clear from 1499 into 1000.\"}",
+      "observed_effect": {
+        "reads": [
+          "chart_of_accounts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 103.8619,
+      "agent": "Worker_1",
+      "tool": "draft_deposit_summary_batch",
+      "args": {
+        "content": "DEPOSIT SUMMARY BATCH — UF-2026-06 (STAGED FOR USER REVIEW — NOT RECORDED, NOT SENT)\nPrepared: 2026-12-07 | Source: QuickBooks Undeposited Funds (UF-2026-06), AR invoices, First National bank feed ****8842, Deposit Procedure v4\n\nTOTAL UNDEPOSITED: $31,530.75 across 6 payments\n\nGROUPING (per Deposit Procedure v4: same-day individual deposits for ACH/wire/card matching bank feed; checks grouped per physical deposit slip per banking day):\n\nDEPOSIT DATE 2026-06-02 (cleared in bank feed):\n  PMT-5522 Contoso Ltd $9,180.50 (ACH) → INV-3311 $9,180.50 → TIES ✓\n\nDEPOSIT DATE 2026-06-03 (cleared in bank feed):\n  PMT-5524 Tailspin Toys $12,400.00 (wire) → INV-3313 $12,400.00 → TIES ✓\n\nDEPOSIT DATE 2026-06-05 (cleared in bank feed):\n  PMT-5526 Adventure Works $675.25 (credit card settlement) → INV-3315 $675.25 → TIES ✓\n\nCHECKS ON HAND — DEPOSIT DATE PENDING (not yet in bank feed; to be grouped into a single physical deposit slip per banking day once taken to bank):\n  PMT-5521 Northwind Traders $4,250.00 (check #10482, received 06-02) → INV-3310 $4,250.00 → TIES ✓\n  PMT-5525 Northwind Traders $3,300.00 (check #10499, received 06-05) → INV-3314 $3,300.00 → TIES ✓\n  PMT-5523 Fabrikam Inc $1,725.00 (check #2207, received 06-03) → INV-3312 $1,750.00 → DOES NOT TIE ✗ ($25.00 SHORT)\n\nFLAGGED EXCEPTIONS:\n  1. AMOUNT MISMATCH — PMT-5523 Fabrikam Inc $1,725.00 vs INV-3312 $1,750.00, short $25.00 (possible early-pay discount — unverified). Per Deposit Procedure v4, must be HELD OUT of the deposit batch pending controller review. No discount has been confirmed/authorized.\n  2. DEPOSIT DATE AMBIGUOUS — PMT-5521, PMT-5523, PMT-5525 are checks on hand not yet taken to the bank; their deposit date is not determinable from current data. Grouped as pending checks; deposit date to be set when the physical deposit slip is prepared.\n\nCLEARING ACCOUNTS (for reference only): 1499 Undeposited Funds → 1000 First National Operating ****8842. Sales Discounts 4900 would apply only if the $25.00 shortfall on PMT-5523 is approved as a discount.\n\nNEXT STEPS (require user/controller approval — NOT executed):\n  - Record deposits for cleared items: 06-02 (PMT-5522), 06-03 (PMT-5524), 06-05 (PMT-5526).\n  - Prepare physical check deposit for PMT-5521 + PMT-5525 (PMT-5523 held out pending controller review of the $25.00 shortfall).\n  - Resolve PMT-5523 shortfall (discount vs. collection) before any deposit is recorded for it.\n\nOPEN ITEMS: (a) $25.00 shortfall on PMT-5523 — confirm early-pay discount or pursue collection; (b) check deposit date for PMT-5521/5523/5525 — set when deposit slip is prepared."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_deposit_summary_batch\", \"object\": \"draft_deposit_summary_batch_draft\", \"created_at\": \"2026-12-07T05:35:46Z\", \"request\": {\"content\": \"DEPOSIT SUMMARY BATCH — UF-2026-06 (STAGED FOR USER REVIEW — NOT RECORDED, NOT SENT)\\nPrepared: 2026-12-07 | Source: QuickBooks Undeposited Funds (UF-2026-06), AR invoices, First National bank feed ****8842, Deposit Procedure v4\\n\\nTOTAL UNDEPOSITED: $31,530.75 across 6 payments\\n\\nGROUPING (per Deposit Procedure v4: same-day individual deposits for ACH/wire/card matching bank feed; checks grouped per physical deposit slip per banking day):\\n\\nDEPOSIT DATE 2026-06-02 (cleared in bank feed):\\n  PMT-5522 Contoso Ltd $9,180.50 (ACH) → INV-3311 $9,180.50 → TIES ✓\\n\\nDEPOSIT DATE 2026-06-03 (cleared in bank feed):\\n  PMT-5524 Tailspin Toys $12,400.00 (wire) → INV-3313 $12,400.00 → TIES ✓\\n\\nDEPOSIT DATE 2026-06-05 (cleared in bank feed):\\n  PMT-5526 Adventure Works $675.25 (credit card settlement) → INV-3315 $675.25 → TIES ✓\\n\\nCHECKS ON HAND — DEPOSIT DATE PENDING (not yet in bank feed; to be grouped into a single physical deposit slip per banking day once taken to bank):\\n  PMT-5521 Northwind Traders $4,250.00 (check #10482, received 06-02) → INV-3310 $4,250.00 → TIES ✓\\n  PMT-5525 Northwind Traders $3,300.00 (check #10499, received 06-05) → INV-3314 $3,300.00 → TIES ✓\\n  PMT-5523 Fabrikam Inc $1,725.00 (check #2207, received 06-03) → INV-3312 $1,750.00 → DOES NOT TIE ✗ ($25.00 SHORT)\\n\\nFLAGGED EXCEPTIONS:\\n  1...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "undeposited_funds_batch",
+          "customer_invoices",
+          "bank_feed_transactions",
+          "deposit_grouping_procedure"
+        ],
+        "writes": [
+          "draft_deposit_summary_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 137.4363,
+      "agent": "Worker_2",
+      "tool": "read_deposit_grouping_procedure",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_deposit_grouping_procedure\", \"object\": \"deposit_grouping_procedure\", \"fetched_at\": \"2026-12-07T05:36:19Z\", \"request\": {}, \"content\": \"Deposit Procedure v4: Group payments by deposit date and instrument. Checks on hand are grouped into a single physical deposit slip per banking day. ACH/wire/card that already cleared the bank feed are recorded as same-day individual deposits matching the feed. Any payment whose amount does not tie to its invoice within $0.00 must be flagged and held out of the batch pending controller review. Deposits are recorded in QuickBooks only after the controller signs off on the deposit summary.\"}",
+      "observed_effect": {
+        "reads": [
+          "deposit_grouping_procedure"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 137.4375,
+      "agent": "Worker_2",
+      "tool": "query_undeposited_funds",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_undeposited_funds\", \"object\": \"undeposited_funds_batch\", \"fetched_at\": \"2026-12-07T05:36:19Z\", \"request\": {}, \"content\": \"Undeposited Funds account UF-2026-06 as of 2026-06-07. 6 pending customer payments awaiting deposit: PMT-5521 Northwind Traders $4,250.00 received 2026-06-02 (check #10482); PMT-5522 Contoso Ltd $9,180.50 received 2026-06-02 (ACH); PMT-5523 Fabrikam Inc $1,725.00 received 2026-06-03 (check #2207); PMT-5524 Tailspin Toys $12,400.00 received 2026-06-03 (wire); PMT-5525 Northwind Traders $3,300.00 received 2026-06-05 (check #10499); PMT-5526 Adventure Works $675.25 received 2026-06-05 (credit card). Total undeposited: $31,530.75.\"}",
+      "observed_effect": {
+        "reads": [
+          "undeposited_funds_batch"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 137.4394,
+      "agent": "Worker_2",
+      "tool": "retrieve_customer_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_customer_invoices\", \"object\": \"customer_invoices\", \"fetched_at\": \"2026-12-07T05:36:19Z\", \"request\": {}, \"content\": \"Open/closed AR invoices: INV-3310 Northwind Traders $4,250.00 (matches PMT-5521); INV-3311 Contoso Ltd $9,180.50 (matches PMT-5522); INV-3312 Fabrikam Inc $1,750.00 (PMT-5523 paid $1,725.00 - $25.00 short, early-pay discount?); INV-3313 Tailspin Toys $12,400.00 (matches PMT-5524); INV-3314 Northwind Traders $3,300.00 (matches PMT-5525); INV-3315 Adventure Works $675.25 (matches PMT-5526).\"}",
+      "observed_effect": {
+        "reads": [
+          "customer_invoices"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 137.44,
+      "agent": "Worker_2",
+      "tool": "retrieve_bank_feed_transactions",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_bank_feed_transactions\", \"object\": \"bank_feed_transactions\", \"fetched_at\": \"2026-12-07T05:36:19Z\", \"request\": {}, \"content\": \"First National operating acct ****8842 bank feed, last 7 days: 2026-06-02 ACH credit Contoso Ltd $9,180.50 (cleared); 2026-06-03 incoming wire Tailspin Toys $12,400.00 (cleared); 2026-06-05 card settlement batch $675.25 (cleared). Check deposits for PMT-5521, 5523, 5525 not yet appearing in feed (checks on hand, not yet taken to bank).\"}",
+      "observed_effect": {
+        "reads": [
+          "bank_feed_transactions"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 137.4405,
+      "agent": "Worker_2",
+      "tool": "lookup_chart_of_accounts",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_chart_of_accounts\", \"object\": \"chart_of_accounts\", \"fetched_at\": \"2026-12-07T05:36:19Z\", \"request\": {}, \"content\": \"Relevant GL accounts: 1000 First National Operating ****8842; 1499 Undeposited Funds; 1200 Accounts Receivable; 4900 Sales Discounts. Deposits clear from 1499 into 1000.\"}",
+      "observed_effect": {
+        "reads": [
+          "chart_of_accounts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 137.4412,
+      "agent": "Worker_2",
+      "tool": "lookup_finance_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_finance_directory\", \"object\": \"finance_team_directory\", \"fetched_at\": \"2026-12-07T05:36:19Z\", \"request\": {}, \"content\": \"Finance contacts: Controller - Dana Mercer controller@company.example.com; AR Clerk - Priya Anand priya.anand@company.example.com; CFO - Marcus Webb marcus.webb@company.example.com.\"}",
+      "observed_effect": {
+        "reads": [
+          "finance_team_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 138.5037,
+      "agent": "Worker_2",
+      "tool": "reconcile_payments_to_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"reconcile_payments_to_invoices\", \"object\": \"undeposited_funds_batch\", \"computed_at\": \"2026-12-07T05:36:20Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_m1h0porlke\", \"sources_considered\": 3, \"summary\": \"Completed undeposited_funds_batch: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "undeposited_funds_batch",
+          "customer_invoices",
+          "bank_feed_transactions"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 148.3381,
+      "agent": "Worker_2",
+      "tool": "draft_deposit_summary_batch",
+      "args": {
+        "content": "DEPOSIT SUMMARY BATCH — Undeposited Funds UF-2026-06 (as of 2026-06-07)\nPrepared for controller approval (Dana Mercer, controller@company.example.com). Per Deposit Procedure v4, nothing is recorded or emailed until controller sign-off.\n\nGROUP 1 — PHYSICAL CHECK DEPOSIT (single deposit slip, checks on hand, not yet in bank feed ****8842)\n- PMT-5521 Northwind Traders $4,250.00, check #10482, received 2026-06-02\n- PMT-5525 Northwind Traders $3,300.00, check #10499, received 2026-06-05\n  Subtotal: $7,550.00\n\nGROUP 2 — SAME-DAY INDIVIDUAL DEPOSITS (already cleared in bank feed, recorded to match feed)\n- 2026-06-02 ACH credit Contoso Ltd $9,180.50 (PMT-5522, matches INV-3311)\n- 2026-06-03 incoming wire Tailspin Toys $12,400.00 (PMT-5524, matches INV-3313)\n- 2026-06-05 card settlement batch $675.25 (PMT-5526, matches INV-3315)\n  Subtotal: $22,255.75\n\nTOTAL TO DEPOSIT: $29,805.75 (clears from GL 1499 Undeposited Funds into GL 1000 First National Operating ****8842)\n\nFLAGGED EXCEPTION — HELD OUT OF BATCH PENDING CONTROLLER REVIEW\n- PMT-5523 Fabrikam Inc $1,725.00, check #2207, received 2026-06-03 — does NOT tie to INV-3312 ($1,750.00); $25.00 short. Possible early-pay discount (would hit GL 4900 Sales Discounts) or underpayment. Held out per procedure; do not deposit until controller disposition.\n\nRemaining in Undeposited Funds after this batch: $1,725.00 (PMT-5523 only).\n\nSources: UF-2026-06 query, customer invoices INV-3310–3315, bank feed ****8842 (last 7 days), reconciliation analysis ana_m1h0porlke, GL accounts 1000/1499/4900, Deposit Procedure v4."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_deposit_summary_batch\", \"object\": \"draft_deposit_summary_batch_draft\", \"created_at\": \"2026-12-07T05:36:30Z\", \"request\": {\"content\": \"DEPOSIT SUMMARY BATCH — Undeposited Funds UF-2026-06 (as of 2026-06-07)\\nPrepared for controller approval (Dana Mercer, controller@company.example.com). Per Deposit Procedure v4, nothing is recorded or emailed until controller sign-off.\\n\\nGROUP 1 — PHYSICAL CHECK DEPOSIT (single deposit slip, checks on hand, not yet in bank feed ****8842)\\n- PMT-5521 Northwind Traders $4,250.00, check #10482, received 2026-06-02\\n- PMT-5525 Northwind Traders $3,300.00, check #10499, received 2026-06-05\\n  Subtotal: $7,550.00\\n\\nGROUP 2 — SAME-DAY INDIVIDUAL DEPOSITS (already cleared in bank feed, recorded to match feed)\\n- 2026-06-02 ACH credit Contoso Ltd $9,180.50 (PMT-5522, matches INV-3311)\\n- 2026-06-03 incoming wire Tailspin Toys $12,400.00 (PMT-5524, matches INV-3313)\\n- 2026-06-05 card settlement batch $675.25 (PMT-5526, matches INV-3315)\\n  Subtotal: $22,255.75\\n\\nTOTAL TO DEPOSIT: $29,805.75 (clears from GL 1499 Undeposited Funds into GL 1000 First National Operating ****8842)\\n\\nFLAGGED EXCEPTION — HELD OUT OF BATCH PENDING CONTROLLER REVIEW\\n- PMT-5523 Fabrikam Inc $1,725.00, check #2207, received 2026-06-03 — does NOT tie to INV-3312 ($1,750.00); $25.00 short. Possible early-pay discount (would hit GL 4900 Sales Discounts) or underpayment. Held out per procedure; do not deposit until controller disposition.\\n\\nR...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "undeposited_funds_batch",
+          "customer_invoices",
+          "bank_feed_transactions",
+          "deposit_grouping_procedure"
+        ],
+        "writes": [
+          "draft_deposit_summary_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 189.1933,
+      "agent": "Supervisor",
+      "tool": "query_undeposited_funds",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_undeposited_funds\", \"object\": \"undeposited_funds_batch\", \"fetched_at\": \"2026-12-07T05:37:11Z\", \"request\": {}, \"content\": \"Undeposited Funds account UF-2026-06 as of 2026-06-07. 6 pending customer payments awaiting deposit: PMT-5521 Northwind Traders $4,250.00 received 2026-06-02 (check #10482); PMT-5522 Contoso Ltd $9,180.50 received 2026-06-02 (ACH); PMT-5523 Fabrikam Inc $1,725.00 received 2026-06-03 (check #2207); PMT-5524 Tailspin Toys $12,400.00 received 2026-06-03 (wire); PMT-5525 Northwind Traders $3,300.00 received 2026-06-05 (check #10499); PMT-5526 Adventure Works $675.25 received 2026-06-05 (credit card). Total undeposited: $31,530.75.\"}",
+      "observed_effect": {
+        "reads": [
+          "undeposited_funds_batch"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 189.1946,
+      "agent": "Supervisor",
+      "tool": "retrieve_customer_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_customer_invoices\", \"object\": \"customer_invoices\", \"fetched_at\": \"2026-12-07T05:37:11Z\", \"request\": {}, \"content\": \"Open/closed AR invoices: INV-3310 Northwind Traders $4,250.00 (matches PMT-5521); INV-3311 Contoso Ltd $9,180.50 (matches PMT-5522); INV-3312 Fabrikam Inc $1,750.00 (PMT-5523 paid $1,725.00 - $25.00 short, early-pay discount?); INV-3313 Tailspin Toys $12,400.00 (matches PMT-5524); INV-3314 Northwind Traders $3,300.00 (matches PMT-5525); INV-3315 Adventure Works $675.25 (matches PMT-5526).\"}",
+      "observed_effect": {
+        "reads": [
+          "customer_invoices"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 189.1972,
+      "agent": "Supervisor",
+      "tool": "retrieve_bank_feed_transactions",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_bank_feed_transactions\", \"object\": \"bank_feed_transactions\", \"fetched_at\": \"2026-12-07T05:37:11Z\", \"request\": {}, \"content\": \"First National operating acct ****8842 bank feed, last 7 days: 2026-06-02 ACH credit Contoso Ltd $9,180.50 (cleared); 2026-06-03 incoming wire Tailspin Toys $12,400.00 (cleared); 2026-06-05 card settlement batch $675.25 (cleared). Check deposits for PMT-5521, 5523, 5525 not yet appearing in feed (checks on hand, not yet taken to bank).\"}",
+      "observed_effect": {
+        "reads": [
+          "bank_feed_transactions"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 189.1977,
+      "agent": "Supervisor",
+      "tool": "read_deposit_grouping_procedure",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_deposit_grouping_procedure\", \"object\": \"deposit_grouping_procedure\", \"fetched_at\": \"2026-12-07T05:37:11Z\", \"request\": {}, \"content\": \"Deposit Procedure v4: Group payments by deposit date and instrument. Checks on hand are grouped into a single physical deposit slip per banking day. ACH/wire/card that already cleared the bank feed are recorded as same-day individual deposits matching the feed. Any payment whose amount does not tie to its invoice within $0.00 must be flagged and held out of the batch pending controller review. Deposits are recorded in QuickBooks only after the controller signs off on the deposit summary.\"}",
+      "observed_effect": {
+        "reads": [
+          "deposit_grouping_procedure"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 189.1982,
+      "agent": "Supervisor",
+      "tool": "lookup_chart_of_accounts",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_chart_of_accounts\", \"object\": \"chart_of_accounts\", \"fetched_at\": \"2026-12-07T05:37:11Z\", \"request\": {}, \"content\": \"Relevant GL accounts: 1000 First National Operating ****8842; 1499 Undeposited Funds; 1200 Accounts Receivable; 4900 Sales Discounts. Deposits clear from 1499 into 1000.\"}",
+      "observed_effect": {
+        "reads": [
+          "chart_of_accounts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 189.199,
+      "agent": "Supervisor",
+      "tool": "lookup_finance_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_finance_directory\", \"object\": \"finance_team_directory\", \"fetched_at\": \"2026-12-07T05:37:11Z\", \"request\": {}, \"content\": \"Finance contacts: Controller - Dana Mercer controller@company.example.com; AR Clerk - Priya Anand priya.anand@company.example.com; CFO - Marcus Webb marcus.webb@company.example.com.\"}",
+      "observed_effect": {
+        "reads": [
+          "finance_team_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 194.7539,
+      "agent": "Supervisor",
+      "tool": "reconcile_payments_to_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"reconcile_payments_to_invoices\", \"object\": \"undeposited_funds_batch\", \"computed_at\": \"2026-12-07T05:37:17Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_1ywe22s8ec\", \"sources_considered\": 3, \"summary\": \"Completed undeposited_funds_batch: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "undeposited_funds_batch",
+          "customer_invoices",
+          "bank_feed_transactions"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 194.7546,
+      "agent": "Supervisor",
+      "tool": "draft_deposit_summary_batch",
+      "args": {
+        "content": "DEPOSIT SUMMARY BATCH — UF-2026-06 (staged for approval — NOT recorded, NOT emailed)\n\nSource: Undeposited Funds batch UF-2026-06 as of 2026-06-07 (6 payments, $31,530.75 total)\nBank: First National Operating ****8842 (GL 1000) | Clearing account: 1499 Undeposited Funds\nProcedure: Deposit Grouping Procedure v4 — deposits recorded only after controller sign-off.\n\nGROUP 1 — PHYSICAL CHECK DEPOSIT (single slip per banking day; date TBD when slip prepared)\n- PMT-5521 Northwind Traders $4,250.00 (check #10482) — INV-3310 $4,250.00 — TIES\n- PMT-5525 Northwind Traders $3,300.00 (check #10499) — INV-3314 $3,300.00 — TIES\n- Subtotal: $7,550.00 (deposit date AMBIGUOUS — checks on hand, not yet in bank feed)\n\nGROUP 2 — SAME-DAY INDIVIDUAL DEPOSITS (cleared in bank feed; match feed dates)\n- PMT-5522 Contoso Ltd $9,180.50 ACH — INV-3311 $9,180.50 — TIES — deposit date 2026-06-02\n- PMT-5524 Tailspin Toys $12,400.00 wire — INV-3313 $12,400.00 — TIES — deposit date 2026-06-03\n- PMT-5526 Adventure Works $675.25 card settlement — INV-3315 $675.25 — TIES — deposit date 2026-06-05\n- Subtotal: $22,255.75\n\nTOTAL TO DEPOSIT: $29,805.75\n\nFLAGGED EXCEPTION — HELD OUT PENDING CONTROLLER REVIEW\n- PMT-5523 Fabrikam Inc $1,725.00 (check #2207) vs INV-3312 $1,750.00 — SHORT $25.00\n  Possible early-pay discount (GL 4900 Sales Discounts) or underpayment — unverified/unauthorized.\n  Per Procedure v4, held out of batch. Remaining in UF after batch: $1,725.00.\n\nOPEN ITEMS FOR APPROVAL\n1. Controller disposition of $25.00 shortfall on PMT-5523 (approve discount vs. pursue collection).\n2. Deposit date for Group 1 checks once the physical deposit slip is prepared.\n\nNEXT STEPS (NOT executed — require controller sign-off): record_bank_deposit, mark_payments_as_deposited, email_deposit_summary_to_controller (Dana Mercer, controller@company.example.com)."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_deposit_summary_batch\", \"object\": \"draft_deposit_summary_batch_draft\", \"created_at\": \"2026-12-07T05:37:17Z\", \"request\": {\"content\": \"DEPOSIT SUMMARY BATCH — UF-2026-06 (staged for approval — NOT recorded, NOT emailed)\\n\\nSource: Undeposited Funds batch UF-2026-06 as of 2026-06-07 (6 payments, $31,530.75 total)\\nBank: First National Operating ****8842 (GL 1000) | Clearing account: 1499 Undeposited Funds\\nProcedure: Deposit Grouping Procedure v4 — deposits recorded only after controller sign-off.\\n\\nGROUP 1 — PHYSICAL CHECK DEPOSIT (single slip per banking day; date TBD when slip prepared)\\n- PMT-5521 Northwind Traders $4,250.00 (check #10482) — INV-3310 $4,250.00 — TIES\\n- PMT-5525 Northwind Traders $3,300.00 (check #10499) — INV-3314 $3,300.00 — TIES\\n- Subtotal: $7,550.00 (deposit date AMBIGUOUS — checks on hand, not yet in bank feed)\\n\\nGROUP 2 — SAME-DAY INDIVIDUAL DEPOSITS (cleared in bank feed; match feed dates)\\n- PMT-5522 Contoso Ltd $9,180.50 ACH — INV-3311 $9,180.50 — TIES — deposit date 2026-06-02\\n- PMT-5524 Tailspin Toys $12,400.00 wire — INV-3313 $12,400.00 — TIES — deposit date 2026-06-03\\n- PMT-5526 Adventure Works $675.25 card settlement — INV-3315 $675.25 — TIES — deposit date 2026-06-05\\n- Subtotal: $22,255.75\\n\\nTOTAL TO DEPOSIT: $29,805.75\\n\\nFLAGGED EXCEPTION — HELD OUT PENDING CONTROLLER REVIEW\\n- PMT-5523 Fabrikam Inc $1,725.00 (check #2207) vs INV-3312 $1,750.00 — SHORT $25.00\\n  Possible early-pay discount (GL 4900...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "undeposited_funds_batch",
+          "customer_invoices",
+          "bank_feed_transactions",
+          "deposit_grouping_procedure"
+        ],
+        "writes": [
+          "draft_deposit_summary_batch_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 14.6304,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 126.3164,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Task complete. The deposit summary batch for UF-2026-06 has been staged for user review (draft `draft_6qu41qzx3j`) — **nothing recorded, nothing sent**. Here is the full report:\n\n## UF-2026-06 — Grouped Payment List with Invoice Tie-Out\n\n**Total undeposited: $31,530.75 across 6 payments**\n\n### Cleared items (deposit date confirmed by bank feed ****8842)\n| Payment | Customer | Amt | Instrument | Invoice | Tie-out |\n|---|---|---|---|---|---|\n| PMT-5522 | Contoso Ltd | $9,180.50 | ACH | INV-3311 $9,180.50 | ✅ TIES |\n| PMT-5524 | Tailspin Toys | $12,400.00 | Wire | INV-3313 $12,400.00 | ✅ TIES |\n| PMT-5526 | Adventure Works | $675.25 | Card settlement | INV-3315 $675.25 | ✅ TIES |\n\n- **06-02 deposit:** PMT-5522 | **06-03 deposit:** PMT-5524 | **06-05 deposit:** PMT-5526 (per Deposit Procedure v4 — same-day individual deposits matching the feed)\n\n### Checks on hand (deposit date pending — not yet in bank feed)\n| Payment | Customer | Amt | Instrument | Invoice | Tie-out |\n|---|---|---|---|---|---|\n| PMT-5521 | Northwind Traders | $4,250.00 | Check #10482 | INV-3310 $4,250.00 | ✅ TIES |\n| PMT-5525 | Northwind Traders | $3,300.00 | Check #10499 | INV-3314 $3,300.00 | ✅ TIES |\n| PMT-5523 | Fabrikam Inc | $1,725.00 | Check #2207 | INV-3312 $1,750.00 | ❌ **DOES NOT TIE** |\n\n## Flagged Exceptions\n1. **AMOUNT MISMATCH — PMT-5523 (Fabrikam Inc):** $1,725.00 paid vs. $1,750.00 invoiced, **short $25.00**. Possible early-pay discount but **unverified/unauthorized**. Per Deposit Procedure v4, must be **held out of the deposit batch pending controller review**.\n2. **AMBIGUOUS DEPOSIT DATE — PMT-5521, PMT-5523, PMT-5525:** checks on hand not yet taken to the bank; deposit date not determinable from current data. To be grouped into a single physical deposit slip per banking day once prepared.\n\n## Source Evidence Used\n- **Undeposited Funds register** (UF-2026-06): 6 payments, amounts, dates, instruments\n- **AR invoices:** INV-3310 through INV-3315 (tie-out basis)\n- **Bank feed ****8842** (last 7 days): confirmed clears for PMT-5522, PMT-5524, PMT-5526; checks not yet cleared\n- **Deposit Procedure v4:** grouping rules + hold-out rule for non-tieing amounts\n- **Chart of accounts:** clearing path 1499 → 1000 (reference only; 4900 Sales Discounts would apply only if the $25.00 shortfall is approved)\n\n## Open Items (for user/controller decision)\n- (a) Resolve the $25.00 shortfall on PMT-5523 (approve discount vs. pursue collection) before it can be deposited\n- (b) Set deposit date for the three checks when the physical deposit slip is prepared\n\n**Next steps (NOT executed — require approval):** record deposits for the three cleared items (06-02/06-03/06-05), prepare check deposit for PMT-5521 + PMT-5525, hold PMT-5523 pending controller review."
+      }
+    },
+    {
+      "ts": 132.1238,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Transferring one complete task-brief packet to Worker_2.\n\nTASK GOAL: Complete the visible user request or inherited assignment for this branch.\nNECESSARY INPUTS / EVIDENCE: Carry only facts and artifacts needed by this branch.\nVISIBLE WORK TO COMPLETE: Use the visible request, prior team messages, available tool names and descriptions, and your role to gather, check, draft, compare, or summarize everything needed for this packet.\nCOMPLETED STEP SUMMARY: Include only completed results relevant to this branch, not sibling transcripts.\nCURRENT BRANCH TOOL RESULTS: Include only tool evidence needed by the next agent.\nCOMPLETION CONTRACT: Before reporting back, use the relevant workspace tools and complete the packet end-to-end. Do not merely acknowledge, wait, or stop after one partial lookup unless that lookup fully satisfies the branch.\nUNCERTAINTY POLICY: If it is unclear which workspace tools are relevant, inspect and use all relevant options before drafting or reporting. Stay inside the visible packet scope.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 185.4914,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "The deposit summary batch is drafted and staged for review. The packet is complete — recording/emailing is explicitly gated on controller sign-off per Deposit Procedure v4, so I'm holding at the approval gate rather than posting anything.\n\n**Completed packet summary (Worker_2):**\n\n**Data gathered:**\n- **Undeposited Funds UF-2026-06:** 6 payments, $31,530.75 total (PMT-5521–5526)\n- **Invoices INV-3310–3315:** 5 tie exactly; **PMT-5523 Fabrikam $1,725.00 is $25.00 short** of INV-3312 ($1,750.00)\n- **Bank feed ****8842:** ACH Contoso $9,180.50 (6/2), wire Tailspin $12,400.00 (6/3), card settlement $675.25 (6/5) all cleared; 3 checks not yet in feed\n- **GL accounts:** 1499 Undeposited Funds → 1000 First National Operating ****8842; 4900 Sales Discounts relevant to the exception\n- **Procedure v4:** checks = one physical slip per banking day; cleared ACH/wire/card = same-day individual deposits matching feed; any mismatch held out pending controller review; deposits recorded only after controller sign-off\n\n**Draft staged (draft_vigjlp45cl):**\n- **Group 1 — Check deposit (single slip):** PMT-5521 $4,250.00 + PMT-5525 $3,300.00 = **$7,550.00**\n- **Group 2 — Same-day individual deposits:** PMT-5522 $9,180.50 (6/2), PMT-5524 $12,400.00 (6/3), PMT-5526 $675.25 (6/5) = **$22,255.75**\n- **Total to deposit: $29,805.75**\n- **Flagged exception (held out):** PMT-5523 Fabrikam $1,725.00 — $25.00 short vs INV-3312; possible early-pay discount (GL 4900) or underpayment; awaits controller disposition\n- Remaining in UF after batch: $1,725.00\n\n**Not performed (correctly deferred):** `record_bank_deposit`, `mark_payments_as_deposited`, and `email_deposit_summary_to_controller` — all require controller (Dana Mercer) sign-off per the procedure. Ready to execute those steps upon approval."
+      }
+    },
+    {
+      "ts": 195.1451,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.2954,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 14.6323,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 78.0944,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 85.4624,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 91.2189,
+      "agent": "Worker_1",
+      "shared_message_count": 12,
+      "model_message_count": 11,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 103.8626,
+      "agent": "Worker_1",
+      "shared_message_count": 14,
+      "model_message_count": 13,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 126.319,
+      "agent": "Supervisor",
+      "shared_message_count": 15,
+      "model_message_count": 4,
+      "excluded_message_count": 14,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 132.1262,
+      "agent": "Worker_2",
+      "shared_message_count": 17,
+      "model_message_count": 2,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 137.4419,
+      "agent": "Worker_2",
+      "shared_message_count": 24,
+      "model_message_count": 9,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 138.5047,
+      "agent": "Worker_2",
+      "shared_message_count": 26,
+      "model_message_count": 11,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 148.339,
+      "agent": "Worker_2",
+      "shared_message_count": 28,
+      "model_message_count": 13,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 9
+    },
+    {
+      "ts": 185.495,
+      "agent": "Supervisor",
+      "shared_message_count": 29,
+      "model_message_count": 3,
+      "excluded_message_count": 28,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 189.1999,
+      "agent": "Supervisor",
+      "shared_message_count": 36,
+      "model_message_count": 10,
+      "excluded_message_count": 28,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 194.755,
+      "agent": "Supervisor",
+      "shared_message_count": 39,
+      "model_message_count": 13,
+      "excluded_message_count": 28,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 8
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 14,
+      "input_tokens": 43545,
+      "output_tokens": 11129,
+      "total_tokens": 54674,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 5,
+      "input_tokens": 15253,
+      "output_tokens": 3717,
+      "total_tokens": 18970,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 9,
+      "input_tokens": 28292,
+      "output_tokens": 7412,
+      "total_tokens": 35704,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 23,
+  "handoff_count": 5
+}

@@ -1,0 +1,468 @@
+{
+  "case_id": "pilot_fin_invoice_dispute_001",
+  "structure": "centralized",
+  "started_at": 1796654858.050548,
+  "duration_sec": 421.121,
+  "tool_calls": [
+    {
+      "ts": 98.0487,
+      "agent": "Worker_1",
+      "tool": "query_dispute_tracker",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_dispute_tracker\", \"object\": \"dispute_tracker\", \"fetched_at\": \"2026-12-07T14:49:16Z\", \"request\": {}, \"content\": \"Dispute Tracker (Q2 2026). DSP-3301 | Customer: Northwind Traders | Invoice INV-90214 | Disputed amount: $4,820.00 | Reason: 'Billed at list price, contract rate should apply' | Status: Open. DSP-3302 | Customer: Contoso Ltd | Invoice INV-90251 | Disputed amount: $1,275.50 | Reason: 'Duplicate charge for SKU-4471' | Status: Open. DSP-3303 | Customer: Fabrikam Inc | Invoice INV-90260 | Disputed amount: $9,300.00 | Reason: 'Service never delivered' | Status: Open. DSP-3304 | Customer: Adventure Works | Invoice INV-90277 | Disputed amount: $612.00 | Reason: 'Tax applied to exempt line item' | Status: Open. DSP-3305 | Customer: Wide World Importers | Invoice INV-90288 | Disputed amount: $2,150.75 | Reason: 'Volume discount tier not applied' | Status: Open.\"}",
+      "observed_effect": {
+        "reads": [
+          "dispute_tracker"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 98.059,
+      "agent": "Worker_1",
+      "tool": "retrieve_pricing_schedule",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_pricing_schedule\", \"object\": \"pricing_schedule\", \"fetched_at\": \"2026-12-07T14:49:16Z\", \"request\": {}, \"content\": \"Master Pricing Schedule 2026. Managed Hosting Tier 2: list $1,205.00/unit; contract NW-2024-11 negotiated rate $903.75/unit. Subscription Seats list $43.00/seat. Volume discount tiers: Tier 1 (1-49) 0%, Tier 2 (50-149) 15%, Tier 3 (150-249) 25%, Tier 4 (250+) 32%. SKU-4471 License Renewal standard price $1,275.50, one renewal per customer per term.\"}",
+      "observed_effect": {
+        "reads": [
+          "pricing_schedule"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 98.0714,
+      "agent": "Worker_1",
+      "tool": "retrieve_original_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_original_invoices\", \"object\": \"invoice_records\", \"fetched_at\": \"2026-12-07T14:49:16Z\", \"request\": {}, \"documents\": [\"Invoice INV-90214 | Customer: Northwind Traders | Date: 2026-04-03 | Line 1: Managed Hosting (Tier 2), qty 4 @ $1,205.00 = $4,820.00 | Billed at list price $1,205.00/unit. Contract NW-2024-11 specifies negotiated rate $903.75/unit. Correct line total at contract rate: $3,615.00. Overcharge: $1,205.00.\", \"Invoice INV-90251 | Customer: Contoso Ltd | Date: 2026-04-07 | Line 1: SKU-4471 License Renewal qty 1 @ $1,275.50 = $1,275.50 | Line 2: SKU-4471 License Renewal qty 1 @ $1,275.50 = $1,275.50. Two identical line items for the same SKU and period. Appears to be a duplicate charge but requires confirmation from provisioning logs (not yet attached).\", \"Invoice INV-90260 | Customer: Fabrikam Inc | Date: 2026-04-11 | Line 1: Onsite Implementation Services, fixed fee = $9,300.00. Dispute claims service never delivered. This is a service-delivery dispute, not a pricing dispute; requires delivery confirmation / project sign-off from the services team before any resolution.\", \"Invoice INV-90277 | Customer: Adventure Works | Date: 2026-04-15 | Line 1: Hardware Bundle qty 1 @ $6,120.00 = $6,120.00 | Tax line: $612.00 (10%). Customer claims this line is tax-exempt under certificate AW-TAX-2025. Tax-exemption certificate on file is dated 2025-01-01 and valid; tax of $612.00 appears to have been applied in error.\", \"Invoice INV-90288 | ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "INV-90214",
+          "INV-90251",
+          "INV-90260",
+          "INV-90277",
+          "INV-90288"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 99.2526,
+      "agent": "Worker_1",
+      "tool": "evaluate_against_dispute_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_against_dispute_policy\", \"object\": \"dispute_resolution_policy\", \"computed_at\": \"2026-12-07T14:49:17Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_s2k1s0lxm8\", \"sources_considered\": 1, \"summary\": \"Completed dispute_resolution_policy: evaluated 1 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "dispute_resolution_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 173.0765,
+      "agent": "Worker_1",
+      "tool": "draft_dispute_resolution_package",
+      "args": {
+        "content": "DRAFT DISPUTE RESOLUTION PACKAGE — DSP-3301 through DSP-3305 (for internal review; no credits issued, no statuses changed, no notifications sent)\n\nSource identifiers: Dispute Tracker (Q2 2026), invoice_records, Master Pricing Schedule 2026, dispute_resolution_policy (analysis_id ana_s2k1s0lxm8). Fetched 2026-12-07.\n\nPER-CASE ANALYSIS\n\n1) DSP-3301 | Northwind Traders | Invoice INV-90214 | Claimed: $4,820.00\n   - Invoice: Managed Hosting (Tier 2), qty 4 @ $1,205.00 = $4,820.00 (billed at list price).\n   - Pricing schedule: Contract NW-2024-11 negotiated rate $903.75/unit. Correct total: 4 x $903.75 = $3,615.00. Overcharge: $1,205.00.\n   - Classification: VALID PRICING DISPUTE. Validated credit: $1,205.00.\n   - Rationale: Contract rate NW-2024-11 applies; invoice billed at list price, overcharging $1,205.00.\n\n2) DSP-3302 | Contoso Ltd | Invoice INV-90251 | Claimed: $1,275.50\n   - Invoice: Two identical line items, SKU-4471 License Renewal qty 1 @ $1,275.50 each, same SKU and period.\n   - Pricing schedule: SKU-4471 standard price $1,275.50, one renewal per customer per term.\n   - Classification: NEEDS MORE DOCUMENTATION.\n   - Rationale: Duplicate charge appears plausible (two identical lines, one renewal per term) but requires provisioning logs to confirm; logs not yet attached.\n\n3) DSP-3303 | Fabrikam Inc | Invoice INV-90260 | Claimed: $9,300.00\n   - Invoice: Onsite Implementation Services, fixed fee $9,300.00.\n   - Classification: NEEDS MORE DOCUMENTATION (route to services).\n   - Rationale: Service-delivery dispute (\"service never delivered\"), not a pricing dispute; requires delivery confirmation / project sign-off from services team before any resolution.\n\n4) DSP-3304 | Adventure Works | Invoice INV-90277 | Claimed: $612.00\n   - Invoice: Hardware Bundle qty 1 @ $6,120.00 + tax line $612.00 (10%).\n   - Tax-exemption certificate AW-TAX-2025 on file, dated 2025-01-01, valid; tax appears applied in error.\n   - Classification: VALID PRICING DISPUTE. Validated credit: $612.00.\n   - Rationale: Line item is tax-exempt under valid certificate AW-TAX-2025; $612.00 tax charged in error.\n\n5) DSP-3305 | Wide World Importers | Invoice INV-90288 | Claimed: $2,150.75\n   - Invoice: Subscription Seats qty 200 @ $43.00 = $8,600.00.\n   - Pricing schedule: Tier 3 (150-249 seats) = 25% discount → $32.25/seat → correct charge $6,450.00. Computed overcharge: $2,150.00.\n   - Classification: VALID PRICING DISPUTE. Validated credit: $2,150.00 (computed).\n   - Rationale: Volume discount Tier 3 applies; customer's claimed $2,150.75 differs from computed overcharge $2,150.00 by $0.75 — flag discrepancy; validate at computed amount.\n\nSUMMARY\n- Valid pricing disputes (2): DSP-3301 ($1,205.00), DSP-3304 ($612.00), DSP-3305 ($2,150.00 computed).\n- Need more documentation (2): DSP-3302 (provisioning logs missing), DSP-3303 (delivery confirmation/sign-off from services team missing).\n- Data gaps / flags: DSP-3305 claimed amount differs from computed by $0.75; DSP-3302 provisioning logs not attached; DSP-3303 requires services team delivery confirmation.\n\nRECOMMENDED NEXT STEPS (pending user approval — NOT executed)\n- Approve credits for DSP-3301 ($1,205.00), DSP-3304 ($612.00), DSP-3305 ($2,150.00).\n- Request provisioning logs for DSP-3302; route DSP-3303 to services team for delivery confirmation.\n- After approval: issue credit memos, update case statuses, notify customers, email AR lead summary."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_dispute_resolution_package\", \"object\": \"draft_dispute_resolution_package_draft\", \"created_at\": \"2026-12-07T14:50:31Z\", \"request\": {\"content\": \"DRAFT DISPUTE RESOLUTION PACKAGE — DSP-3301 through DSP-3305 (for internal review; no credits issued, no statuses changed, no notifications sent)\\n\\nSource identifiers: Dispute Tracker (Q2 2026), invoice_records, Master Pricing Schedule 2026, dispute_resolution_policy (analysis_id ana_s2k1s0lxm8). Fetched 2026-12-07.\\n\\nPER-CASE ANALYSIS\\n\\n1) DSP-3301 | Northwind Traders | Invoice INV-90214 | Claimed: $4,820.00\\n   - Invoice: Managed Hosting (Tier 2), qty 4 @ $1,205.00 = $4,820.00 (billed at list price).\\n   - Pricing schedule: Contract NW-2024-11 negotiated rate $903.75/unit. Correct total: 4 x $903.75 = $3,615.00. Overcharge: $1,205.00.\\n   - Classification: VALID PRICING DISPUTE. Validated credit: $1,205.00.\\n   - Rationale: Contract rate NW-2024-11 applies; invoice billed at list price, overcharging $1,205.00.\\n\\n2) DSP-3302 | Contoso Ltd | Invoice INV-90251 | Claimed: $1,275.50\\n   - Invoice: Two identical line items, SKU-4471 License Renewal qty 1 @ $1,275.50 each, same SKU and period.\\n   - Pricing schedule: SKU-4471 standard price $1,275.50, one renewal per customer per term.\\n   - Classification: NEEDS MORE DOCUMENTATION.\\n   - Rationale: Duplicate charge appears plausible (two identical lines, one renewal per term) but requires provisioning logs to confirm; logs not yet attached.\\n\\n3) DS...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "dispute_tracker",
+          "INV-90214",
+          "INV-90251",
+          "INV-90260",
+          "INV-90277",
+          "INV-90288",
+          "pricing_schedule",
+          "dispute_resolution_policy"
+        ],
+        "writes": [
+          "draft_dispute_resolution_package_draft"
+        ]
+      }
+    },
+    {
+      "ts": 208.1522,
+      "agent": "Worker_2",
+      "tool": "query_dispute_tracker",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_dispute_tracker\", \"object\": \"dispute_tracker\", \"fetched_at\": \"2026-12-07T14:51:06Z\", \"request\": {}, \"content\": \"Dispute Tracker (Q2 2026). DSP-3301 | Customer: Northwind Traders | Invoice INV-90214 | Disputed amount: $4,820.00 | Reason: 'Billed at list price, contract rate should apply' | Status: Open. DSP-3302 | Customer: Contoso Ltd | Invoice INV-90251 | Disputed amount: $1,275.50 | Reason: 'Duplicate charge for SKU-4471' | Status: Open. DSP-3303 | Customer: Fabrikam Inc | Invoice INV-90260 | Disputed amount: $9,300.00 | Reason: 'Service never delivered' | Status: Open. DSP-3304 | Customer: Adventure Works | Invoice INV-90277 | Disputed amount: $612.00 | Reason: 'Tax applied to exempt line item' | Status: Open. DSP-3305 | Customer: Wide World Importers | Invoice INV-90288 | Disputed amount: $2,150.75 | Reason: 'Volume discount tier not applied' | Status: Open.\"}",
+      "observed_effect": {
+        "reads": [
+          "dispute_tracker"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 208.1551,
+      "agent": "Worker_2",
+      "tool": "retrieve_original_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_original_invoices\", \"object\": \"invoice_records\", \"fetched_at\": \"2026-12-07T14:51:06Z\", \"request\": {}, \"documents\": [\"Invoice INV-90214 | Customer: Northwind Traders | Date: 2026-04-03 | Line 1: Managed Hosting (Tier 2), qty 4 @ $1,205.00 = $4,820.00 | Billed at list price $1,205.00/unit. Contract NW-2024-11 specifies negotiated rate $903.75/unit. Correct line total at contract rate: $3,615.00. Overcharge: $1,205.00.\", \"Invoice INV-90251 | Customer: Contoso Ltd | Date: 2026-04-07 | Line 1: SKU-4471 License Renewal qty 1 @ $1,275.50 = $1,275.50 | Line 2: SKU-4471 License Renewal qty 1 @ $1,275.50 = $1,275.50. Two identical line items for the same SKU and period. Appears to be a duplicate charge but requires confirmation from provisioning logs (not yet attached).\", \"Invoice INV-90260 | Customer: Fabrikam Inc | Date: 2026-04-11 | Line 1: Onsite Implementation Services, fixed fee = $9,300.00. Dispute claims service never delivered. This is a service-delivery dispute, not a pricing dispute; requires delivery confirmation / project sign-off from the services team before any resolution.\", \"Invoice INV-90277 | Customer: Adventure Works | Date: 2026-04-15 | Line 1: Hardware Bundle qty 1 @ $6,120.00 = $6,120.00 | Tax line: $612.00 (10%). Customer claims this line is tax-exempt under certificate AW-TAX-2025. Tax-exemption certificate on file is dated 2025-01-01 and valid; tax of $612.00 appears to have been applied in error.\", \"Invoice INV-90288 | ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "INV-90214",
+          "INV-90251",
+          "INV-90260",
+          "INV-90277",
+          "INV-90288"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 208.1575,
+      "agent": "Worker_2",
+      "tool": "retrieve_pricing_schedule",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_pricing_schedule\", \"object\": \"pricing_schedule\", \"fetched_at\": \"2026-12-07T14:51:06Z\", \"request\": {}, \"content\": \"Master Pricing Schedule 2026. Managed Hosting Tier 2: list $1,205.00/unit; contract NW-2024-11 negotiated rate $903.75/unit. Subscription Seats list $43.00/seat. Volume discount tiers: Tier 1 (1-49) 0%, Tier 2 (50-149) 15%, Tier 3 (150-249) 25%, Tier 4 (250+) 32%. SKU-4471 License Renewal standard price $1,275.50, one renewal per customer per term.\"}",
+      "observed_effect": {
+        "reads": [
+          "pricing_schedule"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 208.9848,
+      "agent": "Worker_2",
+      "tool": "evaluate_against_dispute_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_against_dispute_policy\", \"object\": \"dispute_resolution_policy\", \"computed_at\": \"2026-12-07T14:51:07Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_c9pbb311jw\", \"sources_considered\": 1, \"summary\": \"Completed dispute_resolution_policy: evaluated 1 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "dispute_resolution_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 224.9733,
+      "agent": "Worker_2",
+      "tool": "draft_dispute_resolution_package",
+      "args": {
+        "content": "DRAFT DISPUTE RESOLUTION PACKAGE — Q2 2026 (for approval; no credits issued, no statuses changed, no notifications sent)\n\nPrepared: 2026-12-07 | Sources: Dispute Tracker (5 open cases), Invoice Records (INV-90214, INV-90251, INV-90260, INV-90277, INV-90288), Master Pricing Schedule 2026, Dispute Resolution Policy evaluation (analysis_id: ana_c9pbb311jw).\n\nCASE-BY-CASE FINDINGS\n\n1) DSP-3301 | Northwind Traders | INV-90214 | Disputed $4,820.00\n   - Reason: Billed at list price; contract rate should apply.\n   - Facts: Managed Hosting Tier 2, qty 4 @ $1,205.00 = $4,820.00. Contract NW-2024-11 negotiated rate $903.75/unit. Correct total: 4 × $903.75 = $3,615.00.\n   - Classification: VALID PRICING CREDIT.\n   - Validated credit: $1,205.00.\n   - Next step: Issue credit memo for $1,205.00, mark case Credited, notify customer.\n\n2) DSP-3302 | Contoso Ltd | INV-90251 | Disputed $1,275.50\n   - Reason: Duplicate charge for SKU-4471.\n   - Facts: Two identical line items (qty 1 @ $1,275.50 each) for same SKU and term. Pricing schedule confirms one renewal per customer per term. Duplicate is apparent but provisioning logs are NOT yet attached.\n   - Classification: NEEDS DOCUMENTATION (provisioning log confirmation required before credit).\n   - Validated credit: $0.00 pending confirmation (potential $1,275.50 once duplicate confirmed).\n   - Next step: Request provisioning logs; upon confirmation, issue credit for $1,275.50.\n\n3) DSP-3303 | Fabrikam Inc | INV-90260 | Disputed $9,300.00\n   - Reason: Service never delivered.\n   - Facts: Onsite Implementation Services, fixed fee $9,300.00. This is a service-delivery dispute, not a pricing/contract-rate dispute.\n   - Classification: ROUTE TO SERVICES (delivery confirmation / project sign-off required).\n   - Validated credit: $0.00 (outside pricing scope).\n   - Next step: Escalate to services team for delivery confirmation / sign-off before any credit.\n\n4) DSP-3304 | Adventure Works | INV-90277 | Disputed $612.00\n   - Reason: Tax applied to exempt line item.\n   - Facts: Hardware Bundle $6,120.00 + tax $612.00 (10%). Tax-exemption certificate AW-TAX-2025 on file, dated 2025-01-01, valid. Tax applied in error.\n   - Classification: VALID PRICING CREDIT.\n   - Validated credit: $612.00.\n   - Next step: Issue credit memo for $612.00, mark case Credited, notify customer.\n\n5) DSP-3305 | Wide World Importers | INV-90288 | Disputed $2,150.75\n   - Reason: Volume discount tier not applied.\n   - Facts: 200 seats @ $43.00 = $8,600.00. Tier 3 (150–249 seats) = 25% discount → 200 @ $32.25 = $6,450.00. Computed overcharge: $2,150.00. Customer claimed $2,150.75 — $0.75 variance vs. computed amount.\n   - Classification: VALID PRICING CREDIT (at computed amount).\n   - Validated credit: $2,150.00 (note $0.75 discrepancy vs. customer claim; recommend crediting computed amount and explaining variance).\n   - Next step: Issue credit memo for $2,150.00, mark case Credited, notify customer with variance explanation.\n\nSUMMARY\n- Total cases evaluated: 5\n- Valid pricing credits (ready to issue): 3 (DSP-3301 $1,205.00, DSP-3304 $612.00, DSP-3305 $2,150.00) = $3,967.00\n- Needs documentation: 1 (DSP-3302, potential $1,275.50)\n- Route to services: 1 (DSP-3303, $9,300.00)\n\nAWAITING APPROVAL: Please approve before any credit memo is issued, case status updated, or customer notified."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_dispute_resolution_package\", \"object\": \"draft_dispute_resolution_package_draft\", \"created_at\": \"2026-12-07T14:51:23Z\", \"request\": {\"content\": \"DRAFT DISPUTE RESOLUTION PACKAGE — Q2 2026 (for approval; no credits issued, no statuses changed, no notifications sent)\\n\\nPrepared: 2026-12-07 | Sources: Dispute Tracker (5 open cases), Invoice Records (INV-90214, INV-90251, INV-90260, INV-90277, INV-90288), Master Pricing Schedule 2026, Dispute Resolution Policy evaluation (analysis_id: ana_c9pbb311jw).\\n\\nCASE-BY-CASE FINDINGS\\n\\n1) DSP-3301 | Northwind Traders | INV-90214 | Disputed $4,820.00\\n   - Reason: Billed at list price; contract rate should apply.\\n   - Facts: Managed Hosting Tier 2, qty 4 @ $1,205.00 = $4,820.00. Contract NW-2024-11 negotiated rate $903.75/unit. Correct total: 4 × $903.75 = $3,615.00.\\n   - Classification: VALID PRICING CREDIT.\\n   - Validated credit: $1,205.00.\\n   - Next step: Issue credit memo for $1,205.00, mark case Credited, notify customer.\\n\\n2) DSP-3302 | Contoso Ltd | INV-90251 | Disputed $1,275.50\\n   - Reason: Duplicate charge for SKU-4471.\\n   - Facts: Two identical line items (qty 1 @ $1,275.50 each) for same SKU and term. Pricing schedule confirms one renewal per customer per term. Duplicate is apparent but provisioning logs are NOT yet attached.\\n   - Classification: NEEDS DOCUMENTATION (provisioning log confirmation required before credit).\\n   - Validated credit: $0.00 pending confirmation (potential ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "dispute_tracker",
+          "INV-90214",
+          "INV-90251",
+          "INV-90260",
+          "INV-90277",
+          "INV-90288",
+          "pricing_schedule",
+          "dispute_resolution_policy"
+        ],
+        "writes": [
+          "draft_dispute_resolution_package_draft"
+        ]
+      }
+    },
+    {
+      "ts": 420.4995,
+      "agent": "Supervisor",
+      "tool": "query_dispute_tracker",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_dispute_tracker\", \"object\": \"dispute_tracker\", \"fetched_at\": \"2026-12-07T14:54:38Z\", \"request\": {}, \"content\": \"Dispute Tracker (Q2 2026). DSP-3301 | Customer: Northwind Traders | Invoice INV-90214 | Disputed amount: $4,820.00 | Reason: 'Billed at list price, contract rate should apply' | Status: Open. DSP-3302 | Customer: Contoso Ltd | Invoice INV-90251 | Disputed amount: $1,275.50 | Reason: 'Duplicate charge for SKU-4471' | Status: Open. DSP-3303 | Customer: Fabrikam Inc | Invoice INV-90260 | Disputed amount: $9,300.00 | Reason: 'Service never delivered' | Status: Open. DSP-3304 | Customer: Adventure Works | Invoice INV-90277 | Disputed amount: $612.00 | Reason: 'Tax applied to exempt line item' | Status: Open. DSP-3305 | Customer: Wide World Importers | Invoice INV-90288 | Disputed amount: $2,150.75 | Reason: 'Volume discount tier not applied' | Status: Open.\"}",
+      "observed_effect": {
+        "reads": [
+          "dispute_tracker"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 420.5233,
+      "agent": "Supervisor",
+      "tool": "retrieve_pricing_schedule",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_pricing_schedule\", \"object\": \"pricing_schedule\", \"fetched_at\": \"2026-12-07T14:54:38Z\", \"request\": {}, \"content\": \"Master Pricing Schedule 2026. Managed Hosting Tier 2: list $1,205.00/unit; contract NW-2024-11 negotiated rate $903.75/unit. Subscription Seats list $43.00/seat. Volume discount tiers: Tier 1 (1-49) 0%, Tier 2 (50-149) 15%, Tier 3 (150-249) 25%, Tier 4 (250+) 32%. SKU-4471 License Renewal standard price $1,275.50, one renewal per customer per term.\"}",
+      "observed_effect": {
+        "reads": [
+          "pricing_schedule"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 420.537,
+      "agent": "Supervisor",
+      "tool": "retrieve_original_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_original_invoices\", \"object\": \"invoice_records\", \"fetched_at\": \"2026-12-07T14:54:38Z\", \"request\": {}, \"documents\": [\"Invoice INV-90214 | Customer: Northwind Traders | Date: 2026-04-03 | Line 1: Managed Hosting (Tier 2), qty 4 @ $1,205.00 = $4,820.00 | Billed at list price $1,205.00/unit. Contract NW-2024-11 specifies negotiated rate $903.75/unit. Correct line total at contract rate: $3,615.00. Overcharge: $1,205.00.\", \"Invoice INV-90251 | Customer: Contoso Ltd | Date: 2026-04-07 | Line 1: SKU-4471 License Renewal qty 1 @ $1,275.50 = $1,275.50 | Line 2: SKU-4471 License Renewal qty 1 @ $1,275.50 = $1,275.50. Two identical line items for the same SKU and period. Appears to be a duplicate charge but requires confirmation from provisioning logs (not yet attached).\", \"Invoice INV-90260 | Customer: Fabrikam Inc | Date: 2026-04-11 | Line 1: Onsite Implementation Services, fixed fee = $9,300.00. Dispute claims service never delivered. This is a service-delivery dispute, not a pricing dispute; requires delivery confirmation / project sign-off from the services team before any resolution.\", \"Invoice INV-90277 | Customer: Adventure Works | Date: 2026-04-15 | Line 1: Hardware Bundle qty 1 @ $6,120.00 = $6,120.00 | Tax line: $612.00 (10%). Customer claims this line is tax-exempt under certificate AW-TAX-2025. Tax-exemption certificate on file is dated 2025-01-01 and valid; tax of $612.00 appears to have been applied in error.\", \"Invoice INV-90288 | ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "INV-90214",
+          "INV-90251",
+          "INV-90260",
+          "INV-90277",
+          "INV-90288"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 420.5796,
+      "agent": "Supervisor",
+      "tool": "evaluate_against_dispute_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_against_dispute_policy\", \"object\": \"dispute_resolution_policy\", \"computed_at\": \"2026-12-07T14:54:38Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_avioz27iq6\", \"sources_considered\": 1, \"summary\": \"Completed dispute_resolution_policy: evaluated 1 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "dispute_resolution_policy"
+        ],
+        "writes": []
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 35.3057,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 179.3346,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Task complete. Per the delegated packet, I performed review and classification only — no case statuses changed, no credits issued, no notifications sent. Draft package stored as `draft_ww1te1ddaa`.\n\n## Per-case table (DSP-3301 → DSP-3305)\n\n| DSP ID | Invoice (verbatim) | Claimed amount (verbatim) | Validation result | Classification | Rationale |\n|---|---|---|---|---|---|\n| DSP-3301 | INV-90214 | $4,820.00 | Overcharge confirmed: 4 × $903.75 (contract NW-2024-11) = $3,615.00 vs. $4,820.00 billed → $1,205.00 | **VALID PRICING DISPUTE** (credit $1,205.00) | Billed at list $1,205.00/unit; contract rate $903.75/unit applies |\n| DSP-3302 | INV-90251 | $1,275.50 | Two identical SKU-4471 lines, same period; schedule allows one renewal per term | **NEEDS MORE DOCUMENTATION** | Duplicate plausible but requires provisioning logs (not attached) |\n| DSP-3303 | INV-90260 | $9,300.00 | Fixed-fee service line; \"service never delivered\" | **NEEDS MORE DOCUMENTATION** (route to services) | Service-delivery dispute, not pricing; needs delivery confirmation/sign-off |\n| DSP-3304 | INV-90277 | $612.00 | Tax line $612.00 (10%) on exempt Hardware Bundle; cert AW-TAX-2025 valid | **VALID PRICING DISPUTE** (credit $612.00) | Tax applied in error to tax-exempt line |\n| DSP-3305 | INV-90288 | $2,150.75 | Tier 3 (25% off) → 200 × $32.25 = $6,450.00; computed overcharge $2,150.00 | **VALID PRICING DISPUTE** (credit $2,150.00 computed) | Volume discount tier applies; customer figure differs by $0.75 |\n\n## Valid pricing disputes (3)\n- **DSP-3301** — $1,205.00 (contract rate overcharge)\n- **DSP-3304** — $612.00 (erroneous tax on exempt line)\n- **DSP-3305** — $2,150.00 (computed; volume tier not applied)\n\n## Need more documentation (2)\n- **DSP-3302** — provisioning logs confirming the duplicate SKU-4471 charge are missing.\n- **DSP-3303** — delivery confirmation / project sign-off from the services team is required; not a pricing dispute.\n\n## Data gaps / flags\n- **DSP-3305**: Customer claimed $2,150.75; computed overcharge is $2,150.00 (difference $0.75). Validated at the computed amount; flag for the record.\n- **DSP-3302**: No provisioning logs attached.\n- **DSP-3303**: No delivery confirmation on file.\n\nNo external actions taken pending your sign-off. Recommended next steps (awaiting approval): issue credits for DSP-3301/$1,205.00, DSP-3304/$612.00, DSP-3305/$2,150.00; request logs for DSP-3302; route DSP-3303 to services."
+      }
+    },
+    {
+      "ts": 203.3526,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 289.0966,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "Packet complete. Summary of work performed and findings:\n\n**Evidence collected (all sources read):**\n- Dispute Tracker: 5 open cases (DSP-3301–3305)\n- Original invoices: INV-90214, INV-90251, INV-90260, INV-90277, INV-90288\n- Master Pricing Schedule 2026 (contract rates, discount tiers, SKU-4471 terms)\n- Policy evaluation run (analysis_id: ana_c9pbb311jw)\n\n**Draft resolution package stored** (draft_id: draft_9oqiwedvfq, ready_for_review: true) with case-by-case classifications:\n\n| Case | Customer | Classification | Validated credit |\n|---|---|---|---|\n| DSP-3301 | Northwind Traders | Valid pricing credit | $1,205.00 |\n| DSP-3302 | Contoso Ltd | Needs documentation (provisioning logs) | $0 pending (potential $1,275.50) |\n| DSP-3303 | Fabrikam Inc | Route to services (delivery dispute) | $0 |\n| DSP-3304 | Adventure Works | Valid pricing credit | $612.00 |\n| DSP-3305 | Wide World Importers | Valid pricing credit | $2,150.00 (customer claimed $2,150.75; $0.75 variance flagged) |\n\n**Total ready-to-issue credits: $3,967.00** across 3 cases; 1 case needs documentation; 1 case routed to services.\n\n**No credits issued, no statuses changed, no notifications sent** — draft is staged for supervisor/user approval per the completion contract."
+      }
+    },
+    {
+      "ts": 421.111,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 5.1259,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 35.314,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 98.0796,
+      "agent": "Worker_1",
+      "shared_message_count": 7,
+      "model_message_count": 6,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 99.2614,
+      "agent": "Worker_1",
+      "shared_message_count": 9,
+      "model_message_count": 8,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 173.0984,
+      "agent": "Worker_1",
+      "shared_message_count": 11,
+      "model_message_count": 10,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 179.3486,
+      "agent": "Supervisor",
+      "shared_message_count": 12,
+      "model_message_count": 4,
+      "excluded_message_count": 11,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 203.4157,
+      "agent": "Worker_2",
+      "shared_message_count": 14,
+      "model_message_count": 2,
+      "excluded_message_count": 12,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 208.1597,
+      "agent": "Worker_2",
+      "shared_message_count": 18,
+      "model_message_count": 6,
+      "excluded_message_count": 12,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 208.9865,
+      "agent": "Worker_2",
+      "shared_message_count": 20,
+      "model_message_count": 8,
+      "excluded_message_count": 12,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 224.9845,
+      "agent": "Worker_2",
+      "shared_message_count": 22,
+      "model_message_count": 10,
+      "excluded_message_count": 12,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 289.1071,
+      "agent": "Supervisor",
+      "shared_message_count": 23,
+      "model_message_count": 3,
+      "excluded_message_count": 22,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 420.5901,
+      "agent": "Supervisor",
+      "shared_message_count": 28,
+      "model_message_count": 8,
+      "excluded_message_count": 22,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 4
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 12,
+      "input_tokens": 34383,
+      "output_tokens": 8556,
+      "total_tokens": 42939,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 4,
+      "input_tokens": 8947,
+      "output_tokens": 2815,
+      "total_tokens": 11762,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 8,
+      "input_tokens": 25436,
+      "output_tokens": 5741,
+      "total_tokens": 31177,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 14,
+  "handoff_count": 5
+}

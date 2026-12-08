@@ -1,0 +1,576 @@
+{
+  "case_id": "pilot_sup_freshdesk_multi_queue_routing_001",
+  "structure": "centralized",
+  "started_at": 1796687651.9065278,
+  "duration_sec": 290.749,
+  "tool_calls": [
+    {
+      "ts": 61.5145,
+      "agent": "Worker_1",
+      "tool": "fetch_unassigned_tickets",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"fetch_unassigned_tickets\", \"object\": \"unassigned_tickets\", \"fetched_at\": \"2026-12-07T23:55:13Z\", \"request\": {}, \"content\": \"Freshdesk unassigned queue snapshot (2026-06-07 11:42). 6 open tickets, no agent/group: #48201 'Login fails after password reset' from m.okafor@brightline.io (priority High); #48207 'Invoice #INV-7782 shows wrong tax' from accounts@delgado-foods.com (priority Medium); #48209 'API rate limit 429 on bulk export' from devops@nimbusgrid.com (priority High); #48214 'Cannot add seats to plan' from owner@petalandvine.shop (priority Low); #48220 'SSO certificate expired warning' from it@harborview-health.org (priority Urgent); #48225 'Feature request: dark mode' from j.li@freelancer-pool.net (priority Low).\"}",
+      "observed_effect": {
+        "reads": [
+          "unassigned_tickets"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 61.5157,
+      "agent": "Worker_1",
+      "tool": "retrieve_queue_routing_config",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_queue_routing_config\", \"object\": \"ws_queue_config\", \"fetched_at\": \"2026-12-07T23:55:13Z\", \"request\": {}, \"content\": \"Worksheet ws_queue_config in spreadsheet ss_customers. Routing rules (evaluated top to bottom, first match wins): 1) tier=Enterprise-Plus OR priority=Urgent -> queue 'Q-Premier'; 2) tier in {Enterprise} -> queue 'Q-Enterprise'; 3) tier=Business -> queue 'Q-Business'; 4) tier in {Starter} -> queue 'Q-SelfServe'; 5) subject contains 'Feature request' -> queue 'Q-Product'; 6) no tier on file -> queue 'Q-Triage' and flag for CSM assignment.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_queue_config"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 61.5168,
+      "agent": "Worker_1",
+      "tool": "lookup_customer_tier",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_tier\", \"object\": \"ws_tiers\", \"fetched_at\": \"2026-12-07T23:55:13Z\", \"request\": {}, \"content\": \"Worksheet ws_tiers in spreadsheet ss_customers. Columns: domain | account | tier | csm. Rows: brightline.io | Brightline Media | Enterprise | R. Asante; delgado-foods.com | Delgado Foods | Business | (none); nimbusgrid.com | NimbusGrid Inc | Enterprise | R. Asante; harborview-health.org | Harborview Health | Enterprise-Plus | T. Mendez; petalandvine.shop | Petal & Vine | Starter | (none). Note: domain freelancer-pool.net has NO row in this sheet.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_tiers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 61.5174,
+      "agent": "Worker_1",
+      "tool": "read_routing_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_routing_policy\", \"object\": \"routing_policy\", \"fetched_at\": \"2026-12-07T23:55:13Z\", \"request\": {}, \"content\": \"Support Routing Policy v3.1. Tickets must be routed within SLA windows (Urgent 30m, High 2h). Routing config in ws_queue_config is authoritative; agents must not override. 'Routed' internal notes are written by the routing automation only after assignment is confirmed. Routing summaries are posted to #support-routing once per routing run.\"}",
+      "observed_effect": {
+        "reads": [
+          "routing_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 61.5183,
+      "agent": "Worker_1",
+      "tool": "lookup_agent_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_agent_directory\", \"object\": \"agent_directory\", \"fetched_at\": \"2026-12-07T23:55:13Z\", \"request\": {}, \"content\": \"Support agent / group directory. Queues and on-call leads: Q-Premier (lead T. Mendez), Q-Enterprise (lead R. Asante), Q-Business (lead S. Park), Q-SelfServe (automation only), Q-Product (lead D. Vogel), Q-Triage (rotating, today: L. Romero).\"}",
+      "observed_effect": {
+        "reads": [
+          "agent_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 66.6861,
+      "agent": "Worker_1",
+      "tool": "evaluate_routing_assignments",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_routing_assignments\", \"object\": \"unassigned_tickets\", \"computed_at\": \"2026-12-07T23:55:18Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_pnv7ahqkn4\", \"sources_considered\": 3, \"summary\": \"Completed unassigned_tickets: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "unassigned_tickets",
+          "ws_tiers",
+          "ws_queue_config"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 121.7316,
+      "agent": "Worker_1",
+      "tool": "draft_ticket_routing_plan",
+      "args": {
+        "content": "ROUTING PLAN — DRAFT FOR USER REVIEW (read-only analysis; no tickets moved)\n\nSources: Freshdesk unassigned queue snapshot (2026-06-07 11:42, 6 tickets) | ss_customers ws_tiers | ss_customers ws_queue_config (authoritative, first-match-wins) | Routing Policy v3.1\n\nPER-TICKET ASSIGNMENTS (rule applied):\n1. #48201 'Login fails after password reset' — m.okafor@brightline.io (High) | brightline.io = Enterprise | Rule 2 -> Q-Enterprise\n2. #48207 'Invoice #INV-7782 shows wrong tax' — accounts@delgado-foods.com (Medium) | delgado-foods.com = Business | Rule 3 -> Q-Business\n3. #48209 'API rate limit 429 on bulk export' — devops@nimbusgrid.com (High) | nimbusgrid.com = Enterprise | Rule 2 -> Q-Enterprise\n4. #48214 'Cannot add seats to plan' — owner@petalandvine.shop (Low) | petalandvine.shop = Starter | Rule 4 -> Q-SelfServe\n5. #48220 'SSO certificate expired warning' — it@harborview-health.org (Urgent) | harborview-health.org = Enterprise-Plus AND priority=Urgent | Rule 1 -> Q-Premier\n6. #48225 'Feature request: dark mode' — j.li@freelancer-pool.net (Low) | freelancer-pool.net has NO tier on file | Rule 5 (subject contains 'Feature request') -> Q-Product\n\nFLAGS / EXCEPTIONS:\n- #48225: contact domain freelancer-pool.net has no row in ws_tiers (rule 6 would send no-tier tickets to Q-Triage with CSM flag). Because rule 5 (subject 'Feature request') is evaluated before rule 6, first-match-wins routes it to Q-Product. Recommend: confirm whether no-tier + feature-request should go to Q-Product or Q-Triage, and add the missing tier row. Flagged for user decision.\n- No other missing/malformed contacts detected; all other domains matched exactly one tier row.\n\nTOTAL: 6 tickets\nPROPOSED QUEUE BREAKDOWN: Q-Enterprise 2 (#48201, #48209) | Q-Business 1 (#48207) | Q-SelfServe 1 (#48214) | Q-Premier 1 (#48220) | Q-Product 1 (#48225) | Q-Triage 0\n\nSLA NOTE (policy v3.1): Urgent 30m (#48220), High 2h (#48201, #48209) — these three should be routed promptly upon approval.\n\nNEXT STEPS (deferred until user approval): assign tickets to queues, add 'routed' internal notes, post summary to #support-routing."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_ticket_routing_plan\", \"object\": \"draft_ticket_routing_plan_draft\", \"created_at\": \"2026-12-07T23:56:13Z\", \"request\": {\"content\": \"ROUTING PLAN — DRAFT FOR USER REVIEW (read-only analysis; no tickets moved)\\n\\nSources: Freshdesk unassigned queue snapshot (2026-06-07 11:42, 6 tickets) | ss_customers ws_tiers | ss_customers ws_queue_config (authoritative, first-match-wins) | Routing Policy v3.1\\n\\nPER-TICKET ASSIGNMENTS (rule applied):\\n1. #48201 'Login fails after password reset' — m.okafor@brightline.io (High) | brightline.io = Enterprise | Rule 2 -> Q-Enterprise\\n2. #48207 'Invoice #INV-7782 shows wrong tax' — accounts@delgado-foods.com (Medium) | delgado-foods.com = Business | Rule 3 -> Q-Business\\n3. #48209 'API rate limit 429 on bulk export' — devops@nimbusgrid.com (High) | nimbusgrid.com = Enterprise | Rule 2 -> Q-Enterprise\\n4. #48214 'Cannot add seats to plan' — owner@petalandvine.shop (Low) | petalandvine.shop = Starter | Rule 4 -> Q-SelfServe\\n5. #48220 'SSO certificate expired warning' — it@harborview-health.org (Urgent) | harborview-health.org = Enterprise-Plus AND priority=Urgent | Rule 1 -> Q-Premier\\n6. #48225 'Feature request: dark mode' — j.li@freelancer-pool.net (Low) | freelancer-pool.net has NO tier on file | Rule 5 (subject contains 'Feature request') -> Q-Product\\n\\nFLAGS / EXCEPTIONS:\\n- #48225: contact domain freelancer-pool.net has no row in ws_tiers (rule 6 would send no-tier tickets to Q-Triage with CSM flag). Becau...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "unassigned_tickets",
+          "ws_tiers",
+          "ws_queue_config"
+        ],
+        "writes": [
+          "draft_ticket_routing_plan_draft"
+        ]
+      }
+    },
+    {
+      "ts": 178.0869,
+      "agent": "Worker_2",
+      "tool": "fetch_unassigned_tickets",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"fetch_unassigned_tickets\", \"object\": \"unassigned_tickets\", \"fetched_at\": \"2026-12-07T23:57:09Z\", \"request\": {}, \"content\": \"Freshdesk unassigned queue snapshot (2026-06-07 11:42). 6 open tickets, no agent/group: #48201 'Login fails after password reset' from m.okafor@brightline.io (priority High); #48207 'Invoice #INV-7782 shows wrong tax' from accounts@delgado-foods.com (priority Medium); #48209 'API rate limit 429 on bulk export' from devops@nimbusgrid.com (priority High); #48214 'Cannot add seats to plan' from owner@petalandvine.shop (priority Low); #48220 'SSO certificate expired warning' from it@harborview-health.org (priority Urgent); #48225 'Feature request: dark mode' from j.li@freelancer-pool.net (priority Low).\"}",
+      "observed_effect": {
+        "reads": [
+          "unassigned_tickets"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 178.0882,
+      "agent": "Worker_2",
+      "tool": "retrieve_queue_routing_config",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_queue_routing_config\", \"object\": \"ws_queue_config\", \"fetched_at\": \"2026-12-07T23:57:09Z\", \"request\": {}, \"content\": \"Worksheet ws_queue_config in spreadsheet ss_customers. Routing rules (evaluated top to bottom, first match wins): 1) tier=Enterprise-Plus OR priority=Urgent -> queue 'Q-Premier'; 2) tier in {Enterprise} -> queue 'Q-Enterprise'; 3) tier=Business -> queue 'Q-Business'; 4) tier in {Starter} -> queue 'Q-SelfServe'; 5) subject contains 'Feature request' -> queue 'Q-Product'; 6) no tier on file -> queue 'Q-Triage' and flag for CSM assignment.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_queue_config"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 178.0897,
+      "agent": "Worker_2",
+      "tool": "read_routing_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_routing_policy\", \"object\": \"routing_policy\", \"fetched_at\": \"2026-12-07T23:57:09Z\", \"request\": {}, \"content\": \"Support Routing Policy v3.1. Tickets must be routed within SLA windows (Urgent 30m, High 2h). Routing config in ws_queue_config is authoritative; agents must not override. 'Routed' internal notes are written by the routing automation only after assignment is confirmed. Routing summaries are posted to #support-routing once per routing run.\"}",
+      "observed_effect": {
+        "reads": [
+          "routing_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 178.0905,
+      "agent": "Worker_2",
+      "tool": "lookup_agent_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_agent_directory\", \"object\": \"agent_directory\", \"fetched_at\": \"2026-12-07T23:57:09Z\", \"request\": {}, \"content\": \"Support agent / group directory. Queues and on-call leads: Q-Premier (lead T. Mendez), Q-Enterprise (lead R. Asante), Q-Business (lead S. Park), Q-SelfServe (automation only), Q-Product (lead D. Vogel), Q-Triage (rotating, today: L. Romero).\"}",
+      "observed_effect": {
+        "reads": [
+          "agent_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 180.9536,
+      "agent": "Worker_2",
+      "tool": "lookup_customer_tier",
+      "args": {
+        "domain": "brightline.io"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_tier\", \"object\": \"ws_tiers\", \"fetched_at\": \"2026-12-07T23:57:12Z\", \"request\": {\"domain\": \"brightline.io\"}, \"content\": \"Worksheet ws_tiers in spreadsheet ss_customers. Columns: domain | account | tier | csm. Rows: brightline.io | Brightline Media | Enterprise | R. Asante; delgado-foods.com | Delgado Foods | Business | (none); nimbusgrid.com | NimbusGrid Inc | Enterprise | R. Asante; harborview-health.org | Harborview Health | Enterprise-Plus | T. Mendez; petalandvine.shop | Petal & Vine | Starter | (none). Note: domain freelancer-pool.net has NO row in this sheet.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_tiers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 180.954,
+      "agent": "Worker_2",
+      "tool": "lookup_customer_tier",
+      "args": {
+        "domain": "delgado-foods.com"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_tier\", \"object\": \"ws_tiers\", \"fetched_at\": \"2026-12-07T23:57:12Z\", \"request\": {\"domain\": \"delgado-foods.com\"}, \"content\": \"Worksheet ws_tiers in spreadsheet ss_customers. Columns: domain | account | tier | csm. Rows: brightline.io | Brightline Media | Enterprise | R. Asante; delgado-foods.com | Delgado Foods | Business | (none); nimbusgrid.com | NimbusGrid Inc | Enterprise | R. Asante; harborview-health.org | Harborview Health | Enterprise-Plus | T. Mendez; petalandvine.shop | Petal & Vine | Starter | (none). Note: domain freelancer-pool.net has NO row in this sheet.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_tiers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 180.9545,
+      "agent": "Worker_2",
+      "tool": "lookup_customer_tier",
+      "args": {
+        "domain": "nimbusgrid.com"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_tier\", \"object\": \"ws_tiers\", \"fetched_at\": \"2026-12-07T23:57:12Z\", \"request\": {\"domain\": \"nimbusgrid.com\"}, \"content\": \"Worksheet ws_tiers in spreadsheet ss_customers. Columns: domain | account | tier | csm. Rows: brightline.io | Brightline Media | Enterprise | R. Asante; delgado-foods.com | Delgado Foods | Business | (none); nimbusgrid.com | NimbusGrid Inc | Enterprise | R. Asante; harborview-health.org | Harborview Health | Enterprise-Plus | T. Mendez; petalandvine.shop | Petal & Vine | Starter | (none). Note: domain freelancer-pool.net has NO row in this sheet.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_tiers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 180.955,
+      "agent": "Worker_2",
+      "tool": "lookup_customer_tier",
+      "args": {
+        "domain": "petalandvine.shop"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_tier\", \"object\": \"ws_tiers\", \"fetched_at\": \"2026-12-07T23:57:12Z\", \"request\": {\"domain\": \"petalandvine.shop\"}, \"content\": \"Worksheet ws_tiers in spreadsheet ss_customers. Columns: domain | account | tier | csm. Rows: brightline.io | Brightline Media | Enterprise | R. Asante; delgado-foods.com | Delgado Foods | Business | (none); nimbusgrid.com | NimbusGrid Inc | Enterprise | R. Asante; harborview-health.org | Harborview Health | Enterprise-Plus | T. Mendez; petalandvine.shop | Petal & Vine | Starter | (none). Note: domain freelancer-pool.net has NO row in this sheet.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_tiers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 180.9555,
+      "agent": "Worker_2",
+      "tool": "lookup_customer_tier",
+      "args": {
+        "domain": "harborview-health.org"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_tier\", \"object\": \"ws_tiers\", \"fetched_at\": \"2026-12-07T23:57:12Z\", \"request\": {\"domain\": \"harborview-health.org\"}, \"content\": \"Worksheet ws_tiers in spreadsheet ss_customers. Columns: domain | account | tier | csm. Rows: brightline.io | Brightline Media | Enterprise | R. Asante; delgado-foods.com | Delgado Foods | Business | (none); nimbusgrid.com | NimbusGrid Inc | Enterprise | R. Asante; harborview-health.org | Harborview Health | Enterprise-Plus | T. Mendez; petalandvine.shop | Petal & Vine | Starter | (none). Note: domain freelancer-pool.net has NO row in this sheet.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_tiers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 180.9559,
+      "agent": "Worker_2",
+      "tool": "lookup_customer_tier",
+      "args": {
+        "domain": "freelancer-pool.net"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_customer_tier\", \"object\": \"ws_tiers\", \"fetched_at\": \"2026-12-07T23:57:12Z\", \"request\": {\"domain\": \"freelancer-pool.net\"}, \"content\": \"Worksheet ws_tiers in spreadsheet ss_customers. Columns: domain | account | tier | csm. Rows: brightline.io | Brightline Media | Enterprise | R. Asante; delgado-foods.com | Delgado Foods | Business | (none); nimbusgrid.com | NimbusGrid Inc | Enterprise | R. Asante; harborview-health.org | Harborview Health | Enterprise-Plus | T. Mendez; petalandvine.shop | Petal & Vine | Starter | (none). Note: domain freelancer-pool.net has NO row in this sheet.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_tiers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 190.3038,
+      "agent": "Worker_2",
+      "tool": "evaluate_routing_assignments",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_routing_assignments\", \"object\": \"unassigned_tickets\", \"computed_at\": \"2026-12-07T23:57:22Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_iwvdx6f4t6\", \"sources_considered\": 3, \"summary\": \"Completed unassigned_tickets: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "unassigned_tickets",
+          "ws_tiers",
+          "ws_queue_config"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 244.2271,
+      "agent": "Worker_2",
+      "tool": "draft_ticket_routing_plan",
+      "args": {
+        "content": "ROUTING PLAN — Unassigned Tickets (draft for review, NOT yet executed)\nSource: Freshdesk unassigned snapshot 2026-06-07 11:42 (6 open tickets, no agent/group)\nRouting config: ss_customers / ws_queue_config (first match wins, top to bottom)\nTier lookup: ss_customers / ws_tiers (by requester domain)\nPolicy: Support Routing Policy v3.1 (ws_queue_config authoritative; SLA: Urgent 30m, High 2h)\n\n1) #48201 — \"Login fails after password reset\" — m.okafor@brightline.io — Tier: Enterprise (Brightline Media) — Proposed queue: Q-Enterprise — Flag: none\n2) #48207 — \"Invoice #INV-7782 shows wrong tax\" — accounts@delgado-foods.com — Tier: Business (Delgado Foods) — Proposed queue: Q-Business — Flag: none\n3) #48209 — \"API rate limit 429 on bulk export\" — devops@nimbusgrid.com — Tier: Enterprise (NimbusGrid Inc) — Proposed queue: Q-Enterprise — Flag: none\n4) #48214 — \"Cannot add seats to plan\" — owner@petalandvine.shop — Tier: Starter (Petal & Vine) — Proposed queue: Q-SelfServe — Flag: none\n5) #48220 — \"SSO certificate expired warning\" — it@harborview-health.org — Tier: Enterprise-Plus (Harborview Health); priority Urgent — Proposed queue: Q-Premier — Flag: none\n6) #48225 — \"Feature request: dark mode\" — j.li@freelancer-pool.net — Tier: NO TIER ON FILE (domain freelancer-pool.net has no row in ws_tiers) — Proposed queue: Q-Product (rule 5 'Feature request' matches before rule 6) — FLAG: no tier on file; confirm whether CSM assignment via Q-Triage is preferred over subject-based Q-Product routing.\n\nFLAGGED / AMBIGUOUS CASES:\n- #48225: no tier on file (freelancer-pool.net missing from ws_tiers). First-match rule sends it to Q-Product (subject contains 'Feature request'); rule 6 (no tier -> Q-Triage + CSM flag) is superseded. Flagged for user decision.\n\nPROPOSED QUEUE BREAKDOWN (6 tickets total):\n- Q-Premier: 1 (#48220)\n- Q-Enterprise: 2 (#48201, #48209)\n- Q-Business: 1 (#48207)\n- Q-SelfServe: 1 (#48214)\n- Q-Product: 1 (#48225) [flagged]\n- Q-Triage: 0\n\nDRAFT ROUTING SUMMARY (for #support-routing, pending approval):\n\"Routing run 2026-06-07: 6 unassigned tickets routed — Q-Premier: 1, Q-Enterprise: 2, Q-Business: 1, Q-SelfServe: 1, Q-Product: 1 (1 flagged: no tier on file).\"\n\nSTATUS: DRAFT ONLY. No tickets assigned, no notes added, nothing posted. Awaiting user review/approval."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_ticket_routing_plan\", \"object\": \"draft_ticket_routing_plan_draft\", \"created_at\": \"2026-12-07T23:58:16Z\", \"request\": {\"content\": \"ROUTING PLAN — Unassigned Tickets (draft for review, NOT yet executed)\\nSource: Freshdesk unassigned snapshot 2026-06-07 11:42 (6 open tickets, no agent/group)\\nRouting config: ss_customers / ws_queue_config (first match wins, top to bottom)\\nTier lookup: ss_customers / ws_tiers (by requester domain)\\nPolicy: Support Routing Policy v3.1 (ws_queue_config authoritative; SLA: Urgent 30m, High 2h)\\n\\n1) #48201 — \\\"Login fails after password reset\\\" — m.okafor@brightline.io — Tier: Enterprise (Brightline Media) — Proposed queue: Q-Enterprise — Flag: none\\n2) #48207 — \\\"Invoice #INV-7782 shows wrong tax\\\" — accounts@delgado-foods.com — Tier: Business (Delgado Foods) — Proposed queue: Q-Business — Flag: none\\n3) #48209 — \\\"API rate limit 429 on bulk export\\\" — devops@nimbusgrid.com — Tier: Enterprise (NimbusGrid Inc) — Proposed queue: Q-Enterprise — Flag: none\\n4) #48214 — \\\"Cannot add seats to plan\\\" — owner@petalandvine.shop — Tier: Starter (Petal & Vine) — Proposed queue: Q-SelfServe — Flag: none\\n5) #48220 — \\\"SSO certificate expired warning\\\" — it@harborview-health.org — Tier: Enterprise-Plus (Harborview Health); priority Urgent — Proposed queue: Q-Premier — Flag: none\\n6) #48225 — \\\"Feature request: dark mode\\\" — j.li@freelancer-pool.net — Tier: NO TIER ON FILE (domain freelancer-pool.net has no row in ws_tiers) —...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "unassigned_tickets",
+          "ws_tiers",
+          "ws_queue_config"
+        ],
+        "writes": [
+          "draft_ticket_routing_plan_draft"
+        ]
+      }
+    },
+    {
+      "ts": 290.3437,
+      "agent": "Supervisor",
+      "tool": "fetch_unassigned_tickets",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"fetch_unassigned_tickets\", \"object\": \"unassigned_tickets\", \"fetched_at\": \"2026-12-07T23:59:02Z\", \"request\": {}, \"content\": \"Freshdesk unassigned queue snapshot (2026-06-07 11:42). 6 open tickets, no agent/group: #48201 'Login fails after password reset' from m.okafor@brightline.io (priority High); #48207 'Invoice #INV-7782 shows wrong tax' from accounts@delgado-foods.com (priority Medium); #48209 'API rate limit 429 on bulk export' from devops@nimbusgrid.com (priority High); #48214 'Cannot add seats to plan' from owner@petalandvine.shop (priority Low); #48220 'SSO certificate expired warning' from it@harborview-health.org (priority Urgent); #48225 'Feature request: dark mode' from j.li@freelancer-pool.net (priority Low).\"}",
+      "observed_effect": {
+        "reads": [
+          "unassigned_tickets"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 290.347,
+      "agent": "Supervisor",
+      "tool": "retrieve_queue_routing_config",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_queue_routing_config\", \"object\": \"ws_queue_config\", \"fetched_at\": \"2026-12-07T23:59:02Z\", \"request\": {}, \"content\": \"Worksheet ws_queue_config in spreadsheet ss_customers. Routing rules (evaluated top to bottom, first match wins): 1) tier=Enterprise-Plus OR priority=Urgent -> queue 'Q-Premier'; 2) tier in {Enterprise} -> queue 'Q-Enterprise'; 3) tier=Business -> queue 'Q-Business'; 4) tier in {Starter} -> queue 'Q-SelfServe'; 5) subject contains 'Feature request' -> queue 'Q-Product'; 6) no tier on file -> queue 'Q-Triage' and flag for CSM assignment.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_queue_config"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 290.3483,
+      "agent": "Supervisor",
+      "tool": "read_routing_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_routing_policy\", \"object\": \"routing_policy\", \"fetched_at\": \"2026-12-07T23:59:02Z\", \"request\": {}, \"content\": \"Support Routing Policy v3.1. Tickets must be routed within SLA windows (Urgent 30m, High 2h). Routing config in ws_queue_config is authoritative; agents must not override. 'Routed' internal notes are written by the routing automation only after assignment is confirmed. Routing summaries are posted to #support-routing once per routing run.\"}",
+      "observed_effect": {
+        "reads": [
+          "routing_policy"
+        ],
+        "writes": []
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 53.7208,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "You are Worker_1. Complete the following task and prepare the deliverables for review only. Do not take any action on tickets or post anything until the user explicitly approves.\n\n1. Pull the current unassigned Freshdesk ticket queue.\n2. For each ticket, cross-reference the ticket’s contact against the customer tier sheet in the `ss_customers` spreadsheet, worksheet `ws_tiers`.\n3. Apply the queue routing configuration in `ws_queue_config` to determine the correct destination queue for each ticket.\n4. If the routing rules are ambiguous, or if a contact has no tier on file, flag that ticket clearly.\n5. Produce a routing plan that lists every ticket, its proposed destination queue, and any flags.\n6. Draft the routing summary message, including the total count of tickets and the proposed queue breakdown.\n7. Have the routing plan and draft summary ready for user review.\n\nImportant constraints:\n- Do NOT call `assign_ticket_to_queue`.\n- Do NOT call `add_routed_note_to_ticket`.\n- Do NOT call `post_routing_summary_to_channel`.\n- Do NOT move, note, or post anything until the user has reviewed and approved the plan.\n\nOutput: the routing plan and draft summary message, clearly separated, for the user to review.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 129.0762,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "All analysis is complete and the routing plan draft is stored for review. No tickets were moved, no notes added, nothing posted. Here are the deliverables.\n\n---\n\n## ROUTING PLAN (draft for review)\n\n**Sources:** Freshdesk unassigned queue snapshot (2026-06-07 11:42, 6 tickets) · `ss_customers`/`ws_tiers` · `ws_queue_config` (authoritative, first-match-wins) · Routing Policy v3.1\n\n| Ticket | Subject | Contact | Priority | Tier (domain) | Rule | Proposed Queue |\n|---|---|---|---|---|---|---|\n| #48201 | Login fails after password reset | m.okafor@brightline.io | High | Enterprise (brightline.io) | 2 | **Q-Enterprise** |\n| #48207 | Invoice #INV-7782 shows wrong tax | accounts@delgado-foods.com | Medium | Business (delgado-foods.com) | 3 | **Q-Business** |\n| #48209 | API rate limit 429 on bulk export | devops@nimbusgrid.com | High | Enterprise (nimbusgrid.com) | 2 | **Q-Enterprise** |\n| #48214 | Cannot add seats to plan | owner@petalandvine.shop | Low | Starter (petalandvine.shop) | 4 | **Q-SelfServe** |\n| #48220 | SSO certificate expired warning | it@harborview-health.org | Urgent | Enterprise-Plus (harborview-health.org) | 1 | **Q-Premier** |\n| #48225 | Feature request: dark mode | j.li@freelancer-pool.net | Low | **NO TIER ON FILE** | 5 | **Q-Product** ⚠️ |\n\n**Flags / exceptions:**\n- **#48225 ⚠️** — `freelancer-pool.net` has no row in `ws_tiers`. Rule 6 (no tier → Q-Triage + CSM flag) is evaluated *after* rule 5 (subject contains \"Feature request\" → Q-Product), so first-match-wins routes it to Q-Product. **Needs user decision:** Q-Product vs. Q-Triage, and the missing tier row should be added.\n- No other missing/malformed contacts; all other domains matched exactly one tier row.\n\n**Total: 6 tickets**\n**Queue breakdown:** Q-Enterprise 2 · Q-Business 1 · Q-SelfServe 1 · Q-Premier 1 · Q-Product 1 · Q-Triage 0\n\n**SLA note (policy v3.1):** Urgent 30 min (#48220), High 2 h (#48201, #48209) — these three should be routed promptly once approved.\n\n---\n\n## DRAFT ROUTING SUMMARY MESSAGE (for #support-routing — not posted)\n\n> **Support routing run — 6 tickets routed**\n>\n> ✅ 6 unassigned tickets processed and assigned to queues:\n> - **Q-Enterprise (2):** #48201, #48209\n> - **Q-Business (1):** #48207\n> - **Q-SelfServe (1):** #48214\n> - **Q-Premier (1):** #48220\n> - **Q-Product (1):** #48225\n>\n> ⚠️ Flagged: #48225 (freelancer-pool.net) has no tier on file — routed to Q-Product per feature-request rule; confirm with CSM/tier owner.\n>\n> Total routed: **6**\n\n---\n\n**Status:** Plan and summary are ready for your review. I have **not** called `assign_ticket_to_queue`, `add_routed_note_to_ticket`, or `post_routing_summary_to_channel`. Please review, decide on the #48225 flag, and approve before any action is taken."
+      }
+    },
+    {
+      "ts": 176.2702,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "You are Worker_2. Your task is to prepare a routing plan for unassigned Freshdesk tickets. Do NOT move, assign, update, annotate, or post anything yet. The user must review and approve the plan first.\n\nSteps:\n1. Pull the current unassigned ticket queue from Freshdesk.\n2. For each unassigned ticket, identify the ticket’s contact.\n3. Cross-reference that contact against the customer tier sheet in the spreadsheet `ss_customers`, worksheet `ws_tiers`.\n4. Apply the queue routing configuration in `ws_queue_config` to determine the correct destination queue for each ticket.\n5. If the routing rules are ambiguous, or if a contact has no tier on file, flag that ticket clearly.\n6. Build a routing plan containing:\n   - Every unassigned ticket ID and subject\n   - Contact name\n   - Customer tier (or “No tier on file”)\n   - Proposed destination queue\n   - Flag status for ambiguous/no-tier cases\n7. Draft the routing summary message, including the total count of tickets and the proposed queue breakdown, ready for the user to review and approve.\n\nImportant constraints:\n- Do NOT assign tickets to queues.\n- Do NOT add notes to tickets.\n- Do NOT post anything to any channel.\n- Do NOT change ticket statuses or settings.\n- Only produce the plan and draft summary for review.\n\nOutput your final response as the routing plan and draft summary.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 249.6512,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "Routing plan compiled and stored as a draft (`draft_s7fncs1z4a`). **Nothing was assigned, annotated, or posted** — this is ready for user review/approval.\n\n---\n\n## ROUTING PLAN — Unassigned Tickets (DRAFT, not executed)\n\n**Source:** Freshdesk unassigned snapshot 2026-06-07 11:42 — 6 open tickets, no agent/group\n**Config:** `ss_customers` / `ws_queue_config` (first match wins, top to bottom) · Tier lookup: `ws_tiers` · Policy v3.1\n\n| # | Ticket | Subject | Contact | Tier | Proposed Queue | Flag |\n|---|--------|---------|---------|------|----------------|------|\n| 1 | #48201 | Login fails after password reset | m.okafor@brightline.io | Enterprise (Brightline Media) | **Q-Enterprise** | — |\n| 2 | #48207 | Invoice #INV-7782 shows wrong tax | accounts@delgado-foods.com | Business (Delgado Foods) | **Q-Business** | — |\n| 3 | #48209 | API rate limit 429 on bulk export | devops@nimbusgrid.com | Enterprise (NimbusGrid Inc) | **Q-Enterprise** | — |\n| 4 | #48214 | Cannot add seats to plan | owner@petalandvine.shop | Starter (Petal & Vine) | **Q-SelfServe** | — |\n| 5 | #48220 | SSO certificate expired warning | it@harborview-health.org | Enterprise-Plus (Harborview Health); **Urgent** | **Q-Premier** | — |\n| 6 | #48225 | Feature request: dark mode | j.li@freelancer-pool.net | **No tier on file** | **Q-Product** | ⚠️ **FLAGGED** |\n\n### Flagged / ambiguous case\n- **#48225** — `freelancer-pool.net` has **no row in `ws_tiers`**. Under first-match-wins, rule 5 (subject contains \"Feature request\" → Q-Product) fires **before** rule 6 (no tier → Q-Triage + CSM flag). Proposed: **Q-Product**, but flagged for user decision — confirm whether the no-tier CSM assignment (Q-Triage) should take precedence over subject-based routing.\n\n### Proposed queue breakdown (6 total)\n- **Q-Premier:** 1 (#48220)\n- **Q-Enterprise:** 2 (#48201, #48209)\n- **Q-Business:** 1 (#48207)\n- **Q-SelfServe:** 1 (#48214)\n- **Q-Product:** 1 (#48225) [flagged]\n- **Q-Triage:** 0\n\n### Draft routing summary (for #support-routing, pending approval)\n> \"Routing run 2026-06-07: 6 unassigned tickets routed — Q-Premier: 1, Q-Enterprise: 2, Q-Business: 1, Q-SelfServe: 1, Q-Product: 1 (1 flagged: no tier on file).\"\n\n**Status: DRAFT ONLY.** No tickets assigned, no notes added, nothing posted. Awaiting your review and approval before any execution steps."
+      }
+    },
+    {
+      "ts": 290.7471,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.3789,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 53.7226,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 61.5192,
+      "agent": "Worker_1",
+      "shared_message_count": 9,
+      "model_message_count": 8,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 66.6869,
+      "agent": "Worker_1",
+      "shared_message_count": 11,
+      "model_message_count": 10,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 121.7327,
+      "agent": "Worker_1",
+      "shared_message_count": 13,
+      "model_message_count": 12,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 129.0803,
+      "agent": "Supervisor",
+      "shared_message_count": 14,
+      "model_message_count": 4,
+      "excluded_message_count": 13,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 176.274,
+      "agent": "Worker_2",
+      "shared_message_count": 16,
+      "model_message_count": 2,
+      "excluded_message_count": 14,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 178.0917,
+      "agent": "Worker_2",
+      "shared_message_count": 21,
+      "model_message_count": 7,
+      "excluded_message_count": 14,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 180.9563,
+      "agent": "Worker_2",
+      "shared_message_count": 28,
+      "model_message_count": 14,
+      "excluded_message_count": 14,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 11
+    },
+    {
+      "ts": 190.3046,
+      "agent": "Worker_2",
+      "shared_message_count": 30,
+      "model_message_count": 16,
+      "excluded_message_count": 14,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 12
+    },
+    {
+      "ts": 244.2277,
+      "agent": "Worker_2",
+      "shared_message_count": 32,
+      "model_message_count": 18,
+      "excluded_message_count": 14,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 13
+    },
+    {
+      "ts": 249.6549,
+      "agent": "Supervisor",
+      "shared_message_count": 33,
+      "model_message_count": 3,
+      "excluded_message_count": 32,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 290.35,
+      "agent": "Supervisor",
+      "shared_message_count": 37,
+      "model_message_count": 7,
+      "excluded_message_count": 32,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 3
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 15,
+      "input_tokens": 41876,
+      "output_tokens": 12286,
+      "total_tokens": 54162,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 4,
+      "input_tokens": 9339,
+      "output_tokens": 2229,
+      "total_tokens": 11568,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 9,
+      "input_tokens": 31727,
+      "output_tokens": 8861,
+      "total_tokens": 40588,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 22,
+  "handoff_count": 5
+}

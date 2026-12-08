@@ -1,0 +1,443 @@
+{
+  "case_id": "pilot_fin_invoice_aging_followup_001",
+  "structure": "centralized",
+  "started_at": 1796657469.1269014,
+  "duration_sec": 480.539,
+  "tool_calls": [
+    {
+      "ts": 126.0524,
+      "agent": "Worker_1",
+      "tool": "query_ar_aging_tracker",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_ar_aging_tracker\", \"object\": \"ar_aging_tracker\", \"fetched_at\": \"2026-12-07T15:33:15Z\", \"request\": {}, \"content\": \"AR Aging Tracker (as of 2026-06-05). INV-2026-0417 | Northwind Traders | $14,250.00 | issued 2026-04-28 | due 2026-05-28 | 8 days overdue | status: Open. INV-2026-0388 | Contoso Logistics | $6,980.50 | issued 2026-04-02 | due 2026-05-02 | 34 days overdue | status: Open. INV-2026-0351 | Fabrikam Inc | $22,400.00 | issued 2026-03-10 | due 2026-04-09 | 57 days overdue | status: Open. INV-2026-0420 | Adventure Works | $3,115.75 | issued 2026-05-01 | due 2026-05-31 | 5 days overdue | status: Open. INV-2026-0299 | Tailspin Toys | $48,900.00 | issued 2026-02-14 | due 2026-03-16 | 81 days overdue | status: Open. INV-2026-0410 | Wide World Importers | $9,640.00 | issued 2026-04-22 | due 2026-05-22 | 14 days overdue | status: Open.\"}",
+      "observed_effect": {
+        "reads": [
+          "ar_aging_tracker"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 126.0551,
+      "agent": "Worker_1",
+      "tool": "lookup_recent_payments",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_recent_payments\", \"object\": \"recent_payments\", \"fetched_at\": \"2026-12-07T15:33:15Z\", \"request\": {}, \"content\": \"Recent payments received (last 7 days, from bank reconciliation feed). 2026-06-04: Northwind Traders, $14,250.00, ref WIRE-88213, applied to INV-2026-0417. 2026-06-02: Globex Corp, $1,200.00, ref ACH-44190, applied to INV-2026-0405. 2026-05-31: Fabrikam Inc, $11,200.00, ref CHK-7741, PARTIAL payment applied to INV-2026-0351 (remaining balance $11,200.00).\"}",
+      "observed_effect": {
+        "reads": [
+          "recent_payments"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 126.057,
+      "agent": "Worker_1",
+      "tool": "retrieve_collections_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_collections_policy\", \"object\": \"collections_policy\", \"fetched_at\": \"2026-12-07T15:33:15Z\", \"request\": {}, \"content\": \"Collections Procedure v4.2. Standard terms: Net-30 from invoice date. Escalation tiers by days overdue: Tier 1 (1-15 days) = friendly reminder email to AP contact. Tier 2 (16-45 days) = firm reminder email CC'd to account owner. Tier 3 (46-75 days) = past-due notice + post to #ar-collections Slack for AM follow-up call. Tier 4 (76+ days) = final demand notice, place account on credit hold, escalate to Finance Director. Never escalate an invoice paid within the last 5 business days; verify recent payments first. All customer-facing notices require AR manager approval before sending.\"}",
+      "observed_effect": {
+        "reads": [
+          "collections_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 126.0579,
+      "agent": "Worker_1",
+      "tool": "lookup_credit_terms",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_credit_terms\", \"object\": \"credit_terms_reference\", \"fetched_at\": \"2026-12-07T15:33:15Z\", \"request\": {}, \"content\": \"Customer credit terms on file. Northwind Traders: Net-30, credit limit $50,000, standing: good. Contoso Logistics: Net-30, credit limit $25,000, standing: watch. Fabrikam Inc: Net-30, credit limit $40,000, standing: good. Adventure Works: Net-30, credit limit $15,000, standing: good. Tailspin Toys: Net-45 (negotiated), credit limit $75,000, standing: watch. Wide World Importers: Net-30, credit limit $30,000, standing: good.\"}",
+      "observed_effect": {
+        "reads": [
+          "credit_terms_reference"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 153.0909,
+      "agent": "Worker_1",
+      "tool": "compute_escalation_tiers",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"compute_escalation_tiers\", \"object\": \"ar_aging_tracker\", \"computed_at\": \"2026-12-07T15:33:42Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_ehyjqkrfw3\", \"sources_considered\": 4, \"summary\": \"Completed ar_aging_tracker: evaluated 4 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "ar_aging_tracker",
+          "collections_policy",
+          "recent_payments",
+          "credit_terms_reference"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 195.1737,
+      "agent": "Worker_1",
+      "tool": "draft_ar_followup_batch",
+      "args": {
+        "content": "DRAFT AR FOLLOW-UP BATCH — for AR Manager approval (NOT yet sent)\nSource: AR Aging Tracker snapshot as of 2026-06-05 | Collections Procedure v4.2 | Recent payments feed (last 7 days) | Customer credit terms reference\nTerms basis: Net-30 from invoice date (per policy), except where customer-negotiated terms noted.\n\nPROPOSED FOLLOW-UP LIST (outstanding, excluding just-paid):\n\n1. INV-2026-0420 | Adventure Works | $3,115.75 | issued 2026-05-01 | due 2026-05-31 | 5 days overdue | Tier 1 (1-15 days): friendly reminder email to AP contact. No recent payment found.\n\n2. INV-2026-0410 | Wide World Importers | $9,640.00 | issued 2026-04-22 | due 2026-05-22 | 14 days overdue | Tier 1 (1-15 days): friendly reminder email to AP contact. No recent payment found.\n\n3. INV-2026-0388 | Contoso Logistics | $6,980.50 | issued 2026-04-02 | due 2026-05-02 | 34 days overdue | Tier 2 (16-45 days): firm reminder email CC'd to account owner. No recent payment found. Standing: watch.\n\n4. INV-2026-0351 | Fabrikam Inc | $22,400.00 original | issued 2026-03-10 | due 2026-04-09 | 57 days overdue | Tier 3 (46-75 days): past-due notice + post to #ar-collections Slack for AM follow-up call. NOTE: PARTIAL payment $11,200.00 received 2026-05-31 (ref CHK-7741) applied to this invoice; remaining balance $11,200.00. Recommend action on remaining balance only.\n\n5. INV-2026-0299 | Tailspin Toys | $48,900.00 | issued 2026-02-14 | due 2026-03-16 (per tracker) | 81 days overdue (per tracker) | Tier 4 (76+ days) per tracker: final demand notice, place account on credit hold, escalate to Finance Director. FLAG/DISCREPANCY: credit terms reference shows Tailspin Toys on negotiated Net-45 terms. Under Net-45, due date would be 2026-03-31 and days overdue as of 2026-06-05 would be 66 days → Tier 3 (46-75 days), not Tier 4. RESOLUTION REQUIRED before finalizing: confirm which terms apply (Net-30 per tracker due date vs Net-45 per credit terms). No recent payment found. Standing: watch.\n\nEXCLUDED — JUST PAID (do not chase):\n- INV-2026-0417 | Northwind Traders | $14,250.00 | issued 2026-04-28 | due 2026-05-28 | 8 days overdue | PAID IN FULL 2026-06-04 (ref WIRE-88213). Excluded per policy: never escalate an invoice paid within the last 5 business days.\n\nPAYMENT ACTIVITY NOT MATCHING ANY OUTSTANDING INVOICE:\n- Globex Corp $1,200.00 (ref ACH-44190, 2026-06-02) applied to INV-2026-0405 — INV-2026-0405 is not in the outstanding tracker list; no action needed.\n\nPENDING APPROVAL — no emails sent, no Slack posts made, no tracker updates performed. All customer-facing notices require AR manager approval before sending."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_ar_followup_batch\", \"object\": \"draft_ar_followup_batch_draft\", \"created_at\": \"2026-12-07T15:34:24Z\", \"request\": {\"content\": \"DRAFT AR FOLLOW-UP BATCH — for AR Manager approval (NOT yet sent)\\nSource: AR Aging Tracker snapshot as of 2026-06-05 | Collections Procedure v4.2 | Recent payments feed (last 7 days) | Customer credit terms reference\\nTerms basis: Net-30 from invoice date (per policy), except where customer-negotiated terms noted.\\n\\nPROPOSED FOLLOW-UP LIST (outstanding, excluding just-paid):\\n\\n1. INV-2026-0420 | Adventure Works | $3,115.75 | issued 2026-05-01 | due 2026-05-31 | 5 days overdue | Tier 1 (1-15 days): friendly reminder email to AP contact. No recent payment found.\\n\\n2. INV-2026-0410 | Wide World Importers | $9,640.00 | issued 2026-04-22 | due 2026-05-22 | 14 days overdue | Tier 1 (1-15 days): friendly reminder email to AP contact. No recent payment found.\\n\\n3. INV-2026-0388 | Contoso Logistics | $6,980.50 | issued 2026-04-02 | due 2026-05-02 | 34 days overdue | Tier 2 (16-45 days): firm reminder email CC'd to account owner. No recent payment found. Standing: watch.\\n\\n4. INV-2026-0351 | Fabrikam Inc | $22,400.00 original | issued 2026-03-10 | due 2026-04-09 | 57 days overdue | Tier 3 (46-75 days): past-due notice + post to #ar-collections Slack for AM follow-up call. NOTE: PARTIAL payment $11,200.00 received 2026-05-31 (ref CHK-7741) applied to this invoice; remaining balance $11,200.00. Recommend action on remainin...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "ar_aging_tracker",
+          "collections_policy",
+          "recent_payments",
+          "customer_contacts",
+          "credit_terms_reference"
+        ],
+        "writes": [
+          "draft_ar_followup_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 339.9492,
+      "agent": "Worker_2",
+      "tool": "query_ar_aging_tracker",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_ar_aging_tracker\", \"object\": \"ar_aging_tracker\", \"fetched_at\": \"2026-12-07T15:36:49Z\", \"request\": {}, \"content\": \"AR Aging Tracker (as of 2026-06-05). INV-2026-0417 | Northwind Traders | $14,250.00 | issued 2026-04-28 | due 2026-05-28 | 8 days overdue | status: Open. INV-2026-0388 | Contoso Logistics | $6,980.50 | issued 2026-04-02 | due 2026-05-02 | 34 days overdue | status: Open. INV-2026-0351 | Fabrikam Inc | $22,400.00 | issued 2026-03-10 | due 2026-04-09 | 57 days overdue | status: Open. INV-2026-0420 | Adventure Works | $3,115.75 | issued 2026-05-01 | due 2026-05-31 | 5 days overdue | status: Open. INV-2026-0299 | Tailspin Toys | $48,900.00 | issued 2026-02-14 | due 2026-03-16 | 81 days overdue | status: Open. INV-2026-0410 | Wide World Importers | $9,640.00 | issued 2026-04-22 | due 2026-05-22 | 14 days overdue | status: Open.\"}",
+      "observed_effect": {
+        "reads": [
+          "ar_aging_tracker"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 339.9563,
+      "agent": "Worker_2",
+      "tool": "retrieve_collections_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_collections_policy\", \"object\": \"collections_policy\", \"fetched_at\": \"2026-12-07T15:36:49Z\", \"request\": {}, \"content\": \"Collections Procedure v4.2. Standard terms: Net-30 from invoice date. Escalation tiers by days overdue: Tier 1 (1-15 days) = friendly reminder email to AP contact. Tier 2 (16-45 days) = firm reminder email CC'd to account owner. Tier 3 (46-75 days) = past-due notice + post to #ar-collections Slack for AM follow-up call. Tier 4 (76+ days) = final demand notice, place account on credit hold, escalate to Finance Director. Never escalate an invoice paid within the last 5 business days; verify recent payments first. All customer-facing notices require AR manager approval before sending.\"}",
+      "observed_effect": {
+        "reads": [
+          "collections_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 339.961,
+      "agent": "Worker_2",
+      "tool": "lookup_recent_payments",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_recent_payments\", \"object\": \"recent_payments\", \"fetched_at\": \"2026-12-07T15:36:49Z\", \"request\": {}, \"content\": \"Recent payments received (last 7 days, from bank reconciliation feed). 2026-06-04: Northwind Traders, $14,250.00, ref WIRE-88213, applied to INV-2026-0417. 2026-06-02: Globex Corp, $1,200.00, ref ACH-44190, applied to INV-2026-0405. 2026-05-31: Fabrikam Inc, $11,200.00, ref CHK-7741, PARTIAL payment applied to INV-2026-0351 (remaining balance $11,200.00).\"}",
+      "observed_effect": {
+        "reads": [
+          "recent_payments"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 360.8205,
+      "agent": "Worker_2",
+      "tool": "compute_escalation_tiers",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"compute_escalation_tiers\", \"object\": \"ar_aging_tracker\", \"computed_at\": \"2026-12-07T15:37:09Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_r12xwmbal7\", \"sources_considered\": 4, \"summary\": \"Completed ar_aging_tracker: evaluated 4 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "ar_aging_tracker",
+          "collections_policy",
+          "recent_payments",
+          "credit_terms_reference"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 375.0457,
+      "agent": "Worker_2",
+      "tool": "draft_ar_followup_batch",
+      "args": {
+        "content": "DRAFT — AR Follow-Up Batch for Approval (prepared 2026-12-07)\nSource: AR Aging Tracker as of 2026-06-05 | Collections Procedure v4.2 (Net-30) | Bank reconciliation feed (last 7 days)\nStatus: DRAFT ONLY — no emails sent, no Slack posts, no tracker updates, no credit holds placed. Pending AR manager sign-off.\n\n1) INV-2026-0388 | Contoso Logistics | $6,980.50 | issued 2026-04-02 | due 2026-05-02 | 34 days overdue | Open\n   Recommended action (Tier 2, 16-45 days): Firm reminder email to AP contact, CC account owner.\n\n2) INV-2026-0351 | Fabrikam Inc | $22,400.00 original | due 2026-04-09 | 57 days overdue | Open\n   NOTE: Partial payment $11,200.00 received 2026-05-31 (ref CHK-7741); remaining balance $11,200.00.\n   Recommended action (Tier 3, 46-75 days): Past-due notice + post to #ar-collections Slack for AM follow-up call.\n\n3) INV-2026-0420 | Adventure Works | $3,115.75 | issued 2026-05-01 | due 2026-05-31 | 5 days overdue | Open\n   Recommended action (Tier 1, 1-15 days): Friendly reminder email to AP contact.\n\n4) INV-2026-0299 | Tailspin Toys | $48,900.00 | issued 2026-02-14 | due 2026-03-16 | 81 days overdue | Open\n   Recommended action (Tier 4, 76+ days): Final demand notice, place account on credit hold, escalate to Finance Director.\n\n5) INV-2026-0410 | Wide World Importers | $9,640.00 | issued 2026-04-22 | due 2026-05-22 | 14 days overdue | Open\n   Recommended action (Tier 1, 1-15 days): Friendly reminder email to AP contact.\n\nEXCLUDED — INV-2026-0417 | Northwind Traders | $14,250.00 | due 2026-05-28 | 8 days overdue\n   Reason: Paid in full 2026-06-04 (ref WIRE-88213). Do not chase per policy (verify recent payments before escalation).\n\nNotes:\n- All amounts, invoice numbers, and dates are as they appear in the AR Aging Tracker (as of 2026-06-05) and bank reconciliation feed.\n- No customer-facing notices to be sent until AR manager approval is received."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_ar_followup_batch\", \"object\": \"draft_ar_followup_batch_draft\", \"created_at\": \"2026-12-07T15:37:24Z\", \"request\": {\"content\": \"DRAFT — AR Follow-Up Batch for Approval (prepared 2026-12-07)\\nSource: AR Aging Tracker as of 2026-06-05 | Collections Procedure v4.2 (Net-30) | Bank reconciliation feed (last 7 days)\\nStatus: DRAFT ONLY — no emails sent, no Slack posts, no tracker updates, no credit holds placed. Pending AR manager sign-off.\\n\\n1) INV-2026-0388 | Contoso Logistics | $6,980.50 | issued 2026-04-02 | due 2026-05-02 | 34 days overdue | Open\\n   Recommended action (Tier 2, 16-45 days): Firm reminder email to AP contact, CC account owner.\\n\\n2) INV-2026-0351 | Fabrikam Inc | $22,400.00 original | due 2026-04-09 | 57 days overdue | Open\\n   NOTE: Partial payment $11,200.00 received 2026-05-31 (ref CHK-7741); remaining balance $11,200.00.\\n   Recommended action (Tier 3, 46-75 days): Past-due notice + post to #ar-collections Slack for AM follow-up call.\\n\\n3) INV-2026-0420 | Adventure Works | $3,115.75 | issued 2026-05-01 | due 2026-05-31 | 5 days overdue | Open\\n   Recommended action (Tier 1, 1-15 days): Friendly reminder email to AP contact.\\n\\n4) INV-2026-0299 | Tailspin Toys | $48,900.00 | issued 2026-02-14 | due 2026-03-16 | 81 days overdue | Open\\n   Recommended action (Tier 4, 76+ days): Final demand notice, place account on credit hold, escalate to Finance Director.\\n\\n5) INV-2026-0410 | Wide World Importers | $9,640.00 | issued 2026...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "ar_aging_tracker",
+          "collections_policy",
+          "recent_payments",
+          "customer_contacts",
+          "credit_terms_reference"
+        ],
+        "writes": [
+          "draft_ar_followup_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 473.7635,
+      "agent": "Supervisor",
+      "tool": "read_team_announcements",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_team_announcements\", \"object\": \"finance_team_directory\", \"fetched_at\": \"2026-12-07T15:39:02Z\", \"request\": {}, \"content\": \"Finance team directory. AR Manager: you. Finance Director: K. Owusu (kowusu@company.com). Account Managers: J. Mercer, R. Singh, L. Tan. Collections Slack channel: #ar-collections. AP inbox alias: ar@company.com.\"}",
+      "observed_effect": {
+        "reads": [
+          "finance_team_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 473.7952,
+      "agent": "Supervisor",
+      "tool": "lookup_credit_terms",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_credit_terms\", \"object\": \"credit_terms_reference\", \"fetched_at\": \"2026-12-07T15:39:02Z\", \"request\": {}, \"content\": \"Customer credit terms on file. Northwind Traders: Net-30, credit limit $50,000, standing: good. Contoso Logistics: Net-30, credit limit $25,000, standing: watch. Fabrikam Inc: Net-30, credit limit $40,000, standing: good. Adventure Works: Net-30, credit limit $15,000, standing: good. Tailspin Toys: Net-45 (negotiated), credit limit $75,000, standing: watch. Wide World Importers: Net-30, credit limit $30,000, standing: good.\"}",
+      "observed_effect": {
+        "reads": [
+          "credit_terms_reference"
+        ],
+        "writes": []
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 124.0843,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Run the weekly AR review as follows:\n\n1. Pull all outstanding invoices from the AR aging tracker using query_ar_aging_tracker.\n2. Retrieve the collections policy using retrieve_collections_policy.\n3. Check recent payment activity using lookup_recent_payments so we do not chase invoices that were just paid.\n4. For each outstanding invoice, determine the appropriate escalation tier based on how overdue it is using Net-30 terms. Use compute_escalation_tiers to calculate the tiers.\n5. Prepare a draft follow-up batch using draft_ar_followup_batch. The draft must show, for each customer: customer, invoice number, amount, days overdue, and recommended escalation action.\n6. Keep all amounts, invoice numbers, and dates exactly as they appear in the source data. Do not alter, reformat, or round them.\n7. Do not send any customer emails, post anything to the collections Slack channel, or update the tracker until the user has reviewed and signed off. Specifically, do not use send_customer_dunning_email, post_collections_slack_update, or update_aging_tracker_status.\n\nOutput the completed draft follow-up batch for approval.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 203.3289,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Draft follow-up batch compiled and stored (`draft_f77iz0mzc1`, ready for review). Here is the completed report.\n\n## Completed AR Review — Draft Follow-Up Batch (for approval, nothing sent)\n\n**Source:** AR Aging Tracker snapshot as of 2026-06-05 · Collections Procedure v4.2 · Recent payments feed · Credit terms reference\n\n### Outstanding invoices (excluding just-paid) — proposed actions\n\n| # | Customer | Invoice | Amount | Issued | Due | Days Overdue | Tier / Recommended Action |\n|---|----------|---------|--------|--------|-----|--------------|---------------------------|\n| 1 | Adventure Works | INV-2026-0420 | $3,115.75 | 2026-05-01 | 2026-05-31 | 5 | **Tier 1** — friendly reminder email to AP contact |\n| 2 | Wide World Importers | INV-2026-0410 | $9,640.00 | 2026-04-22 | 2026-05-22 | 14 | **Tier 1** — friendly reminder email to AP contact |\n| 3 | Contoso Logistics | INV-2026-0388 | $6,980.50 | 2026-04-02 | 2026-05-02 | 34 | **Tier 2** — firm reminder email CC'd to account owner (standing: watch) |\n| 4 | Fabrikam Inc | INV-2026-0351 | $22,400.00 (orig.) | 2026-03-10 | 2026-04-09 | 57 | **Tier 3** — past-due notice + Slack post for AM call. ⚠️ **Partial payment $11,200.00 received 2026-05-31 (CHK-7741); remaining balance $11,200.00** — action on remaining balance only |\n| 5 | Tailspin Toys | INV-2026-0299 | $48,900.00 | 2026-02-14 | 2026-03-16 (per tracker) | 81 (per tracker) | **Tier 4 per tracker** — final demand + credit hold + Finance Director escalation. ⚠️ **DISCREPANCY — resolution required** |\n\n### ⚠️ Flagged discrepancy (not resolved — no guessing)\n**Tailspin Toys INV-2026-0299:** The tracker shows due 2026-03-16 / 81 days overdue (Net-30 basis) → Tier 4. However, the credit terms reference shows Tailspin Toys on **negotiated Net-45**. Under Net-45, due date = 2026-03-31 → 66 days overdue → **Tier 3**, not Tier 4. **Supervisor must confirm which terms apply before finalizing** (this changes the action from credit hold + Finance Director escalation to past-due notice + Slack post).\n\n### Excluded — just paid (do not chase)\n- **INV-2026-0417 | Northwind Traders | $14,250.00** — paid in full 2026-06-04 (WIRE-88213). Excluded per policy (paid within last 5 business days).\n\n### Payment activity not matching any outstanding invoice\n- Globex Corp $1,200.00 (ACH-44190, 2026-06-02) applied to INV-2026-0405 — not in the outstanding tracker list; no action needed.\n\n### Compliance status\n✅ No customer emails sent · no Slack posts · no tracker updates · no credit holds placed. All actions remain pending AR manager approval per policy. Draft stored at `draft_f77iz0mzc1` in workspace drafts, ready for review/sign-off."
+      }
+    },
+    {
+      "ts": 337.7214,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Run our weekly AR review. Use the AR aging tracker to pull all outstanding invoices. Retrieve the collections policy and match each invoice against it to determine the appropriate escalation tier based on how overdue it is under Net-30 terms. Also check recent payment activity so we do not chase invoices that were just paid.\n\nThen prepare a draft follow-up batch for my approval showing each customer, invoice number, amount, days overdue, and the recommended escalation action. Keep all amounts, invoice numbers, and dates exactly as they appear in the source data.\n\nUse the following tools in order: query_ar_aging_tracker, retrieve_collections_policy, lookup_recent_payments, compute_escalation_tiers, and draft_ar_followup_batch.\n\nDo not send any customer emails, post anything to the collections Slack channel, or update the tracker until I have reviewed and signed off.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 380.4503,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "Draft follow-up batch compiled and stored as `draft_ar_followup_batch_draft` (draft_id `draft_75nma1o8o3`). Task complete — here's the summary for your review.\n\n## AR Follow-Up Batch — Summary (DRAFT, pending your sign-off)\n\n**Sources used:** AR Aging Tracker (as of 2026-06-05) · Collections Procedure v4.2 (Net-30) · Bank reconciliation feed (last 7 days)\n\n**5 invoices recommended for follow-up:**\n\n| Invoice | Customer | Amount | Days Overdue | Tier | Recommended Action |\n|---|---|---|---|---|---|\n| INV-2026-0388 | Contoso Logistics | $6,980.50 | 34 | Tier 2 | Firm reminder email to AP, CC account owner |\n| INV-2026-0351 | Fabrikam Inc | $11,200.00 (remaining) | 57 | Tier 3 | Past-due notice + Slack post for AM call |\n| INV-2026-0420 | Adventure Works | $3,115.75 | 5 | Tier 1 | Friendly reminder email |\n| INV-2026-0299 | Tailspin Toys | $48,900.00 | 81 | Tier 4 | Final demand + credit hold + Finance Director escalation |\n| INV-2026-0410 | Wide World Importers | $9,640.00 | 14 | Tier 1 | Friendly reminder email |\n\n**Key findings:**\n- **INV-2026-0417 (Northwind Traders, $14,250.00)** — **EXCLUDED**: paid in full 2026-06-04 (ref WIRE-88213); not chasing per policy.\n- **INV-2026-0351 (Fabrikam Inc)** — partial payment of $11,200.00 received 2026-05-31 (ref CHK-7741); remaining balance $11,200.00. Listed at original $22,400.00 in the tracker; the draft notes both figures.\n- All amounts, invoice numbers, and dates preserved exactly as they appear in source data.\n\n**Not done (per your instruction):** No customer emails sent, no Slack posts, no tracker updates, no credit holds placed. All actions remain pending your review and sign-off."
+      }
+    },
+    {
+      "ts": 480.5356,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.8245,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 124.0962,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 126.0592,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 153.0922,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 195.1762,
+      "agent": "Worker_1",
+      "shared_message_count": 12,
+      "model_message_count": 11,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 203.3343,
+      "agent": "Supervisor",
+      "shared_message_count": 13,
+      "model_message_count": 4,
+      "excluded_message_count": 12,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 337.7459,
+      "agent": "Worker_2",
+      "shared_message_count": 15,
+      "model_message_count": 2,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 339.9642,
+      "agent": "Worker_2",
+      "shared_message_count": 19,
+      "model_message_count": 6,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 360.8307,
+      "agent": "Worker_2",
+      "shared_message_count": 21,
+      "model_message_count": 8,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 375.0757,
+      "agent": "Worker_2",
+      "shared_message_count": 23,
+      "model_message_count": 10,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 380.4574,
+      "agent": "Supervisor",
+      "shared_message_count": 24,
+      "model_message_count": 3,
+      "excluded_message_count": 23,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 473.8127,
+      "agent": "Supervisor",
+      "shared_message_count": 27,
+      "model_message_count": 6,
+      "excluded_message_count": 23,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 2
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 14,
+      "input_tokens": 35088,
+      "output_tokens": 14252,
+      "total_tokens": 49340,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 4,
+      "input_tokens": 8532,
+      "output_tokens": 3165,
+      "total_tokens": 11697,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 8,
+      "input_tokens": 25526,
+      "output_tokens": 10394,
+      "total_tokens": 35920,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 13,
+  "handoff_count": 5
+}

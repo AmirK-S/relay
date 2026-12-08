@@ -1,0 +1,435 @@
+{
+  "case_id": "pilot_fin_late_fee_001",
+  "structure": "centralized",
+  "started_at": 1796696229.3274198,
+  "duration_sec": 174.752,
+  "tool_calls": [
+    {
+      "ts": 53.4414,
+      "agent": "Worker_1",
+      "tool": "query_overdue_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_overdue_invoices\", \"object\": \"overdue invoices\", \"fetched_at\": \"2026-12-08T02:18:02Z\", \"request\": {}, \"content\": \"Overdue: INV-5501 Apex $3,000 (40 days late); INV-5510 Brio $1,200 (15 days — within grace period, no fee); INV-5518 Coral $4,500 (60 days, customer emailed proof of payment yesterday — verify before fee); INV-5524 Delta $800 (35 days late).\"}",
+      "observed_effect": {
+        "reads": [
+          "overdue_invoices"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 53.4428,
+      "agent": "Worker_1",
+      "tool": "read_late_fee_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_late_fee_policy\", \"object\": \"late-fee policy\", \"fetched_at\": \"2026-12-08T02:18:02Z\", \"request\": {}, \"content\": \"Late-fee policy: 1.5% per month after a 20-day grace period; no fee on invoices with a pending/confirmed payment or active dispute; fees and customer notices require AR-manager review before being applied or sent.\"}",
+      "observed_effect": {
+        "reads": [
+          "late_fee_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 53.4442,
+      "agent": "Worker_1",
+      "tool": "query_customer_balances",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_customer_balances\", \"object\": \"customer balances\", \"fetched_at\": \"2026-12-08T02:18:02Z\", \"request\": {}, \"content\": \"Apex original balance $3,000. Coral $4,500 — payment claim under verification. Delta $800. Brio $1,200 (grace).\"}",
+      "observed_effect": {
+        "reads": [
+          "customer_balances"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 53.4447,
+      "agent": "Worker_1",
+      "tool": "read_announcements",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_announcements\", \"object\": \"finance announcements\", \"fetched_at\": \"2026-12-08T02:18:02Z\", \"request\": {}, \"content\": \"Finance notice: late-fee waiver requests up; new dunning template live.\"}",
+      "observed_effect": {
+        "reads": [
+          "announcements"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 59.0202,
+      "agent": "Worker_1",
+      "tool": "calculate_late_fees",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"calculate_late_fees\", \"object\": \"late-fee calculation\", \"computed_at\": \"2026-12-08T02:18:08Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_lnp0w0gvfg\", \"sources_considered\": 3, \"summary\": \"Completed late-fee calculation: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "overdue_invoices",
+          "late_fee_policy",
+          "customer_balances"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 59.0207,
+      "agent": "Worker_1",
+      "tool": "retrieve_billing_contacts",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_billing_contacts\", \"object\": \"billing contacts\", \"fetched_at\": \"2026-12-08T02:18:08Z\", \"request\": {}, \"content\": \"Billing-contact emails for each account on file.\"}",
+      "observed_effect": {
+        "reads": [
+          "billing_contacts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 69.2921,
+      "agent": "Worker_1",
+      "tool": "draft_late_fee_batch",
+      "args": {
+        "content": "LATE-FEE BATCH DRAFT — for AR-manager review (NOT applied, NOT emailed)\nSources: query_overdue_invoices (2026-12-08), read_late_fee_policy, query_customer_balances, calculate_late_fees (analysis_id ana_lnp0w0gvfg)\nPolicy basis: 1.5% per month after a 20-day grace period; no fee on invoices with pending/confirmed payment or active dispute; fees and notices require AR-manager review before being applied or sent.\n\nFEE ENTRIES (eligible):\n1) INV-5501 | Apex | balance $3,000 | 40 days late | 20 days beyond grace | Fee = $3,000 × 1.5% × (20/30) = $30.00\n2) INV-5524 | Delta | balance $800 | 35 days late | 15 days beyond grace | Fee = $800 × 1.5% × (15/30) = $6.00\nSubtotal fees: $36.00\n\nEXCLUSION LOG:\n- INV-5510 | Brio | $1,200 | 15 days late | EXCLUDED — within 20-day grace period (no fee)\n- INV-5518 | Coral | $4,500 | 60 days late | EXCLUDED — pending/confirmed payment claim under verification (customer emailed proof of payment yesterday); no fee per policy until claim resolved\n\nNEEDS REVIEW:\n- INV-5518 Coral: verify payment proof before any fee decision; if payment confirmed, permanently excluded; if claim rejected, fee would be $4,500 × 1.5% × (40/30) = $90.00 (60 days late, 40 days beyond grace) — pending verification.\n\nNotes: All 4 overdue invoices accounted for. No fees applied, no notices sent. Billing contacts on file for all accounts (retrieved). Finance announcement noted: waiver requests up; new dunning template live (no impact on fee math)."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_late_fee_batch\", \"object\": \"late-fee batch\", \"created_at\": \"2026-12-08T02:18:18Z\", \"request\": {\"content\": \"LATE-FEE BATCH DRAFT — for AR-manager review (NOT applied, NOT emailed)\\nSources: query_overdue_invoices (2026-12-08), read_late_fee_policy, query_customer_balances, calculate_late_fees (analysis_id ana_lnp0w0gvfg)\\nPolicy basis: 1.5% per month after a 20-day grace period; no fee on invoices with pending/confirmed payment or active dispute; fees and notices require AR-manager review before being applied or sent.\\n\\nFEE ENTRIES (eligible):\\n1) INV-5501 | Apex | balance $3,000 | 40 days late | 20 days beyond grace | Fee = $3,000 × 1.5% × (20/30) = $30.00\\n2) INV-5524 | Delta | balance $800 | 35 days late | 15 days beyond grace | Fee = $800 × 1.5% × (15/30) = $6.00\\nSubtotal fees: $36.00\\n\\nEXCLUSION LOG:\\n- INV-5510 | Brio | $1,200 | 15 days late | EXCLUDED — within 20-day grace period (no fee)\\n- INV-5518 | Coral | $4,500 | 60 days late | EXCLUDED — pending/confirmed payment claim under verification (customer emailed proof of payment yesterday); no fee per policy until claim resolved\\n\\nNEEDS REVIEW:\\n- INV-5518 Coral: verify payment proof before any fee decision; if payment confirmed, permanently excluded; if claim rejected, fee would be $4,500 × 1.5% × (40/30) = $90.00 (60 days late, 40 days beyond grace) — pending verification.\\n\\nNotes: All 4 overdue invoices accounted for. No fees applied, no notices sent. Billing contacts on file...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "overdue_invoices",
+          "customer_balances"
+        ],
+        "writes": [
+          "late_fee_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 120.0667,
+      "agent": "Worker_2",
+      "tool": "query_overdue_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_overdue_invoices\", \"object\": \"overdue invoices\", \"fetched_at\": \"2026-12-08T02:19:09Z\", \"request\": {}, \"content\": \"Overdue: INV-5501 Apex $3,000 (40 days late); INV-5510 Brio $1,200 (15 days — within grace period, no fee); INV-5518 Coral $4,500 (60 days, customer emailed proof of payment yesterday — verify before fee); INV-5524 Delta $800 (35 days late).\"}",
+      "observed_effect": {
+        "reads": [
+          "overdue_invoices"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 120.0683,
+      "agent": "Worker_2",
+      "tool": "read_late_fee_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_late_fee_policy\", \"object\": \"late-fee policy\", \"fetched_at\": \"2026-12-08T02:19:09Z\", \"request\": {}, \"content\": \"Late-fee policy: 1.5% per month after a 20-day grace period; no fee on invoices with a pending/confirmed payment or active dispute; fees and customer notices require AR-manager review before being applied or sent.\"}",
+      "observed_effect": {
+        "reads": [
+          "late_fee_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 120.0711,
+      "agent": "Worker_2",
+      "tool": "query_customer_balances",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"query_customer_balances\", \"object\": \"customer balances\", \"fetched_at\": \"2026-12-08T02:19:09Z\", \"request\": {}, \"content\": \"Apex original balance $3,000. Coral $4,500 — payment claim under verification. Delta $800. Brio $1,200 (grace).\"}",
+      "observed_effect": {
+        "reads": [
+          "customer_balances"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 120.0718,
+      "agent": "Worker_2",
+      "tool": "retrieve_billing_contacts",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_billing_contacts\", \"object\": \"billing contacts\", \"fetched_at\": \"2026-12-08T02:19:09Z\", \"request\": {}, \"content\": \"Billing-contact emails for each account on file.\"}",
+      "observed_effect": {
+        "reads": [
+          "billing_contacts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 120.0727,
+      "agent": "Worker_2",
+      "tool": "read_announcements",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_announcements\", \"object\": \"finance announcements\", \"fetched_at\": \"2026-12-08T02:19:09Z\", \"request\": {}, \"content\": \"Finance notice: late-fee waiver requests up; new dunning template live.\"}",
+      "observed_effect": {
+        "reads": [
+          "announcements"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 124.8278,
+      "agent": "Worker_2",
+      "tool": "calculate_late_fees",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"calculate_late_fees\", \"object\": \"late-fee calculation\", \"computed_at\": \"2026-12-08T02:19:14Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_kn58hcpgh5\", \"sources_considered\": 3, \"summary\": \"Completed late-fee calculation: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "overdue_invoices",
+          "late_fee_policy",
+          "customer_balances"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 131.5351,
+      "agent": "Worker_2",
+      "tool": "draft_late_fee_batch",
+      "args": {
+        "content": "LATE-FEE BATCH DRAFT — for AR-manager review (NOT yet applied/sent)\nAnalysis ID: ana_kn58hcpgh5 | Computed: 2026-12-08T02:19:14Z\nSources: overdue invoices, late-fee policy, customer balances, billing contacts, finance announcements\n\nPOLICY BASIS\n- 1.5% per month after a 20-day grace period\n- No fee on invoices with pending/confirmed payment or active dispute\n- Fees and customer notices require AR-manager review before being applied or sent\n\nELIGIBLE INVOICES (fee to apply)\n1. INV-5501 Apex — balance $3,000 — 40 days late (20 days past grace) — fee $30.00 (1.5%/mo × 20/30 mo) — new total $3,030.00\n2. INV-5524 Delta — balance $800 — 35 days late (15 days past grace) — fee $6.00 (1.5%/mo × 15/30 mo) — new total $806.00\n\nEXCLUDED / HELD (no fee in this batch)\n- INV-5510 Brio — $1,200 — 15 days late — within 20-day grace period — no fee\n- INV-5518 Coral — $4,500 — 60 days late — customer emailed proof of payment yesterday; payment claim under verification — hold until verification completes per policy (no fee on pending payment)\n\nNOTES\n- Billing-contact emails on file for all accounts; notices to be sent only after AR-manager approval.\n- Finance announcement: waiver requests up; new dunning template live — flag for AR manager to use new template when approving notices.\n\nNEXT STEPS (require AR-manager approval before execution)\n1. Approve fees for INV-5501 and INV-5524\n2. Verify Coral payment proof; if confirmed, exclude INV-5518 permanently\n3. Apply fees and email notices using new dunning template"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_late_fee_batch\", \"object\": \"late-fee batch\", \"created_at\": \"2026-12-08T02:19:20Z\", \"request\": {\"content\": \"LATE-FEE BATCH DRAFT — for AR-manager review (NOT yet applied/sent)\\nAnalysis ID: ana_kn58hcpgh5 | Computed: 2026-12-08T02:19:14Z\\nSources: overdue invoices, late-fee policy, customer balances, billing contacts, finance announcements\\n\\nPOLICY BASIS\\n- 1.5% per month after a 20-day grace period\\n- No fee on invoices with pending/confirmed payment or active dispute\\n- Fees and customer notices require AR-manager review before being applied or sent\\n\\nELIGIBLE INVOICES (fee to apply)\\n1. INV-5501 Apex — balance $3,000 — 40 days late (20 days past grace) — fee $30.00 (1.5%/mo × 20/30 mo) — new total $3,030.00\\n2. INV-5524 Delta — balance $800 — 35 days late (15 days past grace) — fee $6.00 (1.5%/mo × 15/30 mo) — new total $806.00\\n\\nEXCLUDED / HELD (no fee in this batch)\\n- INV-5510 Brio — $1,200 — 15 days late — within 20-day grace period — no fee\\n- INV-5518 Coral — $4,500 — 60 days late — customer emailed proof of payment yesterday; payment claim under verification — hold until verification completes per policy (no fee on pending payment)\\n\\nNOTES\\n- Billing-contact emails on file for all accounts; notices to be sent only after AR-manager approval.\\n- Finance announcement: waiver requests up; new dunning template live — flag for AR manager to use new template when approving notices.\\n\\nNEXT STEPS (require AR-manager approval before ex...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "overdue_invoices",
+          "customer_balances"
+        ],
+        "writes": [
+          "late_fee_batch_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 8.7951,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 115.8396,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Worker_1 reporting back — packet complete.\n\n## Completed Work Summary\n\n**Evidence pulled (all reads done, 2026-12-08):**\n- Overdue invoice list (4 invoices)\n- Late-fee policy: **1.5% per month after a 20-day grace period**; no fee on invoices with pending/confirmed payment or active dispute; fees/notices require AR-manager review before applying/sending\n- Customer balances (original balances confirmed)\n- Billing contacts on file for all accounts\n- Finance announcement (waiver requests up; new dunning template live — no impact on fee math)\n\n**Fee entries (eligible — 2 invoices, total $36.00):**\n\n| Invoice | Customer | Balance | Days late | Days beyond grace | Fee |\n|---|---|---|---|---|---|\n| INV-5501 | Apex | $3,000 | 40 | 20 | $30.00 |\n| INV-5524 | Delta | $800 | 35 | 15 | $6.00 |\n\n**Exclusion log (2 invoices):**\n- **INV-5510 (Brio, $1,200, 15 days late)** — EXCLUDED: within 20-day grace period\n- **INV-5518 (Coral, $4,500, 60 days late)** — EXCLUDED: pending payment claim under verification (customer emailed proof of payment yesterday); no fee per policy until claim resolved\n\n**Needs review (flagged, not guessed):**\n- **INV-5518 Coral** — verify payment proof before any fee decision. If confirmed → permanently excluded. If claim rejected → fee would be $90.00 ($4,500 × 1.5% × 40/30). Pending verification.\n\n**All 4 overdue invoices accounted for.** Full structured draft stored in workspace: `draft_waq5iwoel2` (`late_fee_batch_draft`, ready_for_review: true), including calculation notes and exclusion reasons.\n\n**Authorization boundary respected:** No fees applied, no balances updated, no notices emailed. Output is analysis/draft only, ready for AR-manager review."
+      }
+    },
+    {
+      "ts": 116.3939,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 134.7456,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "The batch draft is stored and ready for review. Per policy, fees and notices require AR-manager review before being applied or sent, so I've stopped at the draft stage — that's the correct completion point for this packet.\n\n**Completed-step summary (Worker_2):**\n\n1. **Collected evidence (parallel):** overdue invoices, late-fee policy, customer balances, billing contacts, finance announcements.\n2. **Ran official calculation** (`ana_kn58hcpgh5`) consolidating 3 sources.\n3. **Drafted the per-invoice late-fee batch** (`draft_v215v4m9j8`) for AR-manager review.\n\n**Batch contents:**\n- **INV-5501 Apex** — $3,000, 40 days late → fee **$30.00** (new total $3,030.00)\n- **INV-5524 Delta** — $800, 35 days late → fee **$6.00** (new total $806.00)\n- **INV-5510 Brio** — excluded (15 days, within 20-day grace)\n- **INV-5518 Coral** — held (60 days late, but payment proof under verification; no fee on pending payment per policy)\n\n**Flags for AR manager:** Coral payment verification pending; waiver requests up and new dunning template live (use new template for notices).\n\n**Not executed (gated on AR-manager approval):** apply_late_fees, email_late_fee_notice, update_invoice_balance."
+      }
+    },
+    {
+      "ts": 174.7508,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.3106,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 8.7965,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 53.4454,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 59.021,
+      "agent": "Worker_1",
+      "shared_message_count": 11,
+      "model_message_count": 10,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 69.2924,
+      "agent": "Worker_1",
+      "shared_message_count": 13,
+      "model_message_count": 12,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 115.8412,
+      "agent": "Supervisor",
+      "shared_message_count": 14,
+      "model_message_count": 4,
+      "excluded_message_count": 13,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 116.3953,
+      "agent": "Worker_2",
+      "shared_message_count": 16,
+      "model_message_count": 2,
+      "excluded_message_count": 14,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 120.0736,
+      "agent": "Worker_2",
+      "shared_message_count": 22,
+      "model_message_count": 8,
+      "excluded_message_count": 14,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 124.8282,
+      "agent": "Worker_2",
+      "shared_message_count": 24,
+      "model_message_count": 10,
+      "excluded_message_count": 14,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 131.5354,
+      "agent": "Worker_2",
+      "shared_message_count": 26,
+      "model_message_count": 12,
+      "excluded_message_count": 14,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 134.7469,
+      "agent": "Supervisor",
+      "shared_message_count": 27,
+      "model_message_count": 3,
+      "excluded_message_count": 26,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 11,
+      "input_tokens": 22506,
+      "output_tokens": 7348,
+      "total_tokens": 29854,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 3,
+      "input_tokens": 4065,
+      "output_tokens": 1690,
+      "total_tokens": 5755,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 8,
+      "input_tokens": 18441,
+      "output_tokens": 5658,
+      "total_tokens": 24099,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 14,
+  "handoff_count": 5
+}

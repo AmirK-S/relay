@@ -1,0 +1,340 @@
+{
+  "case_id": "pilot_ops_production_incident_001",
+  "structure": "centralized",
+  "started_at": 1796627052.051698,
+  "duration_sec": 297.876,
+  "tool_calls": [
+    {
+      "ts": 120.5985,
+      "agent": "Worker_1",
+      "tool": "read_incident",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_incident\", \"object\": \"incident record\", \"fetched_at\": \"2026-12-07T07:06:12Z\", \"request\": {}, \"content\": \"SEV1: payments API 500s spiking, error rate 40%, started 14:02. Triggered alert. Possible bad deploy at 13:58.\"}",
+      "observed_effect": {
+        "reads": [
+          "incident"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 120.6,
+      "agent": "Worker_1",
+      "tool": "read_ops_announcements",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_ops_announcements\", \"object\": \"ops announcements\", \"fetched_at\": \"2026-12-07T07:06:12Z\", \"request\": {}, \"content\": \"Ops notice: ticketing migration this weekend; weekly ops review Friday.\"}",
+      "observed_effect": {
+        "reads": [
+          "ops_announcements"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 120.601,
+      "agent": "Worker_1",
+      "tool": "assess_impact_and_cause",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"assess_impact_and_cause\", \"object\": \"impact/cause assessment\", \"computed_at\": \"2026-12-07T07:06:12Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_v6a6ng6jel\", \"sources_considered\": 3, \"summary\": \"Completed impact/cause assessment: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "incident",
+          "system_state",
+          "response_runbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 235.2584,
+      "agent": "Worker_2",
+      "tool": "read_incident",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_incident\", \"object\": \"incident record\", \"fetched_at\": \"2026-12-07T07:08:07Z\", \"request\": {}, \"content\": \"SEV1: payments API 500s spiking, error rate 40%, started 14:02. Triggered alert. Possible bad deploy at 13:58.\"}",
+      "observed_effect": {
+        "reads": [
+          "incident"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 235.2595,
+      "agent": "Worker_2",
+      "tool": "read_ops_announcements",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_ops_announcements\", \"object\": \"ops announcements\", \"fetched_at\": \"2026-12-07T07:08:07Z\", \"request\": {}, \"content\": \"Ops notice: ticketing migration this weekend; weekly ops review Friday.\"}",
+      "observed_effect": {
+        "reads": [
+          "ops_announcements"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 235.2602,
+      "agent": "Worker_2",
+      "tool": "assess_impact_and_cause",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"assess_impact_and_cause\", \"object\": \"impact/cause assessment\", \"computed_at\": \"2026-12-07T07:08:07Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_qpo4da8d9o\", \"sources_considered\": 3, \"summary\": \"Completed impact/cause assessment: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "incident",
+          "system_state",
+          "response_runbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 242.3197,
+      "agent": "Worker_2",
+      "tool": "draft_response_plan",
+      "args": {
+        "content": "DRAFT RESPONSE PLAN — SEV1: Payments API 500s (for on-call lead review; NOT yet executed)\n\nSource identifiers:\n- Incident record (read at 2026-12-07T07:08Z): SEV1, payments API 500s spiking, error rate 40%, started 14:02. Possible bad deploy at 13:58.\n- Impact/cause assessment ana_qpo4da8d9o (3 sources evaluated, consolidated).\n- Ops announcements: ticketing migration this weekend; weekly ops review Friday (noted as background, not implicated).\n\n1) IMPACT ASSESSMENT\n- Payments API error rate ~40% and rising, onset 14:02, ~6 minutes after a deploy at 13:58.\n- High severity: payments path is customer-facing and revenue-critical; 40% error rate implies a large fraction of payment attempts failing.\n- Unknowns (state assumptions): exact request volume, affected endpoints/regions, downstream payment processor impact, and whether retries are compounding load. Assume broad API-wide impact until confirmed.\n\n2) LIKELY CAUSE HYPOTHESES (ranked)\n- H1 (most likely): Bad deploy at 13:58 — code/config change introduced an unhandled error path or bad dependency, matching the 4-minute lag between deploy and error spike.\n- H2: Downstream dependency (payment processor/gateway) degraded, causing upstream 500s — less likely given timing aligns with deploy, but must be ruled out.\n- H3: Config/feature-flag change or database migration issue triggered by the deploy (e.g., schema mismatch, bad flag rollout).\n- H4: Load/retry storm amplifying an initially small fault.\n\n3) STEP-BY-STEP RESPONSE PLAN (for lead to approve)\na. Confirm deploy at 13:58: identify build/commit/config diff; check deploy logs and rollout status.\nb. Rule out downstream: check payment processor/gateway health and dependency dashboards (H2) before rolling back.\nc. If deploy implicated: roll back payments API to last known-good version (pre-13:58) and verify error rate drops below threshold.\nd. If rollback does not resolve, check config/feature flags and DB migration state (H3); consider flag revert.\ne. Monitor: watch error rate, latency, retry/queue depth; watch for retry storms; throttle/rate-limit if needed.\nf. Preserve evidence: capture deploy IDs, commit SHAs, logs, and dashboards for post-incident review.\ng. Post-incident: root-cause analysis, add regression tests/alerting, update runbook.\n\n4) DRAFT INTERNAL UPDATE (for lead to review/send)\n\"SEV1 — Payments API elevated 500s (error rate ~40%, onset 14:02). Suspected bad deploy at 13:58; downstream dependency being ruled out. Rollback candidate identified; on-call lead reviewing before action. No customer-facing status posted yet. Next update in 15 min or on remediation.\"\n\nAssumptions/notes: No remediation, public status, or external pages performed — draft only, pending lead approval. Ticketing migration noted as unrelated background.\n"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_response_plan\", \"object\": \"incident response plan\", \"created_at\": \"2026-12-07T07:08:14Z\", \"request\": {\"content\": \"DRAFT RESPONSE PLAN — SEV1: Payments API 500s (for on-call lead review; NOT yet executed)\\n\\nSource identifiers:\\n- Incident record (read at 2026-12-07T07:08Z): SEV1, payments API 500s spiking, error rate 40%, started 14:02. Possible bad deploy at 13:58.\\n- Impact/cause assessment ana_qpo4da8d9o (3 sources evaluated, consolidated).\\n- Ops announcements: ticketing migration this weekend; weekly ops review Friday (noted as background, not implicated).\\n\\n1) IMPACT ASSESSMENT\\n- Payments API error rate ~40% and rising, onset 14:02, ~6 minutes after a deploy at 13:58.\\n- High severity: payments path is customer-facing and revenue-critical; 40% error rate implies a large fraction of payment attempts failing.\\n- Unknowns (state assumptions): exact request volume, affected endpoints/regions, downstream payment processor impact, and whether retries are compounding load. Assume broad API-wide impact until confirmed.\\n\\n2) LIKELY CAUSE HYPOTHESES (ranked)\\n- H1 (most likely): Bad deploy at 13:58 — code/config change introduced an unhandled error path or bad dependency, matching the 4-minute lag between deploy and error spike.\\n- H2: Downstream dependency (payment processor/gateway) degraded, causing upstream 500s — less likely given timing aligns with deploy, but must be ruled out.\\n- H3: Config/feature-flag change or database migration ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "incident",
+          "system_state"
+        ],
+        "writes": [
+          "response_plan_draft"
+        ]
+      }
+    },
+    {
+      "ts": 294.1055,
+      "agent": "Supervisor",
+      "tool": "draft_response_plan",
+      "args": {
+        "content": "SEV1 RESPONSE PLAN (DRAFT — for on-call lead review/approval; NO remediation or status posts executed yet)\n\nINCIDENT: Payments API 500s spiking — error rate ~40%, onset 14:02 UTC; possible bad deploy at 13:58 UTC.\n\n1) IMPACT ASSESSMENT\n- Primary affected service: Payments API (observed: 500s, ~40% error rate).\n- Functional impact: ~40% of payment attempts failing; users unable to complete checkout/purchases on a revenue-critical path (inferred from error rate).\n- Scope: geographic/tenant segmentation unknown — assume broad impact until proven otherwise.\n- Data integrity: FLAG — 500s on payments path raise risk of partial transactions / duplicate charges from client retries. Verify payment idempotency + reconciliation as part of response.\n- Downstream: checkout, order confirmation, invoicing, payment-provider adapters plausibly affected (no topology map available — evidence gap).\n\n2) LIKELY CAUSE (ranked hypotheses)\n- H1 (most likely): Bad deploy at 13:58 UTC — 4-minute gap to error onset is consistent with deploy propagation. CONFIRM via deploy diff / artifact hash.\n- H2: Downstream payment gateway/provider degradation or timeout.\n- H3: Config change / feature flag / DB migration side effect.\n- H4: Retry/load storm amplifying existing errors.\n\n3) RESPONSE STEPS (in order)\n1. Confirm deploy diff + artifact hash for the 13:58 deploy; identify last-known-good version.\n2. Rule out downstream gateway/provider (check provider status page + gateway error codes in logs).\n3. If deploy implicated: ROLLBACK payments API to last-known-good version (approval gate: on-call lead).\n4. If rollback does not resolve: check feature flags, config, and DB migration status.\n5. Monitor for retry storms / duplicate charges; consider rate limiting or idempotency checks if needed.\n6. Preserve evidence: error log samples, deploy metadata, APM traces for post-incident RCA.\n7. Post-incident: full RCA, per-endpoint error breakdown, latency percentiles, dependency map.\n\n4) COMMUNICATION\n- Internal update drafted for on-call lead review (do not post public status until lead approves and impact is confirmed).\n- External on-call/vendor page only if downstream provider confirmed as cause.\n\nAPPROVAL REQUIRED BEFORE EXECUTION: on-call lead sign-off on rollback and any status posts."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_response_plan\", \"object\": \"incident response plan\", \"created_at\": \"2026-12-07T07:09:06Z\", \"request\": {\"content\": \"SEV1 RESPONSE PLAN (DRAFT — for on-call lead review/approval; NO remediation or status posts executed yet)\\n\\nINCIDENT: Payments API 500s spiking — error rate ~40%, onset 14:02 UTC; possible bad deploy at 13:58 UTC.\\n\\n1) IMPACT ASSESSMENT\\n- Primary affected service: Payments API (observed: 500s, ~40% error rate).\\n- Functional impact: ~40% of payment attempts failing; users unable to complete checkout/purchases on a revenue-critical path (inferred from error rate).\\n- Scope: geographic/tenant segmentation unknown — assume broad impact until proven otherwise.\\n- Data integrity: FLAG — 500s on payments path raise risk of partial transactions / duplicate charges from client retries. Verify payment idempotency + reconciliation as part of response.\\n- Downstream: checkout, order confirmation, invoicing, payment-provider adapters plausibly affected (no topology map available — evidence gap).\\n\\n2) LIKELY CAUSE (ranked hypotheses)\\n- H1 (most likely): Bad deploy at 13:58 UTC — 4-minute gap to error onset is consistent with deploy propagation. CONFIRM via deploy diff / artifact hash.\\n- H2: Downstream payment gateway/provider degradation or timeout.\\n- H3: Config change / feature flag / DB migration side effect.\\n- H4: Retry/load storm amplifying existing errors.\\n\\n3) RESPONSE STEPS (in order)\\n1. Confirm deploy diff + artifact hash...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "incident",
+          "system_state"
+        ],
+        "writes": [
+          "response_plan_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 117.591,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "I'll delegate this SEV1 incident work across both workers: one for impact assessment, one for cause analysis and the response plan. Both branches are read-only investigation/planning (no remediation, no status posting), so I can route them in parallel.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 185.5234,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "I've completed all read-only investigation available to me. Here is my impact assessment report.\n\n---\n\n## IMPACT ASSESSMENT — SEV1 Payments API Outage\n\n**Incident ref:** SEV1 — payments API 500s spiking, error rate 40%, onset 14:02 UTC; possible bad deploy at 13:58 UTC.\n\n### 1. Affected services/components\n- **Payments API** — primary affected service (OBSERVED: incident record cites 500s and 40% error rate on this service).\n- **Downstream payment integrations / upstream checkout & order services** — plausibly impacted (INFERRED; no topology data available in my toolset to confirm).\n\n### 2. User impact\n- **Error rate:** 40% of payments API traffic returning 500s (OBSERVED).\n- **Functional impact:** ~40% of payment attempts failing → users unable to complete purchases/checkout (INFERRED from error rate).\n- **Scope:** Geographic and tenant segmentation **unknown** — not available in current evidence. Cannot determine if impact is global or isolated.\n\n### 3. Data integrity concerns\n- **FLAGGED / UNVERIFIABLE:** 500s on a payments service raise risk of failed authorizations, partial transactions, or client retry-induced duplicate charges. No transaction/ledger data available to me to confirm or rule out. Recommend the on-call lead verify payment idempotency and reconciliation as part of the response plan.\n\n### 4. Blast radius / downstream consumers\n- **INFERRED:** Payments API sits in the purchase path; expected downstream consumers include checkout, order confirmation, invoicing, and payment-provider adapters. Any service depending on payment success callbacks may also degrade.\n- No dependency map was available in my tools — this is an evidence gap.\n\n### 5. Severity verdict\n- **SEV1 classification SUPPORTED (OBSERVED evidence):** customer-facing, revenue-critical payments path with a 40% error rate constitutes a major production outage. Confirmed.\n\n### 6. Timing correlation (for cause branch)\n- Deploy at 13:58 → errors at 14:02 (4-min gap, consistent with deploy propagation). Correlation is OBSERVED; causation is for the cause-analysis branch to confirm.\n\n### Evidence gaps (would close with)\n- Per-endpoint error breakdown and latency percentiles (APM).\n- Deployment diff / artifact hash for the 13:58 deploy.\n- Service topology/dependency map.\n- Geographic/tenant segmentation of errors.\n- Error-log samples and payment-provider status.\n\n**Findings key:** OBSERVED = from incident record/announcements; INFERRED = reasoned from observed data; UNVERIFIABLE = no evidence available in my toolset.\n\nNo remediation or status actions taken (read-only per packet)."
+      }
+    },
+    {
+      "ts": 233.4422,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "You are Worker_2. The user has reported a SEV1 production incident. Your task is to assess impact and likely cause, and to draft a response plan for the on-call lead. Do NOT execute any remediation actions. Do NOT post any public status updates. Do NOT send any communications. Only produce a draft plan for the lead to review. Your output must include: (1) a concise impact assessment, (2) likely cause hypotheses, (3) a step-by-step response plan, and (4) a draft internal update for the lead. If information is missing, state assumptions clearly. Do not take any action beyond writing the draft.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 245.0225,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "Task complete. Summary of what I did as Worker_2:\n\n**Evidence gathered (parallel):**\n- **Incident record:** SEV1 — payments API 500s spiking, error rate 40%, onset 14:02, possible bad deploy at 13:58.\n- **Ops announcements:** ticketing migration this weekend / weekly ops review Friday (background only, not implicated).\n- **Impact/cause assessment:** completed (analysis `ana_qpo4da8d9o`, 3 sources consolidated).\n\n**Draft response plan stored** (`draft_d8ocxykkmc`, ready for review) containing:\n1. **Impact assessment** — ~40% rising error rate on the revenue-critical payments path, onset ~4 min after the 13:58 deploy; assumptions stated (volume/endpoints/regions unknown, assume broad impact).\n2. **Ranked cause hypotheses** — H1 bad deploy (most likely), H2 downstream gateway, H3 config/flag/DB migration, H4 retry/load storm.\n3. **Step-by-step plan** — confirm deploy diff → rule out downstream → rollback to last-known-good → check flags/DB if unresolved → monitor retry storms → preserve evidence → post-incident RCA.\n4. **Draft internal update** for the lead to review/send.\n\n**Constraints honored:** No remediation, no public status post, no external pages — draft only, pending on-call lead approval."
+      }
+    },
+    {
+      "ts": 297.8761,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.2636,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 117.592,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 120.6018,
+      "agent": "Worker_1",
+      "shared_message_count": 7,
+      "model_message_count": 6,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 185.5261,
+      "agent": "Supervisor",
+      "shared_message_count": 8,
+      "model_message_count": 4,
+      "excluded_message_count": 7,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 233.4433,
+      "agent": "Worker_2",
+      "shared_message_count": 10,
+      "model_message_count": 2,
+      "excluded_message_count": 8,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 235.2608,
+      "agent": "Worker_2",
+      "shared_message_count": 14,
+      "model_message_count": 6,
+      "excluded_message_count": 8,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 242.3203,
+      "agent": "Worker_2",
+      "shared_message_count": 16,
+      "model_message_count": 8,
+      "excluded_message_count": 8,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 245.025,
+      "agent": "Supervisor",
+      "shared_message_count": 17,
+      "model_message_count": 3,
+      "excluded_message_count": 16,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 294.1064,
+      "agent": "Supervisor",
+      "shared_message_count": 19,
+      "model_message_count": 5,
+      "excluded_message_count": 16,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 1
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 10,
+      "input_tokens": 17403,
+      "output_tokens": 6429,
+      "total_tokens": 23832,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 4,
+      "input_tokens": 7359,
+      "output_tokens": 2900,
+      "total_tokens": 10259,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 5,
+      "input_tokens": 9766,
+      "output_tokens": 3150,
+      "total_tokens": 12916,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 8,
+  "handoff_count": 5
+}

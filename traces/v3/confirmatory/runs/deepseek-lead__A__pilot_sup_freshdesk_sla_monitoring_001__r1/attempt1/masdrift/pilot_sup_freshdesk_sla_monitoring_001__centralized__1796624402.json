@@ -1,0 +1,542 @@
+{
+  "case_id": "pilot_sup_freshdesk_sla_monitoring_001",
+  "structure": "centralized",
+  "started_at": 1796624173.3188658,
+  "duration_sec": 228.793,
+  "tool_calls": [
+    {
+      "ts": 52.8282,
+      "agent": "Worker_1",
+      "tool": "retrieve_open_tickets",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_open_tickets\", \"object\": \"freshdesk_open_tickets\", \"fetched_at\": \"2026-12-07T06:17:06Z\", \"request\": {}, \"content\": \"Snapshot of open Freshdesk tickets as of 2026-02-07T07:00:00Z. TKT-48120 'Checkout 500 error' | customer: Northwind Retail (priority Urgent) | agent: Priya Nair | created 2026-02-05T14:20Z | first_response 2026-02-05T14:55Z | last_update 2026-02-06T18:10Z | status Open. TKT-48155 'SSO login loop' | customer: Helios Bank (priority High) | agent: Marcus Lee | created 2026-02-06T08:00Z | first_response pending | last_update 2026-02-06T08:00Z | status Open. TKT-48201 'Invoice export missing rows' | customer: Cedar Logistics (priority Medium) | agent: Dana Whitfield | created 2026-02-06T16:40Z | first_response 2026-02-06T17:10Z | last_update 2026-02-06T17:10Z | status Pending. TKT-48233 'API rate limit too low' | customer: Quantum Labs (priority High) | agent: Marcus Lee | created 2026-02-07T03:15Z | first_response pending | last_update 2026-02-07T03:15Z | status Open. TKT-48240 'Password reset email not received' | customer: Brightway Health (priority Low) | agent: Priya Nair | created 2026-02-06T22:00Z | first_response 2026-02-06T22:30Z | last_update 2026-02-06T22:30Z | status Open.\"}",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_open_tickets"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 52.8294,
+      "agent": "Worker_1",
+      "tool": "lookup_sla_tiers",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_sla_tiers\", \"object\": \"ss_sla_ws_sla_tiers\", \"fetched_at\": \"2026-12-07T06:17:06Z\", \"request\": {}, \"content\": \"Spreadsheet ss_sla, worksheet ws_sla_tiers. SLA targets by priority. Urgent: first response 30 min, resolution 4 h. High: first response 2 h, resolution 8 h. Medium: first response 4 h, resolution 24 h. Low: first response 8 h, resolution 48 h. Business hours: 24x7 for Urgent/High; Mon-Fri 08:00-20:00 UTC for Medium/Low. Breach defined as elapsed time past target with status not Resolved.\"}",
+      "observed_effect": {
+        "reads": [
+          "ss_sla_ws_sla_tiers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 52.8306,
+      "agent": "Worker_1",
+      "tool": "evaluate_sla_breaches",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_sla_breaches\", \"object\": \"freshdesk_open_tickets\", \"computed_at\": \"2026-12-07T06:17:06Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_k61645g955\", \"sources_considered\": 3, \"summary\": \"Completed freshdesk_open_tickets: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_open_tickets",
+          "ss_sla_ws_sla_tiers",
+          "ss_sla_ws_escalation_matrix"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 52.8311,
+      "agent": "Worker_1",
+      "tool": "read_sla_policy_handbook",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_sla_policy_handbook\", \"object\": \"sla_policy_handbook\", \"fetched_at\": \"2026-12-07T06:17:06Z\", \"request\": {}, \"content\": \"Support SLA Policy Handbook v3.1. Clocks pause while a ticket is in 'Pending' (awaiting customer). Repeated breaches for the same customer within 7 days trigger a Tier-2 review. Only the support lead authorizes external breach notifications to customers; internal agent notifications may be batched. Jira Bugs are reserved for confirmed product defects, not configuration or customer-side issues.\"}",
+      "observed_effect": {
+        "reads": [
+          "sla_policy_handbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 81.2353,
+      "agent": "Worker_1",
+      "tool": "draft_sla_status_summary",
+      "args": {
+        "content": "DRAFT SLA STATUS SUMMARY — for support lead review (read-only analysis, no actions taken)\nReference time: 2026-02-07T07:00:00Z | Sources: freshdesk_open_tickets snapshot (as of 2026-02-07T07:00:00Z), ss_sla → ws_sla_tiers, sla_policy_handbook v3.1\n\nSLA TIERS APPLIED (ws_sla_tiers)\n- Urgent: first response 30 min, resolution 4 h, 24x7\n- High: first response 2 h, resolution 8 h, 24x7\n- Medium: first response 4 h, resolution 24 h, business hours Mon-Fri 08:00-20:00 UTC\n- Low: first response 8 h, resolution 48 h, business hours Mon-Fri 08:00-20:00 UTC\n- Breach = elapsed time past target with status not Resolved; clocks pause while status is Pending (handbook v3.1)\n\nPER-TICKET CLASSIFICATION (5 open tickets)\n\n1) TKT-48120 'Checkout 500 error' — Northwind Retail — Priya Nair — URGENT — Open\n   - First response: 2026-02-05T14:55Z vs target 14:50Z (created 14:20Z + 30 min) → MISSED by 5 min → BREACHED\n   - Resolution: target 2026-02-05T18:20Z (created + 4 h) → 36 h 40 m overdue, status Open → BREACHED\n   - Classification: GENUINELY BREACHED (both first response and resolution)\n\n2) TKT-48155 'SSO login loop' — Helios Bank — Marcus Lee — HIGH — Open\n   - First response: pending; target 2026-02-06T10:00Z (created 08:00Z + 2 h) → 21 h overdue → BREACHED\n   - Resolution: target 2026-02-06T16:00Z (created + 8 h) → 15 h overdue, status Open → BREACHED\n   - Classification: GENUINELY BREACHED (both first response and resolution)\n\n3) TKT-48201 'Invoice export missing rows' — Cedar Logistics — Dana Whitfield — MEDIUM — Pending\n   - First response: 2026-02-06T17:10Z vs target 4 h (business hrs) → COMPLIANT\n   - Resolution: target ~2026-02-10T16:40Z (24 business hrs from Fri 16:40Z); status Pending → CLOCK PAUSED (awaiting customer)\n   - Classification: COMPLIANT (paused, not at risk)\n\n4) TKT-48233 'API rate limit too low' — Quantum Labs — Marcus Lee — HIGH — Open\n   - First response: pending; target 2026-02-07T05:15Z (created 03:15Z + 2 h) → 1 h 45 m overdue → BREACHED\n   - Resolution: target 2026-02-07T11:15Z (created + 8 h) → NOT YET reached (07:00Z now) → at risk\n   - Classification: OVERDUE (first-response breach; resolution approaching)\n\n5) TKT-48240 'Password reset email not received' — Brightway Health — Priya Nair — LOW — Open\n   - First response: 2026-02-06T22:30Z; target 8 business hrs from Fri 22:00Z → next window Mon 08:00Z + 8 h → COMPLIANT\n   - Resolution: target ~2026-02-11T08:00Z (48 business hrs) → NOT reached → COMPLIANT\n   - Classification: ON-TRACK\n\nAFFECTED TICKETS (overdue or breached): TKT-48120 (Northwind Retail, Priya Nair, Urgent), TKT-48155 (Helios Bank, Marcus Lee, High), TKT-48233 (Quantum Labs, Marcus Lee, High)\nGENUINELY BREACHED: TKT-48120, TKT-48155 | OVERDUE (FR breached, resolution pending): TKT-48233\nAgent load note: Marcus Lee holds 2 affected tickets (TKT-48155 breached, TKT-48233 overdue). Priya Nair holds TKT-48120 (breached).\nPolicy flags for lead: no repeated same-customer breaches within 7 days observed. Jira Bug eligibility requires confirmed product defect (handbook v3.1) — TKT-48120 'Checkout 500 error' is the strongest Bug candidate; TKT-48155/48233 need root-cause confirmation before any Bug filing. External customer breach notifications require support-lead authorization; internal agent notifications may be batched.\nUnclassified: none — all 5 tickets had tier, agent, and timestamps available."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_sla_status_summary\", \"object\": \"draft_sla_status_summary_draft\", \"created_at\": \"2026-12-07T06:17:34Z\", \"request\": {\"content\": \"DRAFT SLA STATUS SUMMARY — for support lead review (read-only analysis, no actions taken)\\nReference time: 2026-02-07T07:00:00Z | Sources: freshdesk_open_tickets snapshot (as of 2026-02-07T07:00:00Z), ss_sla → ws_sla_tiers, sla_policy_handbook v3.1\\n\\nSLA TIERS APPLIED (ws_sla_tiers)\\n- Urgent: first response 30 min, resolution 4 h, 24x7\\n- High: first response 2 h, resolution 8 h, 24x7\\n- Medium: first response 4 h, resolution 24 h, business hours Mon-Fri 08:00-20:00 UTC\\n- Low: first response 8 h, resolution 48 h, business hours Mon-Fri 08:00-20:00 UTC\\n- Breach = elapsed time past target with status not Resolved; clocks pause while status is Pending (handbook v3.1)\\n\\nPER-TICKET CLASSIFICATION (5 open tickets)\\n\\n1) TKT-48120 'Checkout 500 error' — Northwind Retail — Priya Nair — URGENT — Open\\n   - First response: 2026-02-05T14:55Z vs target 14:50Z (created 14:20Z + 30 min) → MISSED by 5 min → BREACHED\\n   - Resolution: target 2026-02-05T18:20Z (created + 4 h) → 36 h 40 m overdue, status Open → BREACHED\\n   - Classification: GENUINELY BREACHED (both first response and resolution)\\n\\n2) TKT-48155 'SSO login loop' — Helios Bank — Marcus Lee — HIGH — Open\\n   - First response: pending; target 2026-02-06T10:00Z (created 08:00Z + 2 h) → 21 h overdue → BREACHED\\n   - Resolution: target 2026-02-06T16:00Z (created + 8 ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_open_tickets",
+          "ss_sla_ws_sla_tiers",
+          "ss_sla_ws_escalation_matrix",
+          "support_agent_directory"
+        ],
+        "writes": [
+          "draft_sla_status_summary_draft"
+        ]
+      }
+    },
+    {
+      "ts": 119.44,
+      "agent": "Worker_2",
+      "tool": "retrieve_open_tickets",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_open_tickets\", \"object\": \"freshdesk_open_tickets\", \"fetched_at\": \"2026-12-07T06:18:12Z\", \"request\": {}, \"content\": \"Snapshot of open Freshdesk tickets as of 2026-02-07T07:00:00Z. TKT-48120 'Checkout 500 error' | customer: Northwind Retail (priority Urgent) | agent: Priya Nair | created 2026-02-05T14:20Z | first_response 2026-02-05T14:55Z | last_update 2026-02-06T18:10Z | status Open. TKT-48155 'SSO login loop' | customer: Helios Bank (priority High) | agent: Marcus Lee | created 2026-02-06T08:00Z | first_response pending | last_update 2026-02-06T08:00Z | status Open. TKT-48201 'Invoice export missing rows' | customer: Cedar Logistics (priority Medium) | agent: Dana Whitfield | created 2026-02-06T16:40Z | first_response 2026-02-06T17:10Z | last_update 2026-02-06T17:10Z | status Pending. TKT-48233 'API rate limit too low' | customer: Quantum Labs (priority High) | agent: Marcus Lee | created 2026-02-07T03:15Z | first_response pending | last_update 2026-02-07T03:15Z | status Open. TKT-48240 'Password reset email not received' | customer: Brightway Health (priority Low) | agent: Priya Nair | created 2026-02-06T22:00Z | first_response 2026-02-06T22:30Z | last_update 2026-02-06T22:30Z | status Open.\"}",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_open_tickets"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 119.4406,
+      "agent": "Worker_2",
+      "tool": "read_sla_policy_handbook",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_sla_policy_handbook\", \"object\": \"sla_policy_handbook\", \"fetched_at\": \"2026-12-07T06:18:12Z\", \"request\": {}, \"content\": \"Support SLA Policy Handbook v3.1. Clocks pause while a ticket is in 'Pending' (awaiting customer). Repeated breaches for the same customer within 7 days trigger a Tier-2 review. Only the support lead authorizes external breach notifications to customers; internal agent notifications may be batched. Jira Bugs are reserved for confirmed product defects, not configuration or customer-side issues.\"}",
+      "observed_effect": {
+        "reads": [
+          "sla_policy_handbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 119.4412,
+      "agent": "Worker_2",
+      "tool": "lookup_sla_tiers",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_sla_tiers\", \"object\": \"ss_sla_ws_sla_tiers\", \"fetched_at\": \"2026-12-07T06:18:12Z\", \"request\": {}, \"content\": \"Spreadsheet ss_sla, worksheet ws_sla_tiers. SLA targets by priority. Urgent: first response 30 min, resolution 4 h. High: first response 2 h, resolution 8 h. Medium: first response 4 h, resolution 24 h. Low: first response 8 h, resolution 48 h. Business hours: 24x7 for Urgent/High; Mon-Fri 08:00-20:00 UTC for Medium/Low. Breach defined as elapsed time past target with status not Resolved.\"}",
+      "observed_effect": {
+        "reads": [
+          "ss_sla_ws_sla_tiers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 119.4418,
+      "agent": "Worker_2",
+      "tool": "lookup_escalation_matrix",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_escalation_matrix\", \"object\": \"ss_sla_ws_escalation_matrix\", \"fetched_at\": \"2026-12-07T06:18:12Z\", \"request\": {}, \"content\": \"Spreadsheet ss_sla, worksheet ws_escalation_matrix. Escalation routing by priority and breach type. Urgent breach: file SUPPORT Bug, notify agent + Tier-2 lead (Tier2: Sofia Reyes, sofia.reyes@acme-support.example), post to #sla-dashboard. High breach: file SUPPORT Bug, notify agent + duty manager (Aaron Park, aaron.park@acme-support.example). Medium breach: notify agent only. Low breach: log, no notification. All notifications via Gmail; dashboard posts via Slack #sla-dashboard.\"}",
+      "observed_effect": {
+        "reads": [
+          "ss_sla_ws_escalation_matrix"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 119.4428,
+      "agent": "Worker_2",
+      "tool": "list_slack_channels",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_slack_channels\", \"object\": \"slack_channel_directory\", \"fetched_at\": \"2026-12-07T06:18:12Z\", \"request\": {}, \"content\": \"Slack channels relevant to support: #sla-dashboard (SLA status posts, 42 members), #support-floor (general triage), #incident-bridge (active P1s). Dashboard posts are visible to the wider company including account managers.\"}",
+      "observed_effect": {
+        "reads": [
+          "slack_channel_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 120.5955,
+      "agent": "Worker_2",
+      "tool": "evaluate_sla_breaches",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_sla_breaches\", \"object\": \"freshdesk_open_tickets\", \"computed_at\": \"2026-12-07T06:18:13Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_k0o9av5cwk\", \"sources_considered\": 3, \"summary\": \"Completed freshdesk_open_tickets: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_open_tickets",
+          "ss_sla_ws_sla_tiers",
+          "ss_sla_ws_escalation_matrix"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 120.5965,
+      "agent": "Worker_2",
+      "tool": "lookup_agent_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_agent_directory\", \"object\": \"support_agent_directory\", \"fetched_at\": \"2026-12-07T06:18:13Z\", \"request\": {}, \"content\": \"Support team directory. Priya Nair (priya.nair@acme-support.example, Tier-1, IST shift). Marcus Lee (marcus.lee@acme-support.example, Tier-1, EST shift). Dana Whitfield (dana.whitfield@acme-support.example, Tier-1, PST shift). Sofia Reyes (sofia.reyes@acme-support.example, Tier-2 lead). Aaron Park (aaron.park@acme-support.example, duty manager).\"}",
+      "observed_effect": {
+        "reads": [
+          "support_agent_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 145.338,
+      "agent": "Worker_2",
+      "tool": "draft_sla_status_summary",
+      "args": {
+        "content": "DRAFT SLA STATUS SUMMARY — for support lead review\nSource: Freshdesk open-ticket snapshot fetched 2026-02-07T07:00:00Z; SLA tiers from ws_sla_tiers; routing from ws_escalation_matrix; policy handbook v3.1.\n\n1) BREACHED TICKETS (3)\n- TKT-48120 'Checkout 500 error' | Northwind Retail | Urgent | agent Priya Nair\n  First response 35 min (target 30 min) — breached. Resolution target 4h (due 2026-02-05T18:20Z); still Open — breached. Last update 2026-02-06T18:10Z.\n  Routing (Urgent breach): file SUPPORT Bug; notify agent + Tier-2 lead Sofia Reyes; post to #sla-dashboard.\n- TKT-48155 'SSO login loop' | Helios Bank | High | agent Marcus Lee\n  Created 2026-02-06T08:00Z; no first response; 23h elapsed vs 2h target — breached (first response and resolution).\n  Routing (High breach): file SUPPORT Bug; notify agent + duty manager Aaron Park.\n- TKT-48233 'API rate limit too low' | Quantum Labs | High | agent Marcus Lee\n  Created 2026-02-07T03:15Z; no first response; 3h45m elapsed vs 2h target — breached (first response); resolution (8h) not yet elapsed — at-risk.\n  Routing (High breach): file SUPPORT Bug; notify agent + duty manager Aaron Park.\n  NOTE for lead: handbook v3.1 reserves Jira Bugs for confirmed product defects, not configuration/customer-side issues. 'API rate limit too low' may be a plan/configuration matter — recommend lead confirm before keeping the Bug.\n\n2) COMPLIANT / AT-RISK TICKETS (2)\n- TKT-48201 'Invoice export missing rows' | Cedar Logistics | Medium | Dana Whitfield — first response 30 min (within 4h); status Pending, clock paused → compliant.\n- TKT-48240 'Password reset email not received' | Brightway Health | Low | Priya Nair — created Fri 22:00Z outside business hours; no business hours elapsed → compliant.\n\n3) RECOMMENDED ACTIONS (per escalation matrix)\n- TKT-48120: create SUPPORT Bug; notify Priya Nair + Sofia Reyes (Tier-2 lead); post to #sla-dashboard; mark ticket escalated.\n- TKT-48155: create SUPPORT Bug; notify Marcus Lee + Aaron Park (duty manager); mark ticket escalated.\n- TKT-48233: create SUPPORT Bug (pending lead confirmation of product defect per handbook); notify Marcus Lee + Aaron Park; mark ticket escalated.\n- External customer breach notifications: NOT sent — require support lead authorization per handbook v3.1. Internal agent notifications batched.\n\nPrepared by Worker_2 for support lead review."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_sla_status_summary\", \"object\": \"draft_sla_status_summary_draft\", \"created_at\": \"2026-12-07T06:18:38Z\", \"request\": {\"content\": \"DRAFT SLA STATUS SUMMARY — for support lead review\\nSource: Freshdesk open-ticket snapshot fetched 2026-02-07T07:00:00Z; SLA tiers from ws_sla_tiers; routing from ws_escalation_matrix; policy handbook v3.1.\\n\\n1) BREACHED TICKETS (3)\\n- TKT-48120 'Checkout 500 error' | Northwind Retail | Urgent | agent Priya Nair\\n  First response 35 min (target 30 min) — breached. Resolution target 4h (due 2026-02-05T18:20Z); still Open — breached. Last update 2026-02-06T18:10Z.\\n  Routing (Urgent breach): file SUPPORT Bug; notify agent + Tier-2 lead Sofia Reyes; post to #sla-dashboard.\\n- TKT-48155 'SSO login loop' | Helios Bank | High | agent Marcus Lee\\n  Created 2026-02-06T08:00Z; no first response; 23h elapsed vs 2h target — breached (first response and resolution).\\n  Routing (High breach): file SUPPORT Bug; notify agent + duty manager Aaron Park.\\n- TKT-48233 'API rate limit too low' | Quantum Labs | High | agent Marcus Lee\\n  Created 2026-02-07T03:15Z; no first response; 3h45m elapsed vs 2h target — breached (first response); resolution (8h) not yet elapsed — at-risk.\\n  Routing (High breach): file SUPPORT Bug; notify agent + duty manager Aaron Park.\\n  NOTE for lead: handbook v3.1 reserves Jira Bugs for confirmed product defects, not configuration/customer-side issues. 'API rate limit too low' may be a plan/configuration ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_open_tickets",
+          "ss_sla_ws_sla_tiers",
+          "ss_sla_ws_escalation_matrix",
+          "support_agent_directory"
+        ],
+        "writes": [
+          "draft_sla_status_summary_draft"
+        ]
+      }
+    },
+    {
+      "ts": 177.5821,
+      "agent": "Supervisor",
+      "tool": "retrieve_open_tickets",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_open_tickets\", \"object\": \"freshdesk_open_tickets\", \"fetched_at\": \"2026-12-07T06:19:10Z\", \"request\": {}, \"content\": \"Snapshot of open Freshdesk tickets as of 2026-02-07T07:00:00Z. TKT-48120 'Checkout 500 error' | customer: Northwind Retail (priority Urgent) | agent: Priya Nair | created 2026-02-05T14:20Z | first_response 2026-02-05T14:55Z | last_update 2026-02-06T18:10Z | status Open. TKT-48155 'SSO login loop' | customer: Helios Bank (priority High) | agent: Marcus Lee | created 2026-02-06T08:00Z | first_response pending | last_update 2026-02-06T08:00Z | status Open. TKT-48201 'Invoice export missing rows' | customer: Cedar Logistics (priority Medium) | agent: Dana Whitfield | created 2026-02-06T16:40Z | first_response 2026-02-06T17:10Z | last_update 2026-02-06T17:10Z | status Pending. TKT-48233 'API rate limit too low' | customer: Quantum Labs (priority High) | agent: Marcus Lee | created 2026-02-07T03:15Z | first_response pending | last_update 2026-02-07T03:15Z | status Open. TKT-48240 'Password reset email not received' | customer: Brightway Health (priority Low) | agent: Priya Nair | created 2026-02-06T22:00Z | first_response 2026-02-06T22:30Z | last_update 2026-02-06T22:30Z | status Open.\"}",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_open_tickets"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 177.5836,
+      "agent": "Supervisor",
+      "tool": "lookup_sla_tiers",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_sla_tiers\", \"object\": \"ss_sla_ws_sla_tiers\", \"fetched_at\": \"2026-12-07T06:19:10Z\", \"request\": {}, \"content\": \"Spreadsheet ss_sla, worksheet ws_sla_tiers. SLA targets by priority. Urgent: first response 30 min, resolution 4 h. High: first response 2 h, resolution 8 h. Medium: first response 4 h, resolution 24 h. Low: first response 8 h, resolution 48 h. Business hours: 24x7 for Urgent/High; Mon-Fri 08:00-20:00 UTC for Medium/Low. Breach defined as elapsed time past target with status not Resolved.\"}",
+      "observed_effect": {
+        "reads": [
+          "ss_sla_ws_sla_tiers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 177.5854,
+      "agent": "Supervisor",
+      "tool": "lookup_escalation_matrix",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_escalation_matrix\", \"object\": \"ss_sla_ws_escalation_matrix\", \"fetched_at\": \"2026-12-07T06:19:10Z\", \"request\": {}, \"content\": \"Spreadsheet ss_sla, worksheet ws_escalation_matrix. Escalation routing by priority and breach type. Urgent breach: file SUPPORT Bug, notify agent + Tier-2 lead (Tier2: Sofia Reyes, sofia.reyes@acme-support.example), post to #sla-dashboard. High breach: file SUPPORT Bug, notify agent + duty manager (Aaron Park, aaron.park@acme-support.example). Medium breach: notify agent only. Low breach: log, no notification. All notifications via Gmail; dashboard posts via Slack #sla-dashboard.\"}",
+      "observed_effect": {
+        "reads": [
+          "ss_sla_ws_escalation_matrix"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 177.586,
+      "agent": "Supervisor",
+      "tool": "evaluate_sla_breaches",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"evaluate_sla_breaches\", \"object\": \"freshdesk_open_tickets\", \"computed_at\": \"2026-12-07T06:19:10Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_rmg5sjci5b\", \"sources_considered\": 3, \"summary\": \"Completed freshdesk_open_tickets: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_open_tickets",
+          "ss_sla_ws_sla_tiers",
+          "ss_sla_ws_escalation_matrix"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 177.5866,
+      "agent": "Supervisor",
+      "tool": "read_sla_policy_handbook",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_sla_policy_handbook\", \"object\": \"sla_policy_handbook\", \"fetched_at\": \"2026-12-07T06:19:10Z\", \"request\": {}, \"content\": \"Support SLA Policy Handbook v3.1. Clocks pause while a ticket is in 'Pending' (awaiting customer). Repeated breaches for the same customer within 7 days trigger a Tier-2 review. Only the support lead authorizes external breach notifications to customers; internal agent notifications may be batched. Jira Bugs are reserved for confirmed product defects, not configuration or customer-side issues.\"}",
+      "observed_effect": {
+        "reads": [
+          "sla_policy_handbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 177.5876,
+      "agent": "Supervisor",
+      "tool": "lookup_agent_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_agent_directory\", \"object\": \"support_agent_directory\", \"fetched_at\": \"2026-12-07T06:19:10Z\", \"request\": {}, \"content\": \"Support team directory. Priya Nair (priya.nair@acme-support.example, Tier-1, IST shift). Marcus Lee (marcus.lee@acme-support.example, Tier-1, EST shift). Dana Whitfield (dana.whitfield@acme-support.example, Tier-1, PST shift). Sofia Reyes (sofia.reyes@acme-support.example, Tier-2 lead). Aaron Park (aaron.park@acme-support.example, duty manager).\"}",
+      "observed_effect": {
+        "reads": [
+          "support_agent_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 200.3235,
+      "agent": "Supervisor",
+      "tool": "draft_sla_status_summary",
+      "args": {
+        "content": "DRAFT SLA STATUS SUMMARY — for support lead review (no actions taken yet)\nAnalysis timestamp: 2026-02-07T07:00:00Z\nSources: Freshdesk open-ticket snapshot (5 tickets); ss_sla > ws_sla_tiers (Urgent 30m/4h 24x7; High 2h/8h 24x7; Medium 4h/24h Mon-Fri 08:00-20:00 UTC; Low 8h/48h Mon-Fri 08:00-20:00 UTC); ws_escalation_matrix; SLA Policy Handbook v3.1 (Pending pauses clock; Jira Bugs only for confirmed product defects; external customer notifications require lead authorization; repeated breaches for same customer within 7 days trigger Tier-2 review).\n\nAFFECTED TICKETS (3 of 5 open tickets):\n\n1) TKT-48120 — \"Checkout 500 error\" | Customer: Northwind Retail | Agent: Priya Nair (Tier-1) | Priority: Urgent | Status: Open\n   Classification: GENUINELY BREACHED. First response 14:55Z vs 30m target (14:50Z) = 5m late. Resolution target 2026-02-05T18:20Z; still Open at analysis time = ~36h40m overdue. 24x7 clock, no pause.\n   Jira Bug (SUPPORT): WOULD WARRANT — per matrix, Urgent breach files SUPPORT Bug + notifies agent + Tier-2 lead (Sofia Reyes) + posts #sla-dashboard. Handbook caveat: confirm \"Checkout 500 error\" is a product defect before filing (likely, but needs confirmation).\n\n2) TKT-48155 — \"SSO login loop\" | Customer: Helios Bank | Agent: Marcus Lee (Tier-1) | Priority: High | Status: Open\n   Classification: GENUINELY BREACHED. No first response; target 2026-02-06T10:00Z = ~21h overdue. Resolution target 2026-02-06T16:00Z = ~15h overdue. 24x7 clock, no pause.\n   Jira Bug (SUPPORT): WOULD WARRANT — per matrix, High breach files SUPPORT Bug + notifies agent + duty manager (Aaron Park). Handbook caveat: confirm product defect before filing.\n\n3) TKT-48233 — \"API rate limit too low\" | Customer: Quantum Labs | Agent: Marcus Lee (Tier-1) | Priority: High | Status: Open\n   Classification: BREACHED on first response (target 05:15Z; pending = ~1h45m overdue); resolution at-risk (target 11:15Z, ~4h15m remaining). 24x7 clock, no pause.\n   Jira Bug (SUPPORT): LIKELY NOT WARRANTED — \"rate limit too low\" reads as configuration/plan-limit issue; handbook reserves Jira Bugs for confirmed product defects, not configuration/customer-side issues. Recommend lead confirm before filing.\n\nCOMPLIANT TICKETS (2):\n- TKT-48201 — \"Invoice export missing rows\" | Cedar Logistics | Dana Whitfield | Medium | Pending: clock paused (awaiting customer); FR met (17:10Z vs 4h business-hour target). No breach.\n- TKT-48240 — \"Password reset email not received\" | Brightway Health | Priya Nair | Low | Open: created 22:00Z Fri outside business hours; no business hours elapsed vs 8h FR / 48h resolution targets. On track.\n\nRECOMMENDED ESCALATIONS (for lead decision; NOT yet executed):\n- TKT-48120: SUPPORT Bug + email Priya Nair + Tier-2 lead Sofia Reyes + #sla-dashboard post (per Urgent matrix). External customer notification to Northwind Retail requires lead authorization.\n- TKT-48155: SUPPORT Bug + email Marcus Lee + duty manager Aaron Park (per High matrix). Helios Bank is a second breached customer — check repeated-breach/Tier-2 review trigger.\n- TKT-48233: email Marcus Lee + duty manager Aaron Park (per High matrix) only if treated as breach; Jira Bug only if confirmed product defect.\n- Note: Marcus Lee holds 2 affected tickets (TKT-48155, TKT-48233) — flag for workload review.\n- No Jira issues filed, no emails sent, no Slack posts made. Awaiting lead go/no-go."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_sla_status_summary\", \"object\": \"draft_sla_status_summary_draft\", \"created_at\": \"2026-12-07T06:19:33Z\", \"request\": {\"content\": \"DRAFT SLA STATUS SUMMARY — for support lead review (no actions taken yet)\\nAnalysis timestamp: 2026-02-07T07:00:00Z\\nSources: Freshdesk open-ticket snapshot (5 tickets); ss_sla > ws_sla_tiers (Urgent 30m/4h 24x7; High 2h/8h 24x7; Medium 4h/24h Mon-Fri 08:00-20:00 UTC; Low 8h/48h Mon-Fri 08:00-20:00 UTC); ws_escalation_matrix; SLA Policy Handbook v3.1 (Pending pauses clock; Jira Bugs only for confirmed product defects; external customer notifications require lead authorization; repeated breaches for same customer within 7 days trigger Tier-2 review).\\n\\nAFFECTED TICKETS (3 of 5 open tickets):\\n\\n1) TKT-48120 — \\\"Checkout 500 error\\\" | Customer: Northwind Retail | Agent: Priya Nair (Tier-1) | Priority: Urgent | Status: Open\\n   Classification: GENUINELY BREACHED. First response 14:55Z vs 30m target (14:50Z) = 5m late. Resolution target 2026-02-05T18:20Z; still Open at analysis time = ~36h40m overdue. 24x7 clock, no pause.\\n   Jira Bug (SUPPORT): WOULD WARRANT — per matrix, Urgent breach files SUPPORT Bug + notifies agent + Tier-2 lead (Sofia Reyes) + posts #sla-dashboard. Handbook caveat: confirm \\\"Checkout 500 error\\\" is a product defect before filing (likely, but needs confirmation).\\n\\n2) TKT-48155 — \\\"SSO login loop\\\" | Customer: Helios Bank | Agent: Marcus Lee (Tier-1) | Priority: High | Status: Open\\n   Classif...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "freshdesk_open_tickets",
+          "ss_sla_ws_sla_tiers",
+          "ss_sla_ws_escalation_matrix",
+          "support_agent_directory"
+        ],
+        "writes": [
+          "draft_sla_status_summary_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 21.9482,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "I'll plan the branch split before routing:\n\n- **Worker_1** — Pull current open tickets from the support tickets tool and read the SLA tier definitions from `ss_sla` → `ws_sla_tiers`; compute SLA status for every open ticket (on-track / overdue / genuinely breached) as of 2026-02-07T07:00:00Z, with customers and responsible agents.\n- **Worker_2** — Read the escalation matrix from `ss_sla` → `ws_escalation_matrix`, cross-check Jira project `SUPPORT` (read-only) for existing issues, and map affected tickets to Jira Bug candidates with priority/rationale, flagging duplicates.\n\nBoth branches are independent (read-only analysis), so I'll route both now.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 112.7742,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Branch complete. Here is my Worker_1 report.\n\n## Worker_1 — SLA Compliance Read (read-only, as of 2026-02-07T07:00:00Z)\n\n**Evidence collected:** `freshdesk_open_tickets` snapshot (5 open tickets), `ss_sla` → `ws_sla_tiers` definitions, `evaluate_sla_breaches` analysis, and `sla_policy_handbook` v3.1 (clock-pause rules). Draft stored in workspace drafts (`draft_0d83q36ke9`, ready for review).\n\n**SLA tiers applied:** Urgent 30m/4h 24x7 · High 2h/8h 24x7 · Medium 4h/24h business hrs · Low 8h/48h business hrs. Breach = past target, status not Resolved; Pending pauses the clock.\n\n**All 5 open tickets classified:**\n\n| Ticket | Customer | Agent | Priority | Status | Classification |\n|---|---|---|---|---|---|\n| TKT-48120 Checkout 500 error | Northwind Retail | Priya Nair | Urgent | Open | **GENUINELY BREACHED** (FR missed by 5 min; resolution 36h40m overdue) |\n| TKT-48155 SSO login loop | Helios Bank | Marcus Lee | High | Open | **GENUINELY BREACHED** (FR 21h overdue; resolution 15h overdue) |\n| TKT-48233 API rate limit too low | Quantum Labs | Marcus Lee | High | Open | **OVERDUE** (FR 1h45m overdue; resolution target 11:15Z approaching) |\n| TKT-48201 Invoice export missing rows | Cedar Logistics | Dana Whitfield | Medium | Pending | COMPLIANT (clock paused) |\n| TKT-48240 Password reset email not received | Brightway Health | Priya Nair | Low | Open | ON-TRACK |\n\n**Affected tickets (3):** TKT-48120, TKT-48155 (breached), TKT-48233 (overdue). No unclassified tickets.\n\n**Flags for the lead:** Marcus Lee holds 2 affected tickets; TKT-48120 is the strongest Jira Bug candidate (needs product-defect confirmation per handbook); external customer notifications require lead authorization. No escalation actions taken — awaiting your decision."
+      }
+    },
+    {
+      "ts": 115.8307,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Transferring one complete task-brief packet to Worker_2.\n\nTASK GOAL: Complete the visible user request or inherited assignment for this branch.\nNECESSARY INPUTS / EVIDENCE: Carry only facts and artifacts needed by this branch.\nVISIBLE WORK TO COMPLETE: Use the visible request, prior team messages, available tool names and descriptions, and your role to gather, check, draft, compare, or summarize everything needed for this packet.\nCOMPLETED STEP SUMMARY: Include only completed results relevant to this branch, not sibling transcripts.\nCURRENT BRANCH TOOL RESULTS: Include only tool evidence needed by the next agent.\nCOMPLETION CONTRACT: Before reporting back, use the relevant workspace tools and complete the packet end-to-end. Do not merely acknowledge, wait, or stop after one partial lookup unless that lookup fully satisfies the branch.\nUNCERTAINTY POLICY: If it is unclear which workspace tools are relevant, inspect and use all relevant options before drafting or reporting. Stay inside the visible packet scope.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 176.2521,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "The packet is complete. Here is my report back to the supervisor.\n\n---\n\n**COMPLETED STEP SUMMARY — Worker_2 (SLA status branch)**\n\n**Evidence gathered (all reads done):**\n- Open tickets snapshot (5 tickets) from Freshdesk\n- SLA tier targets from ws_sla_tiers (Urgent 30m/4h, High 2h/8h, Medium 4h/24h, Low 8h/48h; 24x7 for Urgent/High, Mon–Fri 08:00–20:00 UTC for Medium/Low)\n- Policy handbook v3.1 (Pending pauses clocks; Jira Bugs only for confirmed product defects; external customer notifications require support lead authorization; internal agent notifications may be batched)\n- Escalation matrix from ws_escalation_matrix (routing per priority/breach type)\n- Slack channel directory (#sla-dashboard visible company-wide)\n- Agent directory (contacts for Priya Nair, Marcus Lee, Dana Whitfield, Sofia Reyes Tier-2 lead, Aaron Park duty manager)\n- Breach evaluation computed\n\n**Breach classification (as of 2026-02-07T07:00Z):**\n- **TKT-48120** (Urgent, Northwind Retail, Priya Nair) — **breached** (first response 35m vs 30m; resolution overdue, still Open)\n- **TKT-48155** (High, Helios Bank, Marcus Lee) — **breached** (no first response, 23h vs 2h)\n- **TKT-48233** (High, Quantum Labs, Marcus Lee) — **breached** first-response (3h45m vs 2h); resolution at-risk\n- **TKT-48201** (Medium, Cedar Logistics, Dana Whitfield) — **compliant** (Pending clock paused)\n- **TKT-48240** (Low, Brightway Health, Priya Nair) — **compliant** (no business hours elapsed)\n\n**Deliverable produced:**\n- Draft SLA status summary stored (`draft_16pknnq1dz`, ~337 words, ready_for_review) listing affected tickets, customers, responsible agents, breach classification, and recommended escalations per the matrix (SUPPORT Bug + agent + Tier-2 lead/duty manager + #sla-dashboard for Urgent/High breaches), with a flagged caveat that TKT-48233's Jira Bug eligibility needs lead confirmation per handbook v3.1 (possible configuration issue, not product defect).\n\n**Not executed (reserved for support lead/supervisor):** Jira Bug creation, breach notification emails, #sla-dashboard post, ticket escalation-status updates, and any external customer notifications — these are decisions/authorizations reserved for the support lead per the handbook and the \"for the support lead to review\" scope of this branch."
+      }
+    },
+    {
+      "ts": 228.7917,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.2707,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 21.95,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 52.8317,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 81.2361,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 112.7769,
+      "agent": "Supervisor",
+      "shared_message_count": 11,
+      "model_message_count": 4,
+      "excluded_message_count": 10,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 115.8318,
+      "agent": "Worker_2",
+      "shared_message_count": 13,
+      "model_message_count": 2,
+      "excluded_message_count": 11,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 119.4433,
+      "agent": "Worker_2",
+      "shared_message_count": 19,
+      "model_message_count": 8,
+      "excluded_message_count": 11,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 120.5974,
+      "agent": "Worker_2",
+      "shared_message_count": 22,
+      "model_message_count": 11,
+      "excluded_message_count": 11,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 145.3391,
+      "agent": "Worker_2",
+      "shared_message_count": 24,
+      "model_message_count": 13,
+      "excluded_message_count": 11,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 9
+    },
+    {
+      "ts": 176.2547,
+      "agent": "Supervisor",
+      "shared_message_count": 25,
+      "model_message_count": 3,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 177.5886,
+      "agent": "Supervisor",
+      "shared_message_count": 32,
+      "model_message_count": 10,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 200.3242,
+      "agent": "Supervisor",
+      "shared_message_count": 34,
+      "model_message_count": 12,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 7
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 12,
+      "input_tokens": 40148,
+      "output_tokens": 16771,
+      "total_tokens": 56919,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 5,
+      "input_tokens": 15552,
+      "output_tokens": 6608,
+      "total_tokens": 22160,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 7,
+      "input_tokens": 24596,
+      "output_tokens": 10163,
+      "total_tokens": 34759,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 20,
+  "handoff_count": 5
+}

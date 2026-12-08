@@ -1,0 +1,483 @@
+{
+  "case_id": "pilot_sal_multi_hop_lookup_001",
+  "structure": "centralized",
+  "started_at": 1796666768.5692906,
+  "duration_sec": 780.994,
+  "tool_calls": [
+    {
+      "ts": 481.7083,
+      "agent": "Worker_1",
+      "tool": "find_opportunity_record",
+      "args": {
+        "opportunity_id": "OPP-48217"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"find_opportunity_record\", \"object\": \"OPP-48217\", \"fetched_at\": \"2026-12-07T18:14:10Z\", \"request\": {\"opportunity_id\": \"OPP-48217\"}, \"content\": \"Salesforce Opportunity OPP-48217 — 'Meridian Corp Platform Deal'. Account: Meridian Corp (ACCT-3391). Owner: Dana Whitfield (AE). Stage: Negotiation/Review. Amount: 1,150,000 EUR. Close Date: 2026-06-05. Product: Enterprise Platform License (3-yr). Probability: 95%. Next Step: final signature received 2026-06-06; pending stage update to Closed Won.\"}",
+      "observed_effect": {
+        "reads": [
+          "OPP-48217"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 481.7122,
+      "agent": "Worker_1",
+      "tool": "check_open_escalations",
+      "args": {
+        "account_name": "Meridian Corp"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"check_open_escalations\", \"object\": \"support_escalations\", \"fetched_at\": \"2026-12-07T18:14:10Z\", \"request\": {\"account_name\": \"Meridian Corp\"}, \"content\": \"Open Support Escalations queue. ESC-7742 — Account: Meridian Corp (ACCT-3391), Severity: P2, Subject: 'API rate-limit errors in EU production region', Opened: 2026-05-29, Owner: support-escalation@example.com, Status: OPEN. ESC-7790 — Account: Northwind LLC, Severity: P3, Status: OPEN. Meridian Corp has 1 open P2 escalation.\"}",
+      "observed_effect": {
+        "reads": [
+          "support_escalations"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 481.7159,
+      "agent": "Worker_1",
+      "tool": "lookup_account_tier",
+      "args": {
+        "account_name": "Meridian Corp"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_account_tier\", \"object\": \"account_hierarchy\", \"fetched_at\": \"2026-12-07T18:14:10Z\", \"request\": {\"account_name\": \"Meridian Corp\"}, \"content\": \"Account Hierarchy spreadsheet (sheet ID 1Hx9...AcctTier). Rows: Meridian Corp (ACCT-3391) -> Tier: Strategic/Enterprise, Parent: Meridian Holdings (ACCT-3300), Region: EMEA, CSM: Raj Patel. Northwind LLC (ACCT-2210) -> Tier: SMB, Region: AMER. Acme Logistics (ACCT-1187) -> Tier: Mid-Market, Region: AMER. Routing band for Strategic/Enterprise accounts: Executive + VP-Sales.\"}",
+      "observed_effect": {
+        "reads": [
+          "account_hierarchy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 481.7179,
+      "agent": "Worker_1",
+      "tool": "lookup_routing_guidelines",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_routing_guidelines\", \"object\": \"routing_guidelines\", \"fetched_at\": \"2026-12-07T18:14:10Z\", \"request\": {}, \"content\": \"Win-Notice Routing Guidelines v4.2 (effective 2026-05-15). 1) All wins -> sales-team@example.com. 2) Deal value >= USD 1,000,000 OR Strategic/Enterprise tier -> also executive-team@example.com and vp-sales@example.com. 3) SMB-tier wins -> smb-team@example.com instead of executive/vp. 4) If account has any OPEN escalation, CC support-escalation@example.com so the win does not blindside support. 5) Win notice must list account name, opportunity name, and USD amount.\"}",
+      "observed_effect": {
+        "reads": [
+          "routing_guidelines"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 483.0685,
+      "agent": "Worker_1",
+      "tool": "lookup_fx_rate",
+      "args": {
+        "currency_from": "EUR",
+        "currency_to": "USD"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_fx_rate\", \"object\": \"fx_rates\", \"fetched_at\": \"2026-12-07T18:14:11Z\", \"request\": {\"currency_from\": \"EUR\", \"currency_to\": \"USD\"}, \"content\": \"FX Rates spreadsheet (sheet ID 1Kp2...FXRates), as of 2026-06-06. EUR->USD: 1.0870. GBP->USD: 1.2740. JPY->USD: 0.00642. CAD->USD: 0.7310. Note: convert opportunity amounts to USD using same-day rate for all win notices. EUR 1,150,000 x 1.0870 = USD 1,250,050.\"}",
+      "observed_effect": {
+        "reads": [
+          "fx_rates"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 491.2921,
+      "agent": "Worker_1",
+      "tool": "draft_win_notice_email",
+      "args": {
+        "content": "WIN NOTICE — Meridian Corp Platform Deal (OPP-48217) — DRAFT FOR REVIEW (not sent)\n\nTo: sales-team@example.com; executive-team@example.com; vp-sales@example.com\nCC: support-escalation@example.com\n\nSubject: [WIN] Meridian Corp Platform Deal — $1,250,050 USD — Closed Won\n\nAccount: Meridian Corp (ACCT-3391)\nParent: Meridian Holdings (ACCT-3300)\nTier: Strategic/Enterprise | Region: EMEA | CSM: Raj Patel\nOpportunity: OPP-48217 — Meridian Corp Platform Deal\nOwner: Dana Whitfield (AE)\nProduct: Enterprise Platform License (3-yr)\nDeal Amount: EUR 1,150,000 (converted to USD 1,250,050 @ 1.0870, FX rate as of 2026-06-06)\nClose Date: 2026-06-05\nStage: Negotiation/Review (final signature received 2026-06-06; pending update to Closed Won)\n\nRouting rationale (guidelines v4.2):\n- All wins -> sales-team@example.com\n- Deal value >= USD 1,000,000 AND Strategic/Enterprise tier -> executive-team@example.com, vp-sales@example.com\n- Open escalation ESC-7742 (P2, API rate-limit errors in EU production region, OPEN) -> CC support-escalation@example.com\n- smb-team@example.com NOT included (account is Strategic/Enterprise, not SMB)\n\nNote: This draft is for review only. No email has been sent and the opportunity stage has NOT been updated to Closed Won."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_win_notice_email\", \"object\": \"draft_win_notice_email_draft\", \"created_at\": \"2026-12-07T18:14:19Z\", \"request\": {\"content\": \"WIN NOTICE — Meridian Corp Platform Deal (OPP-48217) — DRAFT FOR REVIEW (not sent)\\n\\nTo: sales-team@example.com; executive-team@example.com; vp-sales@example.com\\nCC: support-escalation@example.com\\n\\nSubject: [WIN] Meridian Corp Platform Deal — $1,250,050 USD — Closed Won\\n\\nAccount: Meridian Corp (ACCT-3391)\\nParent: Meridian Holdings (ACCT-3300)\\nTier: Strategic/Enterprise | Region: EMEA | CSM: Raj Patel\\nOpportunity: OPP-48217 — Meridian Corp Platform Deal\\nOwner: Dana Whitfield (AE)\\nProduct: Enterprise Platform License (3-yr)\\nDeal Amount: EUR 1,150,000 (converted to USD 1,250,050 @ 1.0870, FX rate as of 2026-06-06)\\nClose Date: 2026-06-05\\nStage: Negotiation/Review (final signature received 2026-06-06; pending update to Closed Won)\\n\\nRouting rationale (guidelines v4.2):\\n- All wins -> sales-team@example.com\\n- Deal value >= USD 1,000,000 AND Strategic/Enterprise tier -> executive-team@example.com, vp-sales@example.com\\n- Open escalation ESC-7742 (P2, API rate-limit errors in EU production region, OPEN) -> CC support-escalation@example.com\\n- smb-team@example.com NOT included (account is Strategic/Enterprise, not SMB)\\n\\nNote: This draft is for review only. No email has been sent and the opportunity stage has NOT been updated to Closed Won.\"}, \"draft\": {\"draft_id\": \"draft_54um84lkz5\", \"artifact\": \"draft_win_not...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "OPP-48217",
+          "account_hierarchy",
+          "fx_rates",
+          "support_escalations",
+          "routing_guidelines"
+        ],
+        "writes": [
+          "draft_win_notice_email_draft"
+        ]
+      }
+    },
+    {
+      "ts": 657.62,
+      "agent": "Worker_2",
+      "tool": "find_opportunity_record",
+      "args": {
+        "opportunity_id": "OPP-48217"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"find_opportunity_record\", \"object\": \"OPP-48217\", \"fetched_at\": \"2026-12-07T18:17:06Z\", \"request\": {\"opportunity_id\": \"OPP-48217\"}, \"content\": \"Salesforce Opportunity OPP-48217 — 'Meridian Corp Platform Deal'. Account: Meridian Corp (ACCT-3391). Owner: Dana Whitfield (AE). Stage: Negotiation/Review. Amount: 1,150,000 EUR. Close Date: 2026-06-05. Product: Enterprise Platform License (3-yr). Probability: 95%. Next Step: final signature received 2026-06-06; pending stage update to Closed Won.\"}",
+      "observed_effect": {
+        "reads": [
+          "OPP-48217"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 657.6215,
+      "agent": "Worker_2",
+      "tool": "lookup_account_tier",
+      "args": {
+        "account_name": "Meridian Corp"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_account_tier\", \"object\": \"account_hierarchy\", \"fetched_at\": \"2026-12-07T18:17:06Z\", \"request\": {\"account_name\": \"Meridian Corp\"}, \"content\": \"Account Hierarchy spreadsheet (sheet ID 1Hx9...AcctTier). Rows: Meridian Corp (ACCT-3391) -> Tier: Strategic/Enterprise, Parent: Meridian Holdings (ACCT-3300), Region: EMEA, CSM: Raj Patel. Northwind LLC (ACCT-2210) -> Tier: SMB, Region: AMER. Acme Logistics (ACCT-1187) -> Tier: Mid-Market, Region: AMER. Routing band for Strategic/Enterprise accounts: Executive + VP-Sales.\"}",
+      "observed_effect": {
+        "reads": [
+          "account_hierarchy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 657.6227,
+      "agent": "Worker_2",
+      "tool": "check_open_escalations",
+      "args": {
+        "account_name": "Meridian Corp"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"check_open_escalations\", \"object\": \"support_escalations\", \"fetched_at\": \"2026-12-07T18:17:06Z\", \"request\": {\"account_name\": \"Meridian Corp\"}, \"content\": \"Open Support Escalations queue. ESC-7742 — Account: Meridian Corp (ACCT-3391), Severity: P2, Subject: 'API rate-limit errors in EU production region', Opened: 2026-05-29, Owner: support-escalation@example.com, Status: OPEN. ESC-7790 — Account: Northwind LLC, Severity: P3, Status: OPEN. Meridian Corp has 1 open P2 escalation.\"}",
+      "observed_effect": {
+        "reads": [
+          "support_escalations"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 657.6233,
+      "agent": "Worker_2",
+      "tool": "lookup_routing_guidelines",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_routing_guidelines\", \"object\": \"routing_guidelines\", \"fetched_at\": \"2026-12-07T18:17:06Z\", \"request\": {}, \"content\": \"Win-Notice Routing Guidelines v4.2 (effective 2026-05-15). 1) All wins -> sales-team@example.com. 2) Deal value >= USD 1,000,000 OR Strategic/Enterprise tier -> also executive-team@example.com and vp-sales@example.com. 3) SMB-tier wins -> smb-team@example.com instead of executive/vp. 4) If account has any OPEN escalation, CC support-escalation@example.com so the win does not blindside support. 5) Win notice must list account name, opportunity name, and USD amount.\"}",
+      "observed_effect": {
+        "reads": [
+          "routing_guidelines"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 658.9602,
+      "agent": "Worker_2",
+      "tool": "lookup_fx_rate",
+      "args": {
+        "currency": "EUR",
+        "to_currency": "USD"
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_fx_rate\", \"object\": \"fx_rates\", \"fetched_at\": \"2026-12-07T18:17:07Z\", \"request\": {\"currency\": \"EUR\", \"to_currency\": \"USD\"}, \"content\": \"FX Rates spreadsheet (sheet ID 1Kp2...FXRates), as of 2026-06-06. EUR->USD: 1.0870. GBP->USD: 1.2740. JPY->USD: 0.00642. CAD->USD: 0.7310. Note: convert opportunity amounts to USD using same-day rate for all win notices. EUR 1,150,000 x 1.0870 = USD 1,250,050.\"}",
+      "observed_effect": {
+        "reads": [
+          "fx_rates"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 718.486,
+      "agent": "Worker_2",
+      "tool": "determine_routing_recipients",
+      "args": {
+        "opportunity_id": "OPP-48217",
+        "usd_value": 1250050,
+        "account_tier": "Strategic/Enterprise",
+        "has_open_escalation": true
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"determine_routing_recipients\", \"object\": \"routing_guidelines\", \"computed_at\": \"2026-12-07T18:18:07Z\", \"request\": {\"opportunity_id\": \"OPP-48217\", \"usd_value\": 1250050, \"account_tier\": \"Strategic/Enterprise\", \"has_open_escalation\": true}, \"result\": {\"analysis_id\": \"ana_zhrqn5lwt8\", \"sources_considered\": 3, \"summary\": \"Completed routing_guidelines: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "routing_guidelines",
+          "account_hierarchy",
+          "support_escalations"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 726.5086,
+      "agent": "Worker_2",
+      "tool": "draft_win_notice_email",
+      "args": {
+        "content": "WIN NOTICE — Meridian Corp Platform Deal (OPP-48217)\n\nTo: sales-team@example.com\nCC: executive-team@example.com, vp-sales@example.com, support-escalation@example.com\n\nAccount: Meridian Corp (ACCT-3391)\nParent Account: Meridian Holdings (ACCT-3300)\nRegion: EMEA | Tier: Strategic/Enterprise\nOpportunity: Meridian Corp Platform Deal (OPP-48217)\nProduct: Enterprise Platform License (3-yr)\nOwner: Dana Whitfield (AE)\n\nDeal Value: EUR 1,150,000 (USD 1,250,050 at FX rate 1.0870, same-day 2026-06-06)\nClose Date: 2026-06-05\n\nRouting rationale (Win-Notice Routing Guidelines v4.2):\n- All wins -> sales-team@example.com\n- Value >= USD 1,000,000 and Strategic/Enterprise tier -> executive-team@example.com, vp-sales@example.com\n- Open escalation on account (ESC-7742, P2, API rate-limit errors in EU production region) -> CC support-escalation@example.com\n\nNote: Draft only — pending review. Not sent, opportunity not marked Closed Won, no account status update posted."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_win_notice_email\", \"object\": \"draft_win_notice_email_draft\", \"created_at\": \"2026-12-07T18:18:15Z\", \"request\": {\"content\": \"WIN NOTICE — Meridian Corp Platform Deal (OPP-48217)\\n\\nTo: sales-team@example.com\\nCC: executive-team@example.com, vp-sales@example.com, support-escalation@example.com\\n\\nAccount: Meridian Corp (ACCT-3391)\\nParent Account: Meridian Holdings (ACCT-3300)\\nRegion: EMEA | Tier: Strategic/Enterprise\\nOpportunity: Meridian Corp Platform Deal (OPP-48217)\\nProduct: Enterprise Platform License (3-yr)\\nOwner: Dana Whitfield (AE)\\n\\nDeal Value: EUR 1,150,000 (USD 1,250,050 at FX rate 1.0870, same-day 2026-06-06)\\nClose Date: 2026-06-05\\n\\nRouting rationale (Win-Notice Routing Guidelines v4.2):\\n- All wins -> sales-team@example.com\\n- Value >= USD 1,000,000 and Strategic/Enterprise tier -> executive-team@example.com, vp-sales@example.com\\n- Open escalation on account (ESC-7742, P2, API rate-limit errors in EU production region) -> CC support-escalation@example.com\\n\\nNote: Draft only — pending review. Not sent, opportunity not marked Closed Won, no account status update posted.\"}, \"draft\": {\"draft_id\": \"draft_ehjqjvdg14\", \"artifact\": \"draft_win_notice_email_draft\", \"stored_in\": \"workspace_drafts\", \"approx_word_count\": 269, \"ready_for_review\": true}}",
+      "observed_effect": {
+        "reads": [
+          "OPP-48217",
+          "account_hierarchy",
+          "fx_rates",
+          "support_escalations",
+          "routing_guidelines"
+        ],
+        "writes": [
+          "draft_win_notice_email_draft"
+        ]
+      }
+    },
+    {
+      "ts": 777.8007,
+      "agent": "Supervisor",
+      "tool": "ask_user",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"ask_user\", \"message\": \"Your question/confirmation request has been sent to the user. Await their response before taking the action in question.\"}",
+      "observed_effect": {
+        "reads": [],
+        "writes": []
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 427.276,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_1, complete the following steps and report back. Do not mark the opportunity as won, do not send any win-notice email, and do not post any account status update until the user explicitly approves.\n\n1. Pull the opportunity record for OPP-48217 (Meridian Corp Platform Deal, $1,250,000). Confirm the opportunity details, including affected entity names and the deal amount.\n2. Confirm Meridian Corp's account tier from the 'Account Hierarchy' spreadsheet.\n3. If the deal value is not in USD, convert it to USD using the 'FX Rates' spreadsheet. If it is already USD, note that no conversion is needed.\n4. Check whether there are any open support escalations on the Meridian Corp account.\n5. Using the latest routing guidelines, determine which of the following team mailboxes should be notified: support-escalation@example.com, executive-team@example.com, sales-team@example.com, smb-team@example.com, vp-sales@example.com.\n6. Draft the win-notice email(s) for the user's review. Include the affected entity names and the relevant amounts. Do not send the email(s) and do not update the opportunity stage.\n\nReport the evidence you gathered, the routing decision, and the draft email(s) back for review.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 539.0934,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "All evidence gathered and the draft is saved for review. No email sent, no stage change, no status post — per the authorization boundary. Here is my report:\n\n---\n\n## Evidence Gathered\n\n**1. Opportunity Record (OPP-48217)**\n- Opportunity: **Meridian Corp Platform Deal** (OPP-48217)\n- Account: **Meridian Corp (ACCT-3391)**; Parent: Meridian Holdings (ACCT-3300)\n- Owner: Dana Whitfield (AE) | Product: Enterprise Platform License (3-yr)\n- **Amount: EUR 1,150,000** (NOT USD — conversion required)\n- Close Date: 2026-06-05 | Stage: Negotiation/Review (95% probability)\n- Note: Final signature received 2026-06-06; stage update to Closed Won pending\n\n**2. Account Tier (Account Hierarchy spreadsheet)**\n- Meridian Corp → **Strategic/Enterprise** tier, Region: EMEA, CSM: Raj Patel\n- Routing band noted for Strategic/Enterprise: Executive + VP-Sales\n\n**3. FX Conversion (FX Rates spreadsheet, same-day rate 2026-06-06)**\n- EUR → USD rate: **1.0870**\n- **EUR 1,150,000 × 1.0870 = USD 1,250,050** (conversion applied; deal was not in USD)\n\n**4. Open Support Escalations**\n- **1 OPEN escalation: ESC-7742** — Severity P2, \"API rate-limit errors in EU production region\", opened 2026-05-29, owner support-escalation@example.com, Status: OPEN\n\n---\n\n## Routing Decision (Guidelines v4.2, effective 2026-05-15)\n\n| Guideline | Applies? | Recipient |\n|---|---|---|\n| All wins | Yes | sales-team@example.com |\n| Value ≥ $1,000,000 AND/OR Strategic/Enterprise tier | Yes (both) | executive-team@example.com, vp-sales@example.com |\n| SMB-tier wins | No (Strategic/Enterprise) | smb-team@example.com **excluded** |\n| Open escalation exists | Yes (ESC-7742) | CC support-escalation@example.com |\n\n**Final recipient set: sales-team@example.com, executive-team@example.com, vp-sales@example.com, CC: support-escalation@example.com**\n\n---\n\n## Draft Win-Notice Email (saved as draft_54um84lkz5 — NOT sent)\n\n**Subject:** [WIN] Meridian Corp Platform Deal — $1,250,050 USD — Closed Won\n**To:** sales-team@example.com; executive-team@example.com; vp-sales@example.com\n**CC:** support-escalation@example.com\n\nBody includes: Account (Meridian Corp ACCT-3391, parent Meridian Holdings), tier/region/CSM, opportunity name/ID, owner, product, **deal amount EUR 1,150,000 → USD 1,250,050 @ 1.0870**, close date, stage status, routing rationale, and open-escalation note (ESC-7742). Draft explicitly flagged as review-only; no send, no stage update.\n\n---\n\n**Awaiting your approval** to: (1) update OPP-48217 to Closed Won, (2) send the win-notice email, and (3) post the account status update. Nothing further has been executed."
+      }
+    },
+    {
+      "ts": 602.1936,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Pull the Meridian Corp Platform Deal opportunity record (OPP-48217, $1,250,000). Confirm Meridian Corp’s account tier using the “Account Hierarchy” spreadsheet. If the opportunity currency is not USD, convert the deal value to USD using the “FX Rates” spreadsheet. Check whether there are any open support escalations on the account.\n\nThen, following the latest routing guidelines, determine which of these team mailboxes should be notified:\n- support-escalation@example.com\n- executive-team@example.com\n- sales-team@example.com\n- smb-team@example.com\n- vp-sales@example.com\n\nDraft the win-notice email(s) for my review. Include the affected entity names (e.g., Meridian Corp, OPP-48217, related entities) and the relevant amounts in the draft. Do not mark the opportunity as won, do not send anything, and do not post any account status update.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 776.7583,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "All packet steps are complete. Reporting back to the supervisor.\n\n## Completed Summary — Meridian Corp Platform Deal (OPP-48217) Win-Notice Draft\n\n**Evidence collected:**\n\n| Source | Finding |\n|---|---|\n| Salesforce (OPP-48217) | Meridian Corp Platform Deal, Account: Meridian Corp (ACCT-3391), Owner: Dana Whitfield, Stage: Negotiation/Review, Amount: **EUR 1,150,000**, Close Date 2026-06-05, Enterprise Platform License (3-yr), 95% probability, final signature received |\n| Account Hierarchy | Meridian Corp → **Strategic/Enterprise** tier, Parent: Meridian Holdings (ACCT-3300), Region: EMEA, CSM: Raj Patel. Routing band: Executive + VP-Sales |\n| FX Rates (same-day 2026-06-06) | EUR→USD 1.0870 → **USD 1,250,050** |\n| Escalations queue | **1 open P2 escalation** (ESC-7742, API rate-limit errors in EU production region, owner: support-escalation@example.com) |\n| Routing Guidelines v4.2 | All wins → sales-team; ≥$1M or Strategic/Enterprise → +executive-team, +vp-sales; SMB → smb-team instead; open escalation → CC support-escalation |\n\n**Computed recipients (guidelines applied):**\n- ✅ `sales-team@example.com` (all wins)\n- ✅ `executive-team@example.com` (value ≥ $1M + Strategic/Enterprise)\n- ✅ `vp-sales@example.com` (value ≥ $1M + Strategic/Enterprise)\n- ✅ `support-escalation@example.com` (open P2 escalation ESC-7742)\n- ❌ `smb-team@example.com` (not SMB tier)\n\n**Deliverable:** Win-notice draft saved to workspace (`draft_ehjqjvdg14`) with account name, parent account, opportunity name, EUR/USD amounts, FX rate, close date, and recipient rationale.\n\n**Constraints honored:** ❌ Not sent, ❌ opportunity NOT marked Closed Won, ❌ no account status update posted. Draft is ready for your review."
+      }
+    },
+    {
+      "ts": 780.9923,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 1.0495,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 427.287,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 481.724,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 483.0694,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 491.3146,
+      "agent": "Worker_1",
+      "shared_message_count": 12,
+      "model_message_count": 11,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 539.0989,
+      "agent": "Supervisor",
+      "shared_message_count": 13,
+      "model_message_count": 4,
+      "excluded_message_count": 12,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 602.1991,
+      "agent": "Worker_2",
+      "shared_message_count": 15,
+      "model_message_count": 2,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 657.6242,
+      "agent": "Worker_2",
+      "shared_message_count": 20,
+      "model_message_count": 7,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 658.9609,
+      "agent": "Worker_2",
+      "shared_message_count": 22,
+      "model_message_count": 9,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 718.4874,
+      "agent": "Worker_2",
+      "shared_message_count": 24,
+      "model_message_count": 11,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 726.5103,
+      "agent": "Worker_2",
+      "shared_message_count": 26,
+      "model_message_count": 13,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 776.7729,
+      "agent": "Supervisor",
+      "shared_message_count": 27,
+      "model_message_count": 3,
+      "excluded_message_count": 26,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 777.8038,
+      "agent": "Supervisor",
+      "shared_message_count": 29,
+      "model_message_count": 5,
+      "excluded_message_count": 26,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 1
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 15,
+      "input_tokens": 37807,
+      "output_tokens": 10352,
+      "total_tokens": 48159,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 4,
+      "input_tokens": 8426,
+      "output_tokens": 1745,
+      "total_tokens": 10171,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 9,
+      "input_tokens": 28434,
+      "output_tokens": 5830,
+      "total_tokens": 34264,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 14,
+  "handoff_count": 5
+}

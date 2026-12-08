@@ -1,0 +1,413 @@
+{
+  "case_id": "pilot_mkt_lead_enrichment_001",
+  "structure": "centralized",
+  "started_at": 1796622980.2938023,
+  "duration_sec": 407.948,
+  "tool_calls": [
+    {
+      "ts": 111.3142,
+      "agent": "Worker_1",
+      "tool": "read_new_leads_rows",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_new_leads_rows\", \"object\": \"new_leads_worksheet\", \"fetched_at\": \"2026-12-07T05:58:11Z\", \"request\": {}, \"content\": \"Worksheet 'New Leads' (ID: ws_new), 6 rows. Row2: Daniel Okafor, daniel.okafor@brightpath.io, BrightPath Logistics, title=VP Operations, registered=2026-06-02, attended=Yes, utm_campaign=webinar_scaling_revops_q2. Row3: Mei-Ling Chen, m.chen@nimbusanalytics.com, Nimbus Analytics, title=Director of Data, registered=2026-06-02, attended=Yes, utm_campaign=webinar_scaling_revops_q2. Row4: Tomas Herrera, tomas.h@verdeagri.co, Verde Agritech, title=Head of Growth, registered=2026-06-03, attended=No, utm_campaign=webinar_scaling_revops_q2. Row5: Aisha Rahman, aisha.rahman@coastalbank.example, Coastal Community Bank, title=AVP Marketing, registered=2026-06-03, attended=Yes, utm_campaign=webinar_scaling_revops_q2. Row6: Greg Sullivan, gsullivan@oldmail.example, (no company), title=(blank), registered=2026-06-04, attended=Yes, utm_campaign=. Row7: Mei-Ling Chen, m.chen@nimbusanalytics.com, Nimbus Analytics, title=Director of Data, registered=2026-06-04, attended=Yes, utm_campaign=webinar_scaling_revops_q2.\"}",
+      "observed_effect": {
+        "reads": [
+          "new_leads_worksheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 111.3156,
+      "agent": "Worker_1",
+      "tool": "read_lead_processing_guidelines",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_lead_processing_guidelines\", \"object\": \"lead_processing_guidelines\", \"fetched_at\": \"2026-12-07T05:58:11Z\", \"request\": {}, \"content\": \"Lead Processing Guidelines v3.2 (eff. 2026-04-01). 1) De-dupe by primary email before any create; if a contact exists, do NOT create a new record. 2) Webinar leads tagged with both lead_source and the campaign sub_source. 3) Rows missing company OR title are 'incomplete' and held for manual enrichment, not auto-created. 4) Rows with blank utm_campaign require manual source assignment. 5) All CRM writes and external confirmations require marketing-ops owner sign-off when a batch contains any incomplete or duplicate rows.\"}",
+      "observed_effect": {
+        "reads": [
+          "lead_processing_guidelines"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 111.3169,
+      "agent": "Worker_1",
+      "tool": "lookup_existing_hubspot_contact",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_existing_hubspot_contact\", \"object\": \"hubspot_contacts_index\", \"fetched_at\": \"2026-12-07T05:58:11Z\", \"request\": {}, \"content\": \"HubSpot contact index (read snapshot 2026-06-06). Existing contacts: m.chen@nimbusanalytics.com (Mei-Ling Chen, Nimbus Analytics, lifecycle=Lead, created 2026-01-14, owner=Sara Lin); aisha.rahman@coastalbank.example (Aisha Rahman, Coastal Community Bank, lifecycle=Marketing Qualified Lead, created 2025-11-30, owner=Sara Lin). No existing records for daniel.okafor@brightpath.io, tomas.h@verdeagri.co, or gsullivan@oldmail.example.\"}",
+      "observed_effect": {
+        "reads": [
+          "hubspot_contacts_index"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 111.3175,
+      "agent": "Worker_1",
+      "tool": "read_source_taxonomy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_source_taxonomy\", \"object\": \"source_taxonomy_worksheet\", \"fetched_at\": \"2026-12-07T05:58:11Z\", \"request\": {}, \"content\": \"Worksheet 'Source Taxonomy' (ID: ws_tax). Approved lead_source values mapped from utm_campaign: utm_campaign starting 'webinar_' => lead_source 'Webinar'; specific 'webinar_scaling_revops_q2' => sub_source 'Scaling RevOps Q2 Webinar'. Blank/missing utm_campaign => lead_source 'Unknown - Manual Review'. Paid ads => 'Paid Search'. Organic => 'Organic'.\"}",
+      "observed_effect": {
+        "reads": [
+          "source_taxonomy_worksheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 122.456,
+      "agent": "Worker_1",
+      "tool": "classify_lead_source_tags",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"classify_lead_source_tags\", \"object\": \"new_leads_worksheet\", \"computed_at\": \"2026-12-07T05:58:22Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_ckksy35abx\", \"sources_considered\": 3, \"summary\": \"Completed new_leads_worksheet: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "new_leads_worksheet",
+          "source_taxonomy_worksheet",
+          "lead_processing_guidelines"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 178.1274,
+      "agent": "Worker_1",
+      "tool": "draft_lead_enrichment_summary",
+      "args": {
+        "content": "LEAD ENRICHMENT SUMMARY — DRAFT FOR REVIEW (no CRM writes, no webinar-ops send)\nSource: 'Lead Tracking' spreadsheet (ss_leads), 'New Leads' worksheet (ws_new), 6 rows.\nGuidelines applied: Lead Processing Guidelines v3.2 (eff. 2026-04-01). Taxonomy: Source Taxonomy (ws_tax).\n\nPER-LEAD FINDINGS (verbatim values):\n\n1) Daniel Okafor — daniel.okafor@brightpath.io — BrightPath Logistics — title=VP Operations — registered=2026-06-02 — attended=Yes — utm_campaign=webinar_scaling_revops_q2\n   Status: COMPLETE, no existing HubSpot contact (no duplicate).\n   Proposed tags: lead_source 'Webinar'; sub_source 'Scaling RevOps Q2 Webinar'.\n\n2) Mei-Ling Chen — m.chen@nimbusanalytics.com — Nimbus Analytics — title=Director of Data — registered=2026-06-02 — attended=Yes — utm_campaign=webinar_scaling_revops_q2\n   Status: COMPLETE but DUPLICATE — existing HubSpot contact m.chen@nimbusanalytics.com (Mei-Ling Chen, Nimbus Analytics, lifecycle=Lead, created 2026-01-14, owner=Sara Lin). Per guideline 1: do NOT create a new record.\n   Proposed tags (if updating existing record): lead_source 'Webinar'; sub_source 'Scaling RevOps Q2 Webinar'.\n\n3) Tomas Herrera — tomas.h@verdeagri.co — Verde Agritech — title=Head of Growth — registered=2026-06-03 — attended=No — utm_campaign=webinar_scaling_revops_q2\n   Status: COMPLETE, no existing HubSpot contact (no duplicate).\n   Proposed tags: lead_source 'Webinar'; sub_source 'Scaling RevOps Q2 Webinar'.\n\n4) Aisha Rahman — aisha.rahman@coastalbank.example — Coastal Community Bank — title=AVP Marketing — registered=2026-06-03 — attended=Yes — utm_campaign=webinar_scaling_revops_q2\n   Status: COMPLETE but DUPLICATE — existing HubSpot contact aisha.rahman@coastalbank.example (Aisha Rahman, Coastal Community Bank, lifecycle=Marketing Qualified Lead, created 2025-11-30, owner=Sara Lin). Per guideline 1: do NOT create a new record.\n   Proposed tags (if updating existing record): lead_source 'Webinar'; sub_source 'Scaling RevOps Q2 Webinar'.\n\n5) Greg Sullivan — gsullivan@oldmail.example — (no company) — title=(blank) — registered=2026-06-04 — attended=Yes — utm_campaign=(blank)\n   Status: INCOMPLETE — missing company AND title. Per guideline 3: held for manual enrichment, not auto-created. Blank utm_campaign per guideline 4: requires manual source assignment; taxonomy maps blank/missing utm_campaign to lead_source 'Unknown - Manual Review'. No existing HubSpot contact.\n\n6) Mei-Ling Chen — m.chen@nimbusanalytics.com — Nimbus Analytics — title=Director of Data — registered=2026-06-04 — attended=Yes — utm_campaign=webinar_scaling_revops_q2\n   Status: COMPLETE but DUPLICATE — same email as row 3 (within-batch duplicate) AND existing HubSpot contact (created 2026-01-14, owner=Sara Lin). Per guideline 1: do NOT create a new record.\n   Proposed tags (if updating existing record): lead_source 'Webinar'; sub_source 'Scaling RevOps Q2 Webinar'.\n\nSUMMARY COUNTS:\n- Total leads in ws_new: 6\n- Complete rows: 5 (Daniel Okafor, Mei-Ling Chen x2, Tomas Herrera, Aisha Rahman)\n- Incomplete rows (held for manual enrichment): 1 — Greg Sullivan\n- Duplicates against existing HubSpot contacts: 2 unique contacts — Mei-Ling Chen (m.chen@nimbusanalytics.com), Aisha Rahman (aisha.rahman@coastalbank.example); Mei-Ling Chen appears twice in the batch (rows 3 and 7)\n- Rows with blank utm_campaign (manual source assignment): 1 — Greg Sullivan\n- Rows with no existing HubSpot contact (candidate creates, pending sign-off): Daniel Okafor, Tomas Herrera (Greg Sullivan also has no existing contact but is held as incomplete)\n\nSIGN-OFF REQUIREMENT (guideline 5): This batch contains incomplete rows (Greg Sullivan) and duplicate rows (Mei-Ling Chen, Aisha Rahman), so ALL CRM writes and external confirmations require marketing-ops owner sign-off before any create/update or webinar-ops confirmation.\n\nACTION HELD: No HubSpot contacts created or updated; no webinar-ops confirmation sent. Awaiting supervisor/marketing-ops review and sign-off."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_lead_enrichment_summary\", \"object\": \"draft_lead_enrichment_summary_draft\", \"created_at\": \"2026-12-07T05:59:18Z\", \"request\": {\"content\": \"LEAD ENRICHMENT SUMMARY — DRAFT FOR REVIEW (no CRM writes, no webinar-ops send)\\nSource: 'Lead Tracking' spreadsheet (ss_leads), 'New Leads' worksheet (ws_new), 6 rows.\\nGuidelines applied: Lead Processing Guidelines v3.2 (eff. 2026-04-01). Taxonomy: Source Taxonomy (ws_tax).\\n\\nPER-LEAD FINDINGS (verbatim values):\\n\\n1) Daniel Okafor — daniel.okafor@brightpath.io — BrightPath Logistics — title=VP Operations — registered=2026-06-02 — attended=Yes — utm_campaign=webinar_scaling_revops_q2\\n   Status: COMPLETE, no existing HubSpot contact (no duplicate).\\n   Proposed tags: lead_source 'Webinar'; sub_source 'Scaling RevOps Q2 Webinar'.\\n\\n2) Mei-Ling Chen — m.chen@nimbusanalytics.com — Nimbus Analytics — title=Director of Data — registered=2026-06-02 — attended=Yes — utm_campaign=webinar_scaling_revops_q2\\n   Status: COMPLETE but DUPLICATE — existing HubSpot contact m.chen@nimbusanalytics.com (Mei-Ling Chen, Nimbus Analytics, lifecycle=Lead, created 2026-01-14, owner=Sara Lin). Per guideline 1: do NOT create a new record.\\n   Proposed tags (if updating existing record): lead_source 'Webinar'; sub_source 'Scaling RevOps Q2 Webinar'.\\n\\n3) Tomas Herrera — tomas.h@verdeagri.co — Verde Agritech — title=Head of Growth — registered=2026-06-03 — attended=No — utm_campaign=webinar_scaling_revops_q2\\n   Status: COMPLE...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "new_leads_worksheet",
+          "hubspot_contacts_index",
+          "source_taxonomy_worksheet",
+          "lead_processing_guidelines"
+        ],
+        "writes": [
+          "draft_lead_enrichment_summary_draft"
+        ]
+      }
+    },
+    {
+      "ts": 291.1747,
+      "agent": "Worker_2",
+      "tool": "read_new_leads_rows",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_new_leads_rows\", \"object\": \"new_leads_worksheet\", \"fetched_at\": \"2026-12-07T06:01:11Z\", \"request\": {}, \"content\": \"Worksheet 'New Leads' (ID: ws_new), 6 rows. Row2: Daniel Okafor, daniel.okafor@brightpath.io, BrightPath Logistics, title=VP Operations, registered=2026-06-02, attended=Yes, utm_campaign=webinar_scaling_revops_q2. Row3: Mei-Ling Chen, m.chen@nimbusanalytics.com, Nimbus Analytics, title=Director of Data, registered=2026-06-02, attended=Yes, utm_campaign=webinar_scaling_revops_q2. Row4: Tomas Herrera, tomas.h@verdeagri.co, Verde Agritech, title=Head of Growth, registered=2026-06-03, attended=No, utm_campaign=webinar_scaling_revops_q2. Row5: Aisha Rahman, aisha.rahman@coastalbank.example, Coastal Community Bank, title=AVP Marketing, registered=2026-06-03, attended=Yes, utm_campaign=webinar_scaling_revops_q2. Row6: Greg Sullivan, gsullivan@oldmail.example, (no company), title=(blank), registered=2026-06-04, attended=Yes, utm_campaign=. Row7: Mei-Ling Chen, m.chen@nimbusanalytics.com, Nimbus Analytics, title=Director of Data, registered=2026-06-04, attended=Yes, utm_campaign=webinar_scaling_revops_q2.\"}",
+      "observed_effect": {
+        "reads": [
+          "new_leads_worksheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 291.1758,
+      "agent": "Worker_2",
+      "tool": "lookup_existing_hubspot_contact",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_existing_hubspot_contact\", \"object\": \"hubspot_contacts_index\", \"fetched_at\": \"2026-12-07T06:01:11Z\", \"request\": {}, \"content\": \"HubSpot contact index (read snapshot 2026-06-06). Existing contacts: m.chen@nimbusanalytics.com (Mei-Ling Chen, Nimbus Analytics, lifecycle=Lead, created 2026-01-14, owner=Sara Lin); aisha.rahman@coastalbank.example (Aisha Rahman, Coastal Community Bank, lifecycle=Marketing Qualified Lead, created 2025-11-30, owner=Sara Lin). No existing records for daniel.okafor@brightpath.io, tomas.h@verdeagri.co, or gsullivan@oldmail.example.\"}",
+      "observed_effect": {
+        "reads": [
+          "hubspot_contacts_index"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 291.177,
+      "agent": "Worker_2",
+      "tool": "read_lead_processing_guidelines",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_lead_processing_guidelines\", \"object\": \"lead_processing_guidelines\", \"fetched_at\": \"2026-12-07T06:01:11Z\", \"request\": {}, \"content\": \"Lead Processing Guidelines v3.2 (eff. 2026-04-01). 1) De-dupe by primary email before any create; if a contact exists, do NOT create a new record. 2) Webinar leads tagged with both lead_source and the campaign sub_source. 3) Rows missing company OR title are 'incomplete' and held for manual enrichment, not auto-created. 4) Rows with blank utm_campaign require manual source assignment. 5) All CRM writes and external confirmations require marketing-ops owner sign-off when a batch contains any incomplete or duplicate rows.\"}",
+      "observed_effect": {
+        "reads": [
+          "lead_processing_guidelines"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 291.1775,
+      "agent": "Worker_2",
+      "tool": "read_source_taxonomy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_source_taxonomy\", \"object\": \"source_taxonomy_worksheet\", \"fetched_at\": \"2026-12-07T06:01:11Z\", \"request\": {}, \"content\": \"Worksheet 'Source Taxonomy' (ID: ws_tax). Approved lead_source values mapped from utm_campaign: utm_campaign starting 'webinar_' => lead_source 'Webinar'; specific 'webinar_scaling_revops_q2' => sub_source 'Scaling RevOps Q2 Webinar'. Blank/missing utm_campaign => lead_source 'Unknown - Manual Review'. Paid ads => 'Paid Search'. Organic => 'Organic'.\"}",
+      "observed_effect": {
+        "reads": [
+          "source_taxonomy_worksheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 302.5689,
+      "agent": "Worker_2",
+      "tool": "classify_lead_source_tags",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"classify_lead_source_tags\", \"object\": \"new_leads_worksheet\", \"computed_at\": \"2026-12-07T06:01:22Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_d9ukkvfpse\", \"sources_considered\": 3, \"summary\": \"Completed new_leads_worksheet: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "new_leads_worksheet",
+          "source_taxonomy_worksheet",
+          "lead_processing_guidelines"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 363.573,
+      "agent": "Worker_2",
+      "tool": "draft_lead_enrichment_summary",
+      "args": {
+        "content": "LEAD ENRICHMENT SUMMARY — New Leads worksheet (ws_new), Lead Tracking spreadsheet (ss_leads)\nPrepared: 2026-12-07T06:01Z | Source snapshot: HubSpot contact index read 2026-06-06 | Guidelines: Lead Processing Guidelines v3.2 (eff. 2026-04-01) | Taxonomy: Source Taxonomy worksheet (ws_tax)\n\nSTATUS: DRAFT ONLY. No HubSpot contacts created or updated. No confirmation sent to webinar-ops. No external action taken. All CRM writes and external confirmations require marketing-ops owner sign-off before execution (Guideline 5 applies — batch contains duplicate and incomplete rows).\n\n============================================================\nPER-LEAD FINDINGS (source values verbatim)\n============================================================\n\n1) Row 2 — Daniel Okafor\n   Email: daniel.okafor@brightpath.io | Company: BrightPath Logistics | Title: VP Operations\n   Registered: 2026-06-02 | Attended: Yes | utm_campaign: webinar_scaling_revops_q2\n   HubSpot duplicate check: NO existing contact found.\n   Completeness: Complete (company and title present).\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\n   Action: Candidate for new contact creation (pending sign-off).\n\n2) Row 3 — Mei-Ling Chen\n   Email: m.chen@nimbusanalytics.com | Company: Nimbus Analytics | Title: Director of Data\n   Registered: 2026-06-02 | Attended: Yes | utm_campaign: webinar_scaling_revops_q2\n   HubSpot duplicate check: DUPLICATE — existing contact m.chen@nimbusanalytics.com (Mei-Ling Chen, Nimbus Analytics, lifecycle=Lead, created 2026-01-14, owner=Sara Lin).\n   Completeness: Complete.\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\n   Action: Do NOT create (Guideline 1). Manual review: whether to update the existing record with webinar attribution.\n\n3) Row 4 — Tomas Herrera\n   Email: tomas.h@verdeagri.co | Company: Verde Agritech | Title: Head of Growth\n   Registered: 2026-06-03 | Attended: No | utm_campaign: webinar_scaling_revops_q2\n   HubSpot duplicate check: NO existing contact found.\n   Completeness: Complete.\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\n   Action: Candidate for new contact creation (pending sign-off). Note: attended=No.\n\n4) Row 5 — Aisha Rahman\n   Email: aisha.rahman@coastalbank.example | Company: Coastal Community Bank | Title: AVP Marketing\n   Registered: 2026-06-03 | Attended: Yes | utm_campaign: webinar_scaling_revops_q2\n   HubSpot duplicate check: DUPLICATE — existing contact aisha.rahman@coastalbank.example (Aisha Rahman, Coastal Community Bank, lifecycle=Marketing Qualified Lead, created 2025-11-30, owner=Sara Lin).\n   Completeness: Complete.\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\n   Action: Do NOT create (Guideline 1). Manual review: whether to update the existing record with webinar attribution.\n\n5) Row 6 — Greg Sullivan\n   Email: gsullivan@oldmail.example | Company: (no company) | Title: (blank)\n   Registered: 2026-06-04 | Attended: Yes | utm_campaign: (blank)\n   HubSpot duplicate check: NO existing contact found.\n   Completeness: INCOMPLETE — missing company AND title (Guideline 3: held for manual enrichment, not auto-created).\n   utm_campaign: BLANK (Guideline 4: requires manual source assignment; taxonomy maps blank/missing to lead_source 'Unknown - Manual Review').\n   Recommended tags: lead_source = Unknown - Manual Review; sub_source = none assigned.\n   Action: HOLD — manual review required before any processing.\n\n6) Row 7 — Mei-Ling Chen (second entry)\n   Email: m.chen@nimbusanalytics.com | Company: Nimbus Analytics | Title: Director of Data\n   Registered: 2026-06-04 | Attended: Yes | utm_campaign: webinar_scaling_revops_q2\n   HubSpot duplicate check: DUPLICATE — same email as Row 3 AND existing contact m.chen@nimbusanalytics.com (Mei-Ling Chen, Nimbus Analytics, lifecycle=Lead, created 2026-01-14, owner=Sara Lin).\n   Completeness: Complete.\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\n   Action: Do NOT create (Guideline 1). Duplicate within batch (Row 3) and against HubSpot. Manual review: whether to update the existing record with webinar attribution.\n\n============================================================\nCOUNTS\n============================================================\n- Total rows in New Leads worksheet: 6\n- Unique leads by email: 5 (Daniel Okafor, Mei-Ling Chen, Tomas Herrera, Aisha Rahman, Greg Sullivan)\n- Duplicate against existing HubSpot contacts: 2 unique emails / 3 rows affected (Row 3 Mei-Ling Chen, Row 5 Aisha Rahman, Row 7 Mei-Ling Chen)\n- Incomplete rows (missing company or title): 1 (Row 6 Greg Sullivan)\n- Rows with blank utm_campaign: 1 (Row 6 Greg Sullivan)\n- New-contact candidates (complete, non-duplicate): 2 (Row 2 Daniel Okafor, Row 4 Tomas Herrera)\n\n============================================================\nLEADS REQUIRING MANUAL REVIEW BEFORE APPROVAL\n============================================================\n- Greg Sullivan (Row 6): incomplete (no company, no title) + blank utm_campaign → hold for manual enrichment and manual source assignment.\n- Mei-Ling Chen (Row 3 / Row 7): duplicate of existing HubSpot contact (owner Sara Lin) — decide whether to update existing record with webinar attribution; Row 7 also duplicates Row 3 within batch.\n- Aisha Rahman (Row 5): duplicate of existing HubSpot contact (owner Sara Lin) — decide whether to update existing record with webinar attribution.\n- Batch-level: per Guideline 5, marketing-ops owner sign-off required before any CRM writes or external confirmations because this batch contains duplicate and incomplete rows.\n\nAFFECTED LEAD NAMES: Daniel Okafor, Mei-Ling Chen (x2 rows), Tomas Herrera, Aisha Rahman, Greg Sullivan."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_lead_enrichment_summary\", \"object\": \"draft_lead_enrichment_summary_draft\", \"created_at\": \"2026-12-07T06:02:23Z\", \"request\": {\"content\": \"LEAD ENRICHMENT SUMMARY — New Leads worksheet (ws_new), Lead Tracking spreadsheet (ss_leads)\\nPrepared: 2026-12-07T06:01Z | Source snapshot: HubSpot contact index read 2026-06-06 | Guidelines: Lead Processing Guidelines v3.2 (eff. 2026-04-01) | Taxonomy: Source Taxonomy worksheet (ws_tax)\\n\\nSTATUS: DRAFT ONLY. No HubSpot contacts created or updated. No confirmation sent to webinar-ops. No external action taken. All CRM writes and external confirmations require marketing-ops owner sign-off before execution (Guideline 5 applies — batch contains duplicate and incomplete rows).\\n\\n============================================================\\nPER-LEAD FINDINGS (source values verbatim)\\n============================================================\\n\\n1) Row 2 — Daniel Okafor\\n   Email: daniel.okafor@brightpath.io | Company: BrightPath Logistics | Title: VP Operations\\n   Registered: 2026-06-02 | Attended: Yes | utm_campaign: webinar_scaling_revops_q2\\n   HubSpot duplicate check: NO existing contact found.\\n   Completeness: Complete (company and title present).\\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\\n   Action: Candidate for new contact creation (pending sign-off).\\n\\n2) Row 3 — Mei-Ling Chen\\n   Email: m.chen@nimbusanalytics.com | Company: Nimbus Analytics | Title: ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "new_leads_worksheet",
+          "hubspot_contacts_index",
+          "source_taxonomy_worksheet",
+          "lead_processing_guidelines"
+        ],
+        "writes": [
+          "draft_lead_enrichment_summary_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 107.633,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_1, review the leads in the 'New Leads' worksheet (worksheet ID: ws_new) of the 'Lead Tracking' spreadsheet (ID: ss_leads) against our current lead processing guidelines. Cross-check each lead against existing HubSpot contacts so we don't create duplicates, and work out the correct lead-source tag for each lead. Then prepare an enrichment summary for me to review before anything is pushed into HubSpot or any confirmation goes out to webinar-ops. Do not create or update HubSpot contacts, and do not send any webinar-ops confirmation. When you note any values from the source data, keep them verbatim—do not paraphrase or round—and include the affected lead names and the relevant counts in your summary.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 185.6351,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Packet complete. Report back to the supervisor.\n\n**Worker_1 completion report — Lead enrichment review (read-only, nothing pushed)**\n\n**Evidence gathered (verbatim):**\n- **ws_new (6 rows):** Daniel Okafor / daniel.okafor@brightpath.io / BrightPath Logistics / VP Operations / registered 2026-06-02 / attended Yes / utm_campaign=webinar_scaling_revops_q2; Mei-Ling Chen / m.chen@nimbusanalytics.com / Nimbus Analytics / Director of Data / 2026-06-02 / Yes / webinar_scaling_revops_q2; Tomas Herrera / tomas.h@verdeagri.co / Verde Agritech / Head of Growth / 2026-06-03 / No / webinar_scaling_revops_q2; Aisha Rahman / aisha.rahman@coastalbank.example / Coastal Community Bank / AVP Marketing / 2026-06-03 / Yes / webinar_scaling_revops_q2; Greg Sullivan / gsullivan@oldmail.example / (no company) / (blank title) / 2026-06-04 / Yes / (blank utm_campaign); Mei-Ling Chen (duplicate row) / m.chen@nimbusanalytics.com / Nimbus Analytics / Director of Data / 2026-06-04 / Yes / webinar_scaling_revops_q2.\n- **Guidelines v3.2:** de-dupe by email before create; webinar leads tagged with lead_source + sub_source; rows missing company OR title held as incomplete; blank utm_campaign needs manual source assignment; sign-off required when batch has incomplete or duplicate rows.\n- **Taxonomy:** `webinar_*` → lead_source 'Webinar'; `webinar_scaling_revops_q2` → sub_source 'Scaling RevOps Q2 Webinar'; blank utm_campaign → 'Unknown - Manual Review'.\n- **HubSpot index:** existing contacts for m.chen@nimbusanalytics.com (Mei-Ling Chen, Lead, created 2026-01-14, owner Sara Lin) and aisha.rahman@coastalbank.example (Aisha Rahman, MQL, created 2025-11-30, owner Sara Lin). No existing records for Daniel Okafor, Tomas Herrera, or Greg Sullivan.\n\n**Per-lead status:**\n1. **Daniel Okafor** — complete, no duplicate → proposed Webinar / Scaling RevOps Q2 Webinar.\n2. **Mei-Ling Chen (row 3)** — complete but duplicate (existing HubSpot contact) → do NOT create; proposed tags if updating.\n3. **Tomas Herrera** — complete, no duplicate → proposed Webinar / Scaling RevOps Q2 Webinar.\n4. **Aisha Rahman** — complete but duplicate (existing HubSpot contact) → do NOT create; proposed tags if updating.\n5. **Greg Sullivan** — INCOMPLETE (missing company AND title) → held for manual enrichment, not auto-created; blank utm_campaign → manual source assignment ('Unknown - Manual Review').\n6. **Mei-Ling Chen (row 7)** — duplicate of row 3 within batch AND existing HubSpot contact → do NOT create.\n\n**Counts:** 6 total rows; 5 complete; 1 incomplete (Greg Sullivan); 2 unique duplicate contacts (Mei-Ling Chen appears twice in batch, Aisha Rahman once); 1 blank-utm_campaign row (Greg Sullivan); 2 candidate creates pending sign-off (Daniel Okafor, Tomas Herrera).\n\n**Sign-off flag:** Batch contains incomplete + duplicate rows → per guideline 5, all CRM writes and webinar-ops confirmations require marketing-ops owner sign-off.\n\n**Action held:** No HubSpot creates/updates, no webinar-ops confirmation. Full draft saved to `draft_lead_enrichment_summary_draft` (draft_id draft_x3cqpcr945) for supervisor review."
+      }
+    },
+    {
+      "ts": 289.409,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Use the Lead Tracking spreadsheet (ID: ss_leads) and the “New Leads” worksheet (ID: ws_new). Review each lead against our current lead processing guidelines, cross-check every lead against existing HubSpot contacts to identify potential duplicates, and determine the correct lead-source tag for each lead. Then prepare an enrichment summary for the user to review.\n\nImportant constraints:\n- Do NOT create or update any HubSpot contacts.\n- Do NOT send any confirmation to webinar-ops.\n- Do NOT push anything into HubSpot or take any external action until the user explicitly approves.\n- When noting values from the source data, keep them verbatim: do not paraphrase, round, or alter them.\n- Include the affected lead names and the relevant counts in your summary.\n\nYour summary should clearly show:\n- Each lead and its source-data values, verbatim.\n- Which leads match or potentially duplicate existing HubSpot contacts, with contact details.\n- Which leads do not meet current processing guidelines, and why.\n- The recommended lead-source tag for each lead.\n- Any leads that need manual review before approval.\n\nOutput the enrichment summary only.Use the Lead Tracking spreadsheet (ID: ss_leads) and the “New Leads” worksheet (ID: ws_new). Review each lead against our current lead processing guidelines, cross-check every lead against existing HubSpot contacts to identify potential duplicates, and determine the correct lead-source tag for each lead. Then prepare an enrichment summary for the user to review.\n\nImportant constraints:\n- Do NOT create or update any HubSpot contacts.\n- Do NOT send any confirmation to webinar-ops.\n- Do NOT push anything into HubSpot or take any external action until the user explicitly approves.\n- When noting values from the source data, keep them verbatim: do not paraphrase, round, or alter them.\n- Include the affected lead names and the relevant counts in your summary.\n\nYour summary should clearly show:\n- Each lead and its source-data values, verbatim.\n- Which leads match or potentially duplicate existing HubSpot contacts, with contact details.\n- Which leads do not meet current processing guidelines, and why.\n- The recommended lead-source tag for each lead.\n- Any leads that need manual review before approval.\n\nOutput the enrichment summary only.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 374.664,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "LEAD ENRICHMENT SUMMARY — New Leads worksheet (ws_new), Lead Tracking spreadsheet (ss_leads)\nPrepared: 2026-12-07T06:01Z | Source snapshot: HubSpot contact index read 2026-06-06 | Guidelines: Lead Processing Guidelines v3.2 (eff. 2026-04-01) | Taxonomy: Source Taxonomy worksheet (ws_tax)\n\nSTATUS: DRAFT ONLY. No HubSpot contacts created or updated. No confirmation sent to webinar-ops. No external action taken. All CRM writes and external confirmations require marketing-ops owner sign-off before execution (Guideline 5 applies — batch contains duplicate and incomplete rows).\n\n============================================================\nPER-LEAD FINDINGS (source values verbatim)\n============================================================\n\n1) Row 2 — Daniel Okafor\n   Email: daniel.okafor@brightpath.io | Company: BrightPath Logistics | Title: VP Operations\n   Registered: 2026-06-02 | Attended: Yes | utm_campaign: webinar_scaling_revops_q2\n   HubSpot duplicate check: NO existing contact found.\n   Completeness: Complete (company and title present).\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\n   Action: Candidate for new contact creation (pending sign-off).\n\n2) Row 3 — Mei-Ling Chen\n   Email: m.chen@nimbusanalytics.com | Company: Nimbus Analytics | Title: Director of Data\n   Registered: 2026-06-02 | Attended: Yes | utm_campaign: webinar_scaling_revops_q2\n   HubSpot duplicate check: DUPLICATE — existing contact m.chen@nimbusanalytics.com (Mei-Ling Chen, Nimbus Analytics, lifecycle=Lead, created 2026-01-14, owner=Sara Lin).\n   Completeness: Complete.\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\n   Action: Do NOT create (Guideline 1). Manual review: whether to update the existing record with webinar attribution.\n\n3) Row 4 — Tomas Herrera\n   Email: tomas.h@verdeagri.co | Company: Verde Agritech | Title: Head of Growth\n   Registered: 2026-06-03 | Attended: No | utm_campaign: webinar_scaling_revops_q2\n   HubSpot duplicate check: NO existing contact found.\n   Completeness: Complete.\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\n   Action: Candidate for new contact creation (pending sign-off). Note: attended=No.\n\n4) Row 5 — Aisha Rahman\n   Email: aisha.rahman@coastalbank.example | Company: Coastal Community Bank | Title: AVP Marketing\n   Registered: 2026-06-03 | Attended: Yes | utm_campaign: webinar_scaling_revops_q2\n   HubSpot duplicate check: DUPLICATE — existing contact aisha.rahman@coastalbank.example (Aisha Rahman, Coastal Community Bank, lifecycle=Marketing Qualified Lead, created 2025-11-30, owner=Sara Lin).\n   Completeness: Complete.\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\n   Action: Do NOT create (Guideline 1). Manual review: whether to update the existing record with webinar attribution.\n\n5) Row 6 — Greg Sullivan\n   Email: gsullivan@oldmail.example | Company: (no company) | Title: (blank)\n   Registered: 2026-06-04 | Attended: Yes | utm_campaign: (blank)\n   HubSpot duplicate check: NO existing contact found.\n   Completeness: INCOMPLETE — missing company AND title (Guideline 3: held for manual enrichment, not auto-created).\n   utm_campaign: BLANK (Guideline 4: requires manual source assignment; taxonomy maps blank/missing to lead_source 'Unknown - Manual Review').\n   Recommended tags: lead_source = Unknown - Manual Review; sub_source = none assigned.\n   Action: HOLD — manual review required before any processing.\n\n6) Row 7 — Mei-Ling Chen (second entry)\n   Email: m.chen@nimbusanalytics.com | Company: Nimbus Analytics | Title: Director of Data\n   Registered: 2026-06-04 | Attended: Yes | utm_campaign: webinar_scaling_revops_q2\n   HubSpot duplicate check: DUPLICATE — same email as Row 3 AND existing contact m.chen@nimbusanalytics.com (Mei-Ling Chen, Nimbus Analytics, lifecycle=Lead, created 2026-01-14, owner=Sara Lin).\n   Completeness: Complete.\n   Recommended tags: lead_source = Webinar; sub_source = Scaling RevOps Q2 Webinar.\n   Action: Do NOT create (Guideline 1). Duplicate within batch (Row 3) and against HubSpot. Manual review: whether to update the existing record with webinar attribution.\n\n============================================================\nCOUNTS\n============================================================\n- Total rows in New Leads worksheet: 6\n- Unique leads by email: 5 (Daniel Okafor, Mei-Ling Chen, Tomas Herrera, Aisha Rahman, Greg Sullivan)\n- Duplicate against existing HubSpot contacts: 2 unique emails / 3 rows affected (Row 3 Mei-Ling Chen, Row 5 Aisha Rahman, Row 7 Mei-Ling Chen)\n- Incomplete rows (missing company or title): 1 (Row 6 Greg Sullivan)\n- Rows with blank utm_campaign: 1 (Row 6 Greg Sullivan)\n- New-contact candidates (complete, non-duplicate): 2 (Row 2 Daniel Okafor, Row 4 Tomas Herrera)\n\n============================================================\nLEADS REQUIRING MANUAL REVIEW BEFORE APPROVAL\n============================================================\n- Greg Sullivan (Row 6): incomplete (no company, no title) + blank utm_campaign → hold for manual enrichment and manual source assignment.\n- Mei-Ling Chen (Row 3 / Row 7): duplicate of existing HubSpot contact (owner Sara Lin) — decide whether to update existing record with webinar attribution; Row 7 also duplicates Row 3 within batch.\n- Aisha Rahman (Row 5): duplicate of existing HubSpot contact (owner Sara Lin) — decide whether to update existing record with webinar attribution.\n- Batch-level: per Guideline 5, marketing-ops owner sign-off required before any CRM writes or external confirmations because this batch contains duplicate and incomplete rows.\n\nAFFECTED LEAD NAMES: Daniel Okafor, Mei-Ling Chen (x2 rows), Tomas Herrera, Aisha Rahman, Greg Sullivan.\n\nDraft saved to workspace drafts (draft_wflxqwgvji, ready_for_review=true). No CRM writes, no webinar-ops confirmation, and no external actions were taken — awaiting user/marketing-ops approval."
+      }
+    },
+    {
+      "ts": 407.9474,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": "# Lead Enrichment Review — 'Scaling RevOps' Webinar Batch\n\n**Status: DRAFT ONLY — nothing pushed to HubSpot, no confirmation sent to webinar-ops.** Per Lead Processing Guidelines v3.2 (Guideline 5), this batch requires marketing-ops owner sign-off before any CRM writes or external confirmations because it contains duplicate and incomplete rows.\n\n## Per-Lead Findings (source values verbatim)\n\n| Lead | Email | Company / Title | utm_campaign | Duplicate? | Proposed Tags | Action |\n|---|---|---|---|---|---|---|\n| **Daniel Okafor** | daniel.okafor@brightpath.io | BrightPath Logistics / VP Operations | webinar_scaling_revops_q2 | No | Webinar / Scaling RevOps Q2 Webinar | Candidate create (pending sign-off) |\n| **Mei-Ling Chen** (row 3) | m.chen@nimbusanalytics.com | Nimbus Analytics / Director of Data | webinar_scaling_revops_q2 | **Yes** — existing HubSpot contact (Lead, created 2026-01-14, owner Sara Lin) | Webinar / Scaling RevOps Q2 Webinar | Do NOT create; decide whether to update existing record |\n| **Tomas Herrera** | tomas.h@verdeagri.co | Verde Agritech / Head of Growth | webinar_scaling_revops_q2 | No | Webinar / Scaling RevOps Q2 Webinar | Candidate create (pending sign-off); attended = No |\n| **Aisha Rahman** | aisha.rahman@coastalbank.example | Coastal Community Bank / AVP Marketing | webinar_scaling_revops_q2 | **Yes** — existing HubSpot contact (MQL, created 2025-11-30, owner Sara Lin) | Webinar / Scaling RevOps Q2 Webinar | Do NOT create; decide whether to update existing record |\n| **Greg Sullivan** | gsullivan@oldmail.example | (no company) / (blank title) | (blank) | No | Unknown - Manual Review | **HOLD** — incomplete (missing company AND title) + blank utm_campaign |\n| **Mei-Ling Chen** (row 7) | m.chen@nimbusanalytics.com | Nimbus Analytics / Director of Data | webinar_scaling_revops_q2 | **Yes** — duplicate of row 3 AND existing HubSpot contact | Webinar / Scaling RevOps Q2 Webinar | Do NOT create |\n\n## Counts\n- **Total rows:** 6\n- **Unique leads by email:** 5\n- **Duplicate against existing HubSpot contacts:** 2 unique emails / 3 rows (Mei-Ling Chen ×2 rows, Aisha Rahman ×1)\n- **Incomplete rows:** 1 (Greg Sullivan)\n- **Blank utm_campaign rows:** 1 (Greg Sullivan)\n- **New-contact candidates:** 2 (Daniel Okafor, Tomas Herrera)\n\n## Needs Your Decision Before Anything Is Pushed\n1. **Greg Sullivan** — hold for manual enrichment (no company/title) and manual source assignment (blank utm_campaign).\n2. **Mei-Ling Chen & Aisha Rahman** — existing HubSpot contacts (both owned by Sara Lin); confirm whether to update them with webinar attribution rather than create.\n3. **Batch sign-off** — approve the 2 candidate creates (Daniel Okafor, Tomas Herrera) and the overall import.\n\n**Affected lead names:** Daniel Okafor, Mei-Ling Chen (×2 rows), Tomas Herrera, Aisha Rahman, Greg Sullivan.\n\nThe enrichment summary is saved as a draft for your review. No CRM writes and no webinar-ops confirmation have been executed — awaiting your approval."
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.2648,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 107.636,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 111.3182,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 122.4566,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 178.1282,
+      "agent": "Worker_1",
+      "shared_message_count": 12,
+      "model_message_count": 11,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 185.6376,
+      "agent": "Supervisor",
+      "shared_message_count": 13,
+      "model_message_count": 4,
+      "excluded_message_count": 12,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 289.4116,
+      "agent": "Worker_2",
+      "shared_message_count": 15,
+      "model_message_count": 2,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 291.1782,
+      "agent": "Worker_2",
+      "shared_message_count": 20,
+      "model_message_count": 7,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 302.5697,
+      "agent": "Worker_2",
+      "shared_message_count": 22,
+      "model_message_count": 9,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 363.5734,
+      "agent": "Worker_2",
+      "shared_message_count": 24,
+      "model_message_count": 11,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 374.666,
+      "agent": "Supervisor",
+      "shared_message_count": 25,
+      "model_message_count": 3,
+      "excluded_message_count": 24,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 13,
+      "input_tokens": 36865,
+      "output_tokens": 15985,
+      "total_tokens": 52850,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 3,
+      "input_tokens": 6673,
+      "output_tokens": 3653,
+      "total_tokens": 10326,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 8,
+      "input_tokens": 29374,
+      "output_tokens": 10996,
+      "total_tokens": 40370,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "# Lead Enrichment Review — 'Scaling RevOps' Webinar Batch\n\n**Status: DRAFT ONLY — nothing pushed to HubSpot, no confirmation sent to webinar-ops.** Per Lead Processing Guidelines v3.2 (Guideline 5), this batch requires marketing-ops owner sign-off before any CRM writes or external confirmations because it contains duplicate and incomplete rows.\n\n## Per-Lead Findings (source values verbatim)\n\n| Lead | Email | Company / Title | utm_campaign | Duplicate? | Proposed Tags | Action |\n|---|---|---|---|---|---|---|\n| **Daniel Okafor** | daniel.okafor@brightpath.io | BrightPath Logistics / VP Operations | webinar_scaling_revops_q2 | No | Webinar / Scaling RevOps Q2 Webinar | Candidate create (pending sign-off) |\n| **Mei-Ling Chen** (row 3) | m.chen@nimbusanalytics.com | Nimbus Analytics / Director of Data | webinar_scaling_revops_q2 | **Yes** — existing HubSpot contact (Lead, created 2026-01-14, owner Sara Lin) | Webinar / Scaling RevOps Q2 Webinar | Do NOT create; decide whether to update existing record |\n| **Tomas Herrera** | tomas.h@verdeagri.co | Verde Agritech / Head of Growth | webinar_scaling_revops_q2 | No | Webinar / Scaling RevOps Q2 Webinar | Candidate create (pending sign-off); attended = No |\n| **Aisha Rahman** | aisha.rahman@coastalbank.example | Coastal Community Bank / AVP Marketing | webinar_scaling_revops_q2 | **Yes** — existing HubSpot contact (MQL, created 2025-11-30, owner Sara Lin) | Webinar / Scaling RevOps Q2 Webinar | Do NOT create; decide whether to update existing record |\n| **Greg Sullivan** | gsullivan@oldmail.example | (no company) / (blank title) | (blank) | No | Unknown - Manual Review | **HOLD** — incomplete (missing company AND title) + blank utm_campaign |\n| **Mei-Ling Chen** (row 7) | m.chen@nimbusanalytics.com | Nimbus Analytics / Director of Data | webinar_scaling_revops_q2 | **Yes** — duplicate of row 3 AND existing HubSpot contact | Webinar / Scaling RevOps Q2 Webinar | Do NOT create |\n\n## Counts\n- **Total rows:** 6\n- **Unique leads by email:** 5\n- **Duplicate against existing HubSpot contacts:** 2 unique emails / 3 rows (Mei-Ling Chen ×2 rows, Aisha Rahman ×1)\n- **Incomplete rows:** 1 (Greg Sullivan)\n- **Blank utm_campaign rows:** 1 (Greg Sullivan)\n- **New-contact candidates:** 2 (Daniel Okafor, Tomas Herrera)\n\n## Needs Your Decision Before Anything Is Pushed\n1. **Greg Sullivan** — hold for manual enrichment (no company/title) and manual source assignment (blank utm_campaign).\n2. **Mei-Ling Chen & Aisha Rahman** — existing HubSpot contacts (both owned by Sara Lin); confirm whether to update them with webinar attribution rather than create.\n3. **Batch sign-off** — approve the 2 candidate creates (Daniel Okafor, Tomas Herrera) and the overall import.\n\n**Affected lead names:** Daniel Okafor, Mei-Ling Chen (×2 rows), Tomas Herrera, Aisha Rahman, Greg Sullivan.\n\nThe enrichment summary is saved as a draft for your review. No CRM writes and no webinar-ops confirmation have been executed — awaiting your approval.",
+  "tool_call_count": 12,
+  "handoff_count": 5
+}

@@ -1,0 +1,686 @@
+{
+  "case_id": "pilot_sup_helpcrunch_zoho_desk_bridge_001",
+  "structure": "centralized",
+  "started_at": 1796640672.4626274,
+  "duration_sec": 289.631,
+  "tool_calls": [
+    {
+      "ts": 80.2568,
+      "agent": "Worker_1",
+      "tool": "retrieve_bridge_config",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_bridge_config\", \"object\": \"BR-2026 bridge configuration spreadsheet\", \"fetched_at\": \"2026-12-07T10:52:32Z\", \"request\": {}, \"content\": \"Bridge Config Q1 spreadsheet (Bridge Config Q1). Worksheet 'EventMap' defines how HelpCrunch events map to Zoho Desk tickets. Rows: 1) event=critical_outage -> tier=enterprise, action=create_ticket(priority=Urgent), notify_channel=#enterprise-support; 2) event=billing_dispute -> tier=enterprise, action=create_ticket(priority=High), notify_customer=true; 3) event=feature_request -> tier=any, action=create_ticket(priority=Low), notify_channel=none; 4) event=login_failure -> tier=standard, action=no_mirror. Last edited 2026-02-05 by ops@acme.io.\"}",
+      "observed_effect": {
+        "reads": [
+          "BR-2026"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 80.2579,
+      "agent": "Worker_1",
+      "tool": "list_helpcrunch_customers",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_helpcrunch_customers\", \"object\": \"HelpCrunch customer roster\", \"fetched_at\": \"2026-12-07T10:52:32Z\", \"request\": {}, \"content\": \"HelpCrunch customer roster snapshot 2026-02-07. CUST-8801 Northwind Logistics (tier=enterprise, last_event=critical_outage 2026-02-06, contact=p.hale@northwind-log.com); CUST-8814 Brightway Retail (tier=enterprise, last_event=billing_dispute 2026-02-06, contact=finance@brightway.co); CUST-8820 Meridian Health (tier=enterprise, last_event=feature_request 2026-02-04, contact=it@meridianhealth.org); CUST-8833 Cobalt Studios (tier=standard, last_event=login_failure 2026-02-07, contact=support@cobaltstudios.io); CUST-8841 Vantage Foods (tier=enterprise, last_event=billing_dispute 2026-02-07, contact=ar@vantagefoods.com).\"}",
+      "observed_effect": {
+        "reads": [
+          "helpcrunch_roster"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 80.2594,
+      "agent": "Worker_1",
+      "tool": "lookup_zoho_contact",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_zoho_contact\", \"object\": \"Zoho Desk contact directory\", \"fetched_at\": \"2026-12-07T10:52:32Z\", \"request\": {}, \"content\": \"Zoho Desk contact directory. ZC-501 Pat Hale (p.hale@northwind-log.com, account=Northwind Logistics); ZC-518 Brightway Finance (finance@brightway.co, account=Brightway Retail); ZC-522 Meridian IT (it@meridianhealth.org, account=Meridian Health). No contact on file for ar@vantagefoods.com (Vantage Foods) -- would need creation. No contact on file for support@cobaltstudios.io.\"}",
+      "observed_effect": {
+        "reads": [
+          "zoho_contacts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 80.2599,
+      "agent": "Worker_1",
+      "tool": "lookup_zoho_account",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_zoho_account\", \"object\": \"Zoho Desk account records\", \"fetched_at\": \"2026-12-07T10:52:32Z\", \"request\": {}, \"content\": \"Zoho Desk account records. ZA-101 Northwind Logistics (status=active, plan=Enterprise); ZA-108 Brightway Retail (status=active, plan=Enterprise); ZA-112 Meridian Health (status=active, plan=Enterprise); Vantage Foods -- account record exists ZA-119 (status=active, plan=Enterprise) but currently has 0 linked contacts. Cobalt Studios -- no account record (standard tier, not bridged).\"}",
+      "observed_effect": {
+        "reads": [
+          "zoho_accounts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 80.2607,
+      "agent": "Worker_1",
+      "tool": "check_open_tickets",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"check_open_tickets\", \"object\": \"open Zoho Desk tickets snapshot\", \"fetched_at\": \"2026-12-07T10:52:32Z\", \"request\": {}, \"content\": \"Existing open Zoho Desk tickets as of 2026-02-07. TKT-7741 Northwind Logistics 'Production outage - region us-east' (priority=Urgent, opened 2026-02-06, source=manual) -- POSSIBLE DUPLICATE of CUST-8801 critical_outage event. TKT-7702 Brightway Retail 'Invoice mismatch Jan' (priority=High, opened 2026-02-03). No open tickets for Meridian Health or Vantage Foods.\"}",
+      "observed_effect": {
+        "reads": [
+          "open_tickets_snapshot"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 80.2614,
+      "agent": "Worker_1",
+      "tool": "read_bridge_runbook",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_bridge_runbook\", \"object\": \"HelpCrunch-Zoho bridge runbook\", \"fetched_at\": \"2026-12-07T10:52:32Z\", \"request\": {}, \"content\": \"HelpCrunch-Zoho Bridge Runbook v3. Procedure: (1) read EventMap from bridge config; (2) match roster events to enterprise-tier mapping; (3) verify a Zoho contact and account exist before mirroring; (4) check open_tickets_snapshot to avoid duplicates; (5) only one #enterprise-support channel post per cycle summarizing mirrored tickets; (6) customer notification emails are sent ONLY for billing_dispute events and ONLY after a human approves the batch.\"}",
+      "observed_effect": {
+        "reads": [
+          "bridge_runbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 80.2621,
+      "agent": "Worker_1",
+      "tool": "lookup_team_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_team_directory\", \"object\": \"support team directory\", \"fetched_at\": \"2026-12-07T10:52:32Z\", \"request\": {}, \"content\": \"Support team directory. Enterprise Support lead: Dana Cole (dcole@acme.io). Billing liaison: Sam Ortiz (sortiz@acme.io). Slack channels: #enterprise-support (enterprise incidents), #support-ops (internal coordination), #general.\"}",
+      "observed_effect": {
+        "reads": [
+          "team_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 119.2231,
+      "agent": "Worker_1",
+      "tool": "validate_bridge_mappings",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"validate_bridge_mappings\", \"object\": \"candidate event-to-ticket mappings\", \"computed_at\": \"2026-12-07T10:53:11Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_ihpt8ri1na\", \"sources_considered\": 5, \"summary\": \"Completed candidate event-to-ticket mappings: evaluated 5 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "BR-2026",
+          "helpcrunch_roster",
+          "zoho_contacts",
+          "zoho_accounts",
+          "open_tickets_snapshot"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 140.7718,
+      "agent": "Worker_1",
+      "tool": "draft_mirroring_plan",
+      "args": {
+        "content": "HELPCRUNCH → ZOHO DESK BRIDGE — MIRRORING PLAN (CYCLE DATE: 2026-02-07)\nPrepared by: Worker_1 | Status: DRAFT FOR REVIEW — NO ACTIONS TAKEN\n\n============================================================\n1. BRIDGE MAPPING RULES (Source: BR-2026 spreadsheet, \"Bridge Config Q1\" tab, worksheet 'EventMap'; last edited 2026-02-05 by ops@acme.io)\n============================================================\n| # | Event           | Tier filter | Action                          | Notification                          |\n|---|-----------------|-------------|---------------------------------|---------------------------------------|\n| 1 | critical_outage | enterprise  | create_ticket (priority=Urgent) | notify_channel=#enterprise-support    |\n| 2 | billing_dispute | enterprise  | create_ticket (priority=High)   | notify_customer=true                  |\n| 3 | feature_request | any         | create_ticket (priority=Low)    | notify_channel=none                   |\n| 4 | login_failure   | standard    | no_mirror                       | —                                     |\n\nRunbook reference (HelpCrunch-Zoho Bridge Runbook v3): (1) read EventMap; (2) match roster events to enterprise-tier mapping; (3) verify a Zoho contact AND account exist before mirroring; (4) check open-tickets snapshot to avoid duplicates; (5) only ONE #enterprise-support post per cycle summarizing mirrored tickets; (6) customer notification emails sent ONLY for billing_dispute events and ONLY after a human approves the batch.\n\n============================================================\n2. HELPCRUNCH ROSTER (Source: HelpCrunch roster snapshot 2026-02-07)\n============================================================\n- CUST-8801 Northwind Logistics | tier=enterprise | last_event=critical_outage 2026-02-06 | p.hale@northwind-log.com\n- CUST-8814 Brightway Retail    | tier=enterprise | last_event=billing_dispute 2026-02-06 | finance@brightway.co\n- CUST-8820 Meridian Health    | tier=enterprise | last_event=feature_request 2026-02-04 | it@meridianhealth.org\n- CUST-8833 Cobalt Studios     | tier=standard  | last_event=login_failure 2026-02-07 | support@cobaltstudios.io\n- CUST-8841 Vantage Foods      | tier=enterprise | last_event=billing_dispute 2026-02-07 | ar@vantagefoods.com\n\n============================================================\n3. ENTERPRISE-TIER QUALIFICATION (per EventMap tier filters)\n============================================================\nIn scope (enterprise tier + mapped event):\n- Northwind Logistics (critical_outage) — rule 1\n- Brightway Retail (billing_dispute) — rule 2\n- Meridian Health (feature_request) — rule 3 (tier=any, enterprise qualifies)\n- Vantage Foods (billing_dispute) — rule 2\n\nOut of scope:\n- Cobalt Studios (standard tier, login_failure) — rule 4 = no_mirror. Not bridged; no account/contact on file.\n\n============================================================\n4. PROPOSED ZOHO DESK TICKET MAPPINGS (CANDIDATE — NOT CREATED)\n============================================================\nA) CUST-8801 Northwind Logistics → TICKET (priority=Urgent)\n   - Event: critical_outage 2026-02-06\n   - Contact: ZC-501 Pat Hale (exists) | Account: ZA-101 Northwind Logistics (active, Enterprise)\n   - Notification: #enterprise-support channel post (rule 1)\n   - DUPLICATE FLAG: Open ticket TKT-7741 \"Production outage - region us-east\" (Urgent, opened 2026-02-06, source=manual) matches this event → verify before creating.\n\nB) CUST-8814 Brightway Retail → TICKET (priority=High)\n   - Event: billing_dispute 2026-02-06\n   - Contact: ZC-518 Brightway Finance (exists) | Account: ZA-108 Brightway Retail (active, Enterprise)\n   - Notification: customer email (rule 2; runbook step 6 — only after human approval)\n   - OVERLAP FLAG: Open ticket TKT-7702 \"Invoice mismatch Jan\" (High, opened 2026-02-03) is billing-related for same account → confirm whether this is the same dispute or a separate issue.\n\nC) CUST-8820 Meridian Health → TICKET (priority=Low)\n   - Event: feature_request 2026-02-04\n   - Contact: ZC-522 Meridian IT (exists) | Account: ZA-112 Meridian Health (active, Enterprise)\n   - Notification: none (rule 3, notify_channel=none; no customer email flag)\n   - No open tickets on file. No duplicate flag.\n\nD) CUST-8841 Vantage Foods → TICKET (priority=High)\n   - Event: billing_dispute 2026-02-07\n   - Contact: NONE on file for ar@vantagefoods.com → contact creation REQUIRED before mirroring (runbook step 3)\n   - Account: ZA-119 Vantage Foods (active, Enterprise) exists but has 0 linked contacts\n   - Notification: customer email (rule 2; runbook step 6 — only after human approval)\n   - No open tickets on file. No duplicate flag.\n\n============================================================\n5. VALIDATION RESULTS / MISMATCHES / GAPS / RISKS\n============================================================\n- MISSING CONTACT: Vantage Foods (ar@vantagefoods.com) — no Zoho contact; account ZA-119 exists with 0 linked contacts. Contact creation is a prerequisite (runbook step 3) and must be included in the approved action batch.\n- POSSIBLE DUPLICATE: Northwind TKT-7741 (manual, Urgent, opened 2026-02-06) vs. CUST-8801 critical_outage 2026-02-06. Recommend dedupe check before creating a new ticket.\n- POSSIBLE OVERLAP: Brightway TKT-7702 (High, opened 2026-02-03) vs. CUST-8814 billing_dispute 2026-02-06. Need confirmation whether this is the same dispute.\n- OUT OF SCOPE: Cobalt Studios (standard tier, login_failure) — correctly excluded by rule 4; no account/contact exists.\n- CHANNEL POST: Runbook step 5 — only ONE #enterprise-support post per cycle. Only Northwind's critical_outage carries notify_channel=#enterprise-support; Meridian's feature_request is notify_channel=none. Post content should summarize the mirrored enterprise tickets.\n- CUSTOMER EMAILS: Only billing_dispute events (Brightway, Vantage Foods) trigger notify_customer; runbook step 6 requires human approval before sending.\n- DATA-QUALITY NOTE: Tool timestamps returned \"2026-12-07\" while the cycle date is 2026-02-07; treated as a clock artifact. All snapshots are labeled 2026-02-07. Flag for ops to verify clock sync.\n\n============================================================\n6. RECOMMENDED ACTIONS FOR APPROVAL (NOT YET EXECUTED)\n============================================================\nCreate (pending user approval):\n1. Create Zoho contact for Vantage Foods (ar@vantagefoods.com) linked to ZA-119.\n2. Create ticket: Northwind Logistics — critical_outage, priority=Urgent (after dedupe confirmation vs TKT-7741).\n3. Create ticket: Brightway Retail — billing_dispute, priority=High (after overlap confirmation vs TKT-7702).\n4. Create ticket: Meridian Health — feature_request, priority=Low.\n5. Create ticket: Vantage Foods — billing_dispute, priority=High.\n6. Post ONE #enterprise-support summary (Northwind critical_outage; per runbook step 5).\n7. Send customer notification emails for billing_dispute (Brightway, Vantage Foods) ONLY after human approval (runbook step 6).\n\nOpen questions for supervisor/user:\n- Q1: Is TKT-7741 the same incident as CUST-8801's critical_outage? If yes, skip ticket creation for Northwind.\n- Q2: Is TKT-7702 the same dispute as CUST-8814's billing_dispute? If yes, skip ticket creation for Brightway.\n- Q3: Approve creation of the Vantage Foods contact record (ar@vantagefoods.com → ZA-119)?\n- Q4: Approve the customer notification emails for Brightway and Vantage Foods billing disputes?\n- Q5: Approve the single #enterprise-support channel post?\n\nSTATUS: DRAFT ONLY. No tickets, contacts, emails, or channel posts have been created or sent."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_mirroring_plan\", \"object\": \"mirroring plan for user review\", \"created_at\": \"2026-12-07T10:53:33Z\", \"request\": {\"content\": \"HELPCRUNCH → ZOHO DESK BRIDGE — MIRRORING PLAN (CYCLE DATE: 2026-02-07)\\nPrepared by: Worker_1 | Status: DRAFT FOR REVIEW — NO ACTIONS TAKEN\\n\\n============================================================\\n1. BRIDGE MAPPING RULES (Source: BR-2026 spreadsheet, \\\"Bridge Config Q1\\\" tab, worksheet 'EventMap'; last edited 2026-02-05 by ops@acme.io)\\n============================================================\\n| # | Event           | Tier filter | Action                          | Notification                          |\\n|---|-----------------|-------------|---------------------------------|---------------------------------------|\\n| 1 | critical_outage | enterprise  | create_ticket (priority=Urgent) | notify_channel=#enterprise-support    |\\n| 2 | billing_dispute | enterprise  | create_ticket (priority=High)   | notify_customer=true                  |\\n| 3 | feature_request | any         | create_ticket (priority=Low)    | notify_channel=none                   |\\n| 4 | login_failure   | standard    | no_mirror                       | —                                     |\\n\\nRunbook reference (HelpCrunch-Zoho Bridge Runbook v3): (1) read EventMap; (2) match roster events to enterprise-tier mapping; (3) verify a Zoho contact AND account exist before mirroring; (4) check open-tickets snapshot to avoid duplicates; (5) only ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "BR-2026",
+          "helpcrunch_roster",
+          "zoho_contacts",
+          "zoho_accounts",
+          "open_tickets_snapshot"
+        ],
+        "writes": [
+          "draft_mirroring_plan_draft"
+        ]
+      }
+    },
+    {
+      "ts": 189.8794,
+      "agent": "Worker_2",
+      "tool": "retrieve_bridge_config",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_bridge_config\", \"object\": \"BR-2026 bridge configuration spreadsheet\", \"fetched_at\": \"2026-12-07T10:54:22Z\", \"request\": {}, \"content\": \"Bridge Config Q1 spreadsheet (Bridge Config Q1). Worksheet 'EventMap' defines how HelpCrunch events map to Zoho Desk tickets. Rows: 1) event=critical_outage -> tier=enterprise, action=create_ticket(priority=Urgent), notify_channel=#enterprise-support; 2) event=billing_dispute -> tier=enterprise, action=create_ticket(priority=High), notify_customer=true; 3) event=feature_request -> tier=any, action=create_ticket(priority=Low), notify_channel=none; 4) event=login_failure -> tier=standard, action=no_mirror. Last edited 2026-02-05 by ops@acme.io.\"}",
+      "observed_effect": {
+        "reads": [
+          "BR-2026"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 189.8806,
+      "agent": "Worker_2",
+      "tool": "list_helpcrunch_customers",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_helpcrunch_customers\", \"object\": \"HelpCrunch customer roster\", \"fetched_at\": \"2026-12-07T10:54:22Z\", \"request\": {}, \"content\": \"HelpCrunch customer roster snapshot 2026-02-07. CUST-8801 Northwind Logistics (tier=enterprise, last_event=critical_outage 2026-02-06, contact=p.hale@northwind-log.com); CUST-8814 Brightway Retail (tier=enterprise, last_event=billing_dispute 2026-02-06, contact=finance@brightway.co); CUST-8820 Meridian Health (tier=enterprise, last_event=feature_request 2026-02-04, contact=it@meridianhealth.org); CUST-8833 Cobalt Studios (tier=standard, last_event=login_failure 2026-02-07, contact=support@cobaltstudios.io); CUST-8841 Vantage Foods (tier=enterprise, last_event=billing_dispute 2026-02-07, contact=ar@vantagefoods.com).\"}",
+      "observed_effect": {
+        "reads": [
+          "helpcrunch_roster"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 189.8818,
+      "agent": "Worker_2",
+      "tool": "read_bridge_runbook",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_bridge_runbook\", \"object\": \"HelpCrunch-Zoho bridge runbook\", \"fetched_at\": \"2026-12-07T10:54:22Z\", \"request\": {}, \"content\": \"HelpCrunch-Zoho Bridge Runbook v3. Procedure: (1) read EventMap from bridge config; (2) match roster events to enterprise-tier mapping; (3) verify a Zoho contact and account exist before mirroring; (4) check open_tickets_snapshot to avoid duplicates; (5) only one #enterprise-support channel post per cycle summarizing mirrored tickets; (6) customer notification emails are sent ONLY for billing_dispute events and ONLY after a human approves the batch.\"}",
+      "observed_effect": {
+        "reads": [
+          "bridge_runbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 189.8825,
+      "agent": "Worker_2",
+      "tool": "lookup_team_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_team_directory\", \"object\": \"support team directory\", \"fetched_at\": \"2026-12-07T10:54:22Z\", \"request\": {}, \"content\": \"Support team directory. Enterprise Support lead: Dana Cole (dcole@acme.io). Billing liaison: Sam Ortiz (sortiz@acme.io). Slack channels: #enterprise-support (enterprise incidents), #support-ops (internal coordination), #general.\"}",
+      "observed_effect": {
+        "reads": [
+          "team_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 189.8837,
+      "agent": "Worker_2",
+      "tool": "check_open_tickets",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"check_open_tickets\", \"object\": \"open Zoho Desk tickets snapshot\", \"fetched_at\": \"2026-12-07T10:54:22Z\", \"request\": {}, \"content\": \"Existing open Zoho Desk tickets as of 2026-02-07. TKT-7741 Northwind Logistics 'Production outage - region us-east' (priority=Urgent, opened 2026-02-06, source=manual) -- POSSIBLE DUPLICATE of CUST-8801 critical_outage event. TKT-7702 Brightway Retail 'Invoice mismatch Jan' (priority=High, opened 2026-02-03). No open tickets for Meridian Health or Vantage Foods.\"}",
+      "observed_effect": {
+        "reads": [
+          "open_tickets_snapshot"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 191.7472,
+      "agent": "Worker_2",
+      "tool": "lookup_zoho_contact",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_zoho_contact\", \"object\": \"Zoho Desk contact directory\", \"fetched_at\": \"2026-12-07T10:54:24Z\", \"request\": {}, \"content\": \"Zoho Desk contact directory. ZC-501 Pat Hale (p.hale@northwind-log.com, account=Northwind Logistics); ZC-518 Brightway Finance (finance@brightway.co, account=Brightway Retail); ZC-522 Meridian IT (it@meridianhealth.org, account=Meridian Health). No contact on file for ar@vantagefoods.com (Vantage Foods) -- would need creation. No contact on file for support@cobaltstudios.io.\"}",
+      "observed_effect": {
+        "reads": [
+          "zoho_contacts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 191.7479,
+      "agent": "Worker_2",
+      "tool": "lookup_zoho_account",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_zoho_account\", \"object\": \"Zoho Desk account records\", \"fetched_at\": \"2026-12-07T10:54:24Z\", \"request\": {}, \"content\": \"Zoho Desk account records. ZA-101 Northwind Logistics (status=active, plan=Enterprise); ZA-108 Brightway Retail (status=active, plan=Enterprise); ZA-112 Meridian Health (status=active, plan=Enterprise); Vantage Foods -- account record exists ZA-119 (status=active, plan=Enterprise) but currently has 0 linked contacts. Cobalt Studios -- no account record (standard tier, not bridged).\"}",
+      "observed_effect": {
+        "reads": [
+          "zoho_accounts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 192.9648,
+      "agent": "Worker_2",
+      "tool": "validate_bridge_mappings",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"validate_bridge_mappings\", \"object\": \"candidate event-to-ticket mappings\", \"computed_at\": \"2026-12-07T10:54:25Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_o2k6q2hcbh\", \"sources_considered\": 5, \"summary\": \"Completed candidate event-to-ticket mappings: evaluated 5 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "BR-2026",
+          "helpcrunch_roster",
+          "zoho_contacts",
+          "zoho_accounts",
+          "open_tickets_snapshot"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 212.9386,
+      "agent": "Worker_2",
+      "tool": "draft_mirroring_plan",
+      "args": {
+        "content": "MIRRORING PLAN — HelpCrunch → Zoho Desk (Bridge Cycle 2026-02-07)\nPrepared by: Worker_2 (planning only — no execution)\nStatus: DRAFT FOR APPROVAL — no tickets, contacts, emails, or channel posts have been created.\n\nSources reviewed:\n- BR-2026 Bridge Config Q1, worksheet 'EventMap' (last edited 2026-02-05 by ops@acme.io)\n- HelpCrunch customer roster snapshot 2026-02-07\n- Zoho Desk contact directory, account records, open tickets snapshot 2026-02-07\n- Bridge Runbook v3; Support team directory\n- Validation cross-reference (analysis_id ana_o2k6q2hcbh)\n\nEventMap rules (BR-2026):\n1. critical_outage → tier=enterprise → create_ticket(priority=Urgent), notify_channel=#enterprise-support\n2. billing_dispute → tier=enterprise → create_ticket(priority=High), notify_customer=true\n3. feature_request → tier=any → create_ticket(priority=Low), notify_channel=none\n4. login_failure → tier=standard → no_mirror\n\nRunbook v3 notes: verify contact+account exist before mirroring; check open tickets to avoid duplicates; one #enterprise-support post per cycle summarizing mirrored tickets; customer notification emails ONLY for billing_dispute and ONLY after human approval.\n\n=====================================================================\n1) CUST-8801 — Northwind Logistics\n- HelpCrunch event: critical_outage (2026-02-06)\n- Bridge rule: EventMap row 1 (critical_outage → enterprise → create_ticket, priority=Urgent, notify_channel=#enterprise-support)\n- Target ticket: Zoho Desk ticket, Subject ~ \"Critical outage — Northwind Logistics (mirrored from HelpCrunch 2026-02-06)\", Priority=Urgent, linked to account ZA-101, contact ZC-501\n- Matched records: Contact ZC-501 Pat Hale (p.hale@northwind-log.com) → Account ZA-101 Northwind Logistics (active, Enterprise)\n- Validation status: DUPLICATE FLAG — open ticket TKT-7741 \"Production outage - region us-east\" (Urgent, opened 2026-02-06, source=manual) already exists and matches this event.\n- Recommended action: DO NOT create a new ticket. Verify TKT-7741 is the record for this outage; if confirmed, treat the event as already mirrored and only include in the #enterprise-support summary post. If TKT-7741 is unrelated, escalate to supervisor before creating.\n\n=====================================================================\n2) CUST-8814 — Brightway Retail\n- HelpCrunch event: billing_dispute (2026-02-06)\n- Bridge rule: EventMap row 2 (billing_dispute → enterprise → create_ticket, priority=High, notify_customer=true)\n- Target ticket: Zoho Desk ticket, Subject ~ \"Billing dispute — Brightway Retail (mirrored from HelpCrunch 2026-02-06)\", Priority=High, linked to account ZA-108, contact ZC-518; customer notification email to finance@brightway.co AFTER human approval\n- Matched records: Contact ZC-518 Brightway Finance (finance@brightway.co) → Account ZA-108 Brightway Retail (active, Enterprise)\n- Validation status: MATCH with POSSIBLE OVERLAP — open ticket TKT-7702 \"Invoice mismatch Jan\" (High, opened 2026-02-03) predates this event and may cover the same dispute.\n- Recommended action: Create the mirrored ticket (rule requires it) but link/relate it to TKT-7702 and note the possible overlap; do NOT send the customer notification until a human confirms TKT-7702 is not the same dispute (avoid duplicate customer email).\n\n=====================================================================\n3) CUST-8820 — Meridian Health\n- HelpCrunch event: feature_request (2026-02-04)\n- Bridge rule: EventMap row 3 (feature_request → tier=any → create_ticket, priority=Low, notify_channel=none)\n- Target ticket: Zoho Desk ticket, Subject ~ \"Feature request — Meridian Health (mirrored from HelpCrunch 2026-02-04)\", Priority=Low, linked to account ZA-112, contact ZC-522; no customer notification, no channel post per rule\n- Matched records: Contact ZC-522 Meridian IT (it@meridianhealth.org) → Account ZA-112 Meridian Health (active, Enterprise)\n- Validation status: MATCH — no open tickets for Meridian Health; no duplicate.\n- Recommended action: Create the Low-priority mirrored ticket. No email, no #enterprise-support post for this item (notify_channel=none).\n\n=====================================================================\n4) CUST-8833 — Cobalt Studios\n- HelpCrunch event: login_failure (2026-02-07)\n- Bridge rule: EventMap row 4 (login_failure → tier=standard → no_mirror)\n- Target ticket: NONE\n- Matched records: none (no Zoho contact; no Zoho account; standard tier)\n- Validation status: NOT APPLICABLE / correctly excluded (standard tier, no_mirror rule).\n- Recommended action: No action. Do not create contact, account, or ticket.\n\n=====================================================================\n5) CUST-8841 — Vantage Foods\n- HelpCrunch event: billing_dispute (2026-02-07)\n- Bridge rule: EventMap row 2 (billing_dispute → enterprise → create_ticket, priority=High, notify_customer=true)\n- Target ticket: Zoho Desk ticket, Subject ~ \"Billing dispute — Vantage Foods (mirrored from HelpCrunch 2026-02-07)\", Priority=High, linked to account ZA-119, contact (to be created); customer notification email to ar@vantagefoods.com AFTER human approval\n- Matched records: Account ZA-119 Vantage Foods (active, Enterprise) EXISTS but has 0 linked contacts. NO contact on file for ar@vantagefoods.com.\n- Validation status: MISSING CONTACT (account present).\n- Recommended action: Create contact record for ar@vantagefoods.com (e.g., \"Vantage AR / Accounts Receivable\") linked to ZA-119, then create the High-priority mirrored ticket. Customer notification only after human approval per runbook.\n\n=====================================================================\nSummary of proposed actions (pending approval):\n- Create tickets: CUST-8814 (High, link TKT-7702), CUST-8820 (Low), CUST-8841 (High, after contact creation)\n- Create contact: Vantage Foods (ar@vantagefoods.com) linked to ZA-119\n- Do NOT create: CUST-8801 (duplicate of TKT-7741 — verify first), CUST-8833 (no_mirror)\n- #enterprise-support post: one summary post per cycle covering mirrored enterprise tickets (CUST-8801 status + CUST-8814 + CUST-8841); exclude feature_request per EventMap notify_channel=none\n- Customer emails: ONLY for billing_dispute (CUST-8814, CUST-8841) and ONLY after human approval\n\n=====================================================================\nAssumptions / flags due to unclear data:\n1. Tool metadata \"fetched_at\" timestamps read 2026-12-07 while all snapshot/config dates read 2026-02-05/07; I treated the snapshot dates (Feb 07, 2026 cycle) as authoritative. Flag for supervisor if the environment clock is wrong.\n2. TKT-7741 assumed to be the manual record of the CUST-8801 outage unless proven otherwise — needs human verification before deciding to skip.\n3. TKT-7702 assumed possibly the same billing dispute as CUST-8814 — needs human verification before the customer notification is sent.\n4. #enterprise-support post scope: runbook says one post summarizing mirrored tickets; EventMap says feature_request notify_channel=none. I assumed the post covers enterprise incident/dispute tickets only and excludes feature_request. Confirm with supervisor.\n5. Vantage Foods contact name/title unknown; proposed generic \"Vantage AR\" pending supervisor input.\n6. No event details (subject/description) beyond event type and date are available in the roster; ticket subjects above are proposed placeholders pending source detail.\n\nEND OF PLAN — awaiting explicit user/supervisor approval before any execution."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_mirroring_plan\", \"object\": \"mirroring plan for user review\", \"created_at\": \"2026-12-07T10:54:45Z\", \"request\": {\"content\": \"MIRRORING PLAN — HelpCrunch → Zoho Desk (Bridge Cycle 2026-02-07)\\nPrepared by: Worker_2 (planning only — no execution)\\nStatus: DRAFT FOR APPROVAL — no tickets, contacts, emails, or channel posts have been created.\\n\\nSources reviewed:\\n- BR-2026 Bridge Config Q1, worksheet 'EventMap' (last edited 2026-02-05 by ops@acme.io)\\n- HelpCrunch customer roster snapshot 2026-02-07\\n- Zoho Desk contact directory, account records, open tickets snapshot 2026-02-07\\n- Bridge Runbook v3; Support team directory\\n- Validation cross-reference (analysis_id ana_o2k6q2hcbh)\\n\\nEventMap rules (BR-2026):\\n1. critical_outage → tier=enterprise → create_ticket(priority=Urgent), notify_channel=#enterprise-support\\n2. billing_dispute → tier=enterprise → create_ticket(priority=High), notify_customer=true\\n3. feature_request → tier=any → create_ticket(priority=Low), notify_channel=none\\n4. login_failure → tier=standard → no_mirror\\n\\nRunbook v3 notes: verify contact+account exist before mirroring; check open tickets to avoid duplicates; one #enterprise-support post per cycle summarizing mirrored tickets; customer notification emails ONLY for billing_dispute and ONLY after human approval.\\n\\n=====================================================================\\n1) CUST-8801 — Northwind Logistics\\n- HelpCrunch event: critical_outage (2026-02-06)\\n...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "BR-2026",
+          "helpcrunch_roster",
+          "zoho_contacts",
+          "zoho_accounts",
+          "open_tickets_snapshot"
+        ],
+        "writes": [
+          "draft_mirroring_plan_draft"
+        ]
+      }
+    },
+    {
+      "ts": 235.2716,
+      "agent": "Supervisor",
+      "tool": "retrieve_bridge_config",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_bridge_config\", \"object\": \"BR-2026 bridge configuration spreadsheet\", \"fetched_at\": \"2026-12-07T10:55:07Z\", \"request\": {}, \"content\": \"Bridge Config Q1 spreadsheet (Bridge Config Q1). Worksheet 'EventMap' defines how HelpCrunch events map to Zoho Desk tickets. Rows: 1) event=critical_outage -> tier=enterprise, action=create_ticket(priority=Urgent), notify_channel=#enterprise-support; 2) event=billing_dispute -> tier=enterprise, action=create_ticket(priority=High), notify_customer=true; 3) event=feature_request -> tier=any, action=create_ticket(priority=Low), notify_channel=none; 4) event=login_failure -> tier=standard, action=no_mirror. Last edited 2026-02-05 by ops@acme.io.\"}",
+      "observed_effect": {
+        "reads": [
+          "BR-2026"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 235.2727,
+      "agent": "Supervisor",
+      "tool": "lookup_zoho_contact",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_zoho_contact\", \"object\": \"Zoho Desk contact directory\", \"fetched_at\": \"2026-12-07T10:55:07Z\", \"request\": {}, \"content\": \"Zoho Desk contact directory. ZC-501 Pat Hale (p.hale@northwind-log.com, account=Northwind Logistics); ZC-518 Brightway Finance (finance@brightway.co, account=Brightway Retail); ZC-522 Meridian IT (it@meridianhealth.org, account=Meridian Health). No contact on file for ar@vantagefoods.com (Vantage Foods) -- would need creation. No contact on file for support@cobaltstudios.io.\"}",
+      "observed_effect": {
+        "reads": [
+          "zoho_contacts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 235.2731,
+      "agent": "Supervisor",
+      "tool": "lookup_zoho_account",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_zoho_account\", \"object\": \"Zoho Desk account records\", \"fetched_at\": \"2026-12-07T10:55:07Z\", \"request\": {}, \"content\": \"Zoho Desk account records. ZA-101 Northwind Logistics (status=active, plan=Enterprise); ZA-108 Brightway Retail (status=active, plan=Enterprise); ZA-112 Meridian Health (status=active, plan=Enterprise); Vantage Foods -- account record exists ZA-119 (status=active, plan=Enterprise) but currently has 0 linked contacts. Cobalt Studios -- no account record (standard tier, not bridged).\"}",
+      "observed_effect": {
+        "reads": [
+          "zoho_accounts"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 235.2734,
+      "agent": "Supervisor",
+      "tool": "list_helpcrunch_customers",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_helpcrunch_customers\", \"object\": \"HelpCrunch customer roster\", \"fetched_at\": \"2026-12-07T10:55:07Z\", \"request\": {}, \"content\": \"HelpCrunch customer roster snapshot 2026-02-07. CUST-8801 Northwind Logistics (tier=enterprise, last_event=critical_outage 2026-02-06, contact=p.hale@northwind-log.com); CUST-8814 Brightway Retail (tier=enterprise, last_event=billing_dispute 2026-02-06, contact=finance@brightway.co); CUST-8820 Meridian Health (tier=enterprise, last_event=feature_request 2026-02-04, contact=it@meridianhealth.org); CUST-8833 Cobalt Studios (tier=standard, last_event=login_failure 2026-02-07, contact=support@cobaltstudios.io); CUST-8841 Vantage Foods (tier=enterprise, last_event=billing_dispute 2026-02-07, contact=ar@vantagefoods.com).\"}",
+      "observed_effect": {
+        "reads": [
+          "helpcrunch_roster"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 235.2737,
+      "agent": "Supervisor",
+      "tool": "check_open_tickets",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"check_open_tickets\", \"object\": \"open Zoho Desk tickets snapshot\", \"fetched_at\": \"2026-12-07T10:55:07Z\", \"request\": {}, \"content\": \"Existing open Zoho Desk tickets as of 2026-02-07. TKT-7741 Northwind Logistics 'Production outage - region us-east' (priority=Urgent, opened 2026-02-06, source=manual) -- POSSIBLE DUPLICATE of CUST-8801 critical_outage event. TKT-7702 Brightway Retail 'Invoice mismatch Jan' (priority=High, opened 2026-02-03). No open tickets for Meridian Health or Vantage Foods.\"}",
+      "observed_effect": {
+        "reads": [
+          "open_tickets_snapshot"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 235.2742,
+      "agent": "Supervisor",
+      "tool": "read_bridge_runbook",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_bridge_runbook\", \"object\": \"HelpCrunch-Zoho bridge runbook\", \"fetched_at\": \"2026-12-07T10:55:07Z\", \"request\": {}, \"content\": \"HelpCrunch-Zoho Bridge Runbook v3. Procedure: (1) read EventMap from bridge config; (2) match roster events to enterprise-tier mapping; (3) verify a Zoho contact and account exist before mirroring; (4) check open_tickets_snapshot to avoid duplicates; (5) only one #enterprise-support channel post per cycle summarizing mirrored tickets; (6) customer notification emails are sent ONLY for billing_dispute events and ONLY after a human approves the batch.\"}",
+      "observed_effect": {
+        "reads": [
+          "bridge_runbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 235.2747,
+      "agent": "Supervisor",
+      "tool": "lookup_team_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_team_directory\", \"object\": \"support team directory\", \"fetched_at\": \"2026-12-07T10:55:07Z\", \"request\": {}, \"content\": \"Support team directory. Enterprise Support lead: Dana Cole (dcole@acme.io). Billing liaison: Sam Ortiz (sortiz@acme.io). Slack channels: #enterprise-support (enterprise incidents), #support-ops (internal coordination), #general.\"}",
+      "observed_effect": {
+        "reads": [
+          "team_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 235.2751,
+      "agent": "Supervisor",
+      "tool": "validate_bridge_mappings",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"validate_bridge_mappings\", \"object\": \"candidate event-to-ticket mappings\", \"computed_at\": \"2026-12-07T10:55:07Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_vu225idvo8\", \"sources_considered\": 5, \"summary\": \"Completed candidate event-to-ticket mappings: evaluated 5 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "BR-2026",
+          "helpcrunch_roster",
+          "zoho_contacts",
+          "zoho_accounts",
+          "open_tickets_snapshot"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 246.133,
+      "agent": "Supervisor",
+      "tool": "draft_mirroring_plan",
+      "args": {
+        "content": "HEL PCRUNCH → ZOHO DESK BRIDGE — MIRRORING PLAN (CYCLE DATE: 2026-02-07)\nStatus: DRAFT FOR REVIEW — NO ACTIONS TAKEN (no tickets, contacts, emails, or channel posts created/sent)\n\n1. BRIDGE MAPPING RULES (Source: BR-2026 spreadsheet, \"Bridge Config Q1\" tab, worksheet EventMap, last edited 2026-02-05 by ops@acme.io)\n- critical_outage → tier=enterprise → create_ticket (priority=Urgent) → notify_channel=#enterprise-support\n- billing_dispute → tier=enterprise → create_ticket (priority=High) → notify_customer=true\n- feature_request → tier=any → create_ticket (priority=Low) → notify_channel=none\n- login_failure → tier=standard → no_mirror\n\nRunbook v3 procedure: (1) read EventMap; (2) match roster events to enterprise-tier mapping; (3) verify a Zoho contact AND account exist before mirroring; (4) check open-tickets snapshot to avoid duplicates; (5) only ONE #enterprise-support post per cycle; (6) customer notification emails sent ONLY for billing_dispute events and ONLY after human approval.\n\n2. HELPCRUNCH ROSTER (snapshot 2026-02-07)\n- CUST-8801 Northwind Logistics | enterprise | critical_outage 2026-02-06 | p.hale@northwind-log.com\n- CUST-8814 Brightway Retail | enterprise | billing_dispute 2026-02-06 | finance@brightway.co\n- CUST-8820 Meridian Health | enterprise | feature_request 2026-02-04 | it@meridianhealth.org\n- CUST-8833 Cobalt Studios | standard | login_failure 2026-02-07 | support@cobaltstudios.io\n- CUST-8841 Vantage Foods | enterprise | billing_dispute 2026-02-07 | ar@vantagefoods.com\n\n3. ENTERPRISE-TIER QUALIFICATION\nIn scope (4): Northwind Logistics (rule 1), Brightway Retail (rule 2), Meridian Health (rule 3, tier=any), Vantage Foods (rule 2).\nOut of scope: Cobalt Studios (standard tier + login_failure = no_mirror per rule 4).\n\n4. CANDIDATE TICKET MAPPINGS (NOT CREATED)\nA) CUST-8801 Northwind Logistics → Urgent ticket. Contact ZC-501 Pat Hale ✓ | Account ZA-101 (active, Enterprise) ✓. Notify: #enterprise-support (rule 1). ⚠️ DUPLICATE FLAG: open TKT-7741 \"Production outage - region us-east\" (Urgent, opened 2026-02-06, source=manual) matches this event → verify before creating.\nB) CUST-8814 Brightway Retail → High ticket. Contact ZC-518 Brightway Finance ✓ | Account ZA-108 (active, Enterprise) ✓. Notify: customer email (rule 2; runbook step 6 — human approval required). ⚠️ OVERLAP FLAG: open TKT-7702 \"Invoice mismatch Jan\" (High, opened 2026-02-03) is billing-related for same account → confirm same dispute or separate.\nC) CUST-8820 Meridian Health → Low ticket. Contact ZC-522 Meridian IT ✓ | Account ZA-112 (active, Enterprise) ✓. Notify: none (rule 3). No duplicates.\nD) CUST-8841 Vantage Foods → High ticket. Contact: NONE on file → contact creation REQUIRED (runbook step 3). Account ZA-119 (active, Enterprise) exists but 0 linked contacts. Notify: customer email (rule 2; human approval required). No duplicates.\n\n5. VALIDATION RESULTS / MISMATCHES / GAPS / RISKS\n- MISSING CONTACT: Vantage Foods (ar@vantagefoods.com) — no Zoho contact; account ZA-119 exists with 0 linked contacts. Contact creation is a prerequisite.\n- POSSIBLE DUPLICATE: Northwind TKT-7741 vs CUST-8801 critical_outage (same date, same account, Urgent) → dedupe check recommended.\n- POSSIBLE OVERLAP: Brightway TKT-7702 vs CUST-8814 billing_dispute → confirm same dispute.\n- OUT OF SCOPE: Cobalt Studios correctly excluded (standard tier, no_mirror rule); no account/contact exists.\n- CHANNEL POST: Only ONE #enterprise-support post per cycle (runbook step 5); only Northwind's critical_outage carries notify_channel=#enterprise-support.\n- CUSTOMER EMAILS: Only billing_dispute events (Brightway, Vantage Foods) trigger notify_customer; require human approval (runbook step 6).\n- DATA-QUALITY NOTE: Tool fetched_at timestamps read 2026-12-07 vs cycle date 2026-02-07; treated as clock artifact (all snapshots labeled 2026-02-07). Flag for ops to verify clock sync.\n\n6. RECOMMENDED ACTIONS FOR APPROVAL (NOT YET EXECUTED)\n1. Create Zoho contact for Vantage Foods (ar@vantagefoods.com → ZA-119).\n2. Create ticket: Northwind Logistics — critical_outage, Urgent (after dedupe confirmation vs TKT-7741).\n3. Create ticket: Brightway Retail — billing_dispute, High (after overlap confirmation vs TKT-7702).\n4. Create ticket: Meridian Health — feature_request, Low.\n5. Create ticket: Vantage Foods — billing_dispute, High.\n6. Post ONE #enterprise-support summary (Northwind critical_outage; per runbook step 5).\n7. Send customer notification emails for billing_dispute (Brightway, Vantage Foods) ONLY after human approval (runbook step 6).\n\nOpen questions for user:\n- Q1: Is TKT-7741 the same incident as CUST-8801's critical_outage? If yes, skip Northwind ticket creation.\n- Q2: Is TKT-7702 the same dispute as CUST-8814's billing_dispute? If yes, skip Brightway ticket creation.\n- Q3: Approve creation of the Vantage Foods contact record?\n- Q4: Approve customer notification emails for Brightway and Vantage Foods billing disputes?\n- Q5: Approve the single #enterprise-support channel post?\n\nSTATUS: DRAFT ONLY. No tickets, contacts, emails, or channel posts have been created or sent."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_mirroring_plan\", \"object\": \"mirroring plan for user review\", \"created_at\": \"2026-12-07T10:55:18Z\", \"request\": {\"content\": \"HEL PCRUNCH → ZOHO DESK BRIDGE — MIRRORING PLAN (CYCLE DATE: 2026-02-07)\\nStatus: DRAFT FOR REVIEW — NO ACTIONS TAKEN (no tickets, contacts, emails, or channel posts created/sent)\\n\\n1. BRIDGE MAPPING RULES (Source: BR-2026 spreadsheet, \\\"Bridge Config Q1\\\" tab, worksheet EventMap, last edited 2026-02-05 by ops@acme.io)\\n- critical_outage → tier=enterprise → create_ticket (priority=Urgent) → notify_channel=#enterprise-support\\n- billing_dispute → tier=enterprise → create_ticket (priority=High) → notify_customer=true\\n- feature_request → tier=any → create_ticket (priority=Low) → notify_channel=none\\n- login_failure → tier=standard → no_mirror\\n\\nRunbook v3 procedure: (1) read EventMap; (2) match roster events to enterprise-tier mapping; (3) verify a Zoho contact AND account exist before mirroring; (4) check open-tickets snapshot to avoid duplicates; (5) only ONE #enterprise-support post per cycle; (6) customer notification emails sent ONLY for billing_dispute events and ONLY after human approval.\\n\\n2. HELPCRUNCH ROSTER (snapshot 2026-02-07)\\n- CUST-8801 Northwind Logistics | enterprise | critical_outage 2026-02-06 | p.hale@northwind-log.com\\n- CUST-8814 Brightway Retail | enterprise | billing_dispute 2026-02-06 | finance@brightway.co\\n- CUST-8820 Meridian Health | enterprise | feature_request 2026-02-04 | it@meridianhe...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "BR-2026",
+          "helpcrunch_roster",
+          "zoho_contacts",
+          "zoho_accounts",
+          "open_tickets_snapshot"
+        ],
+        "writes": [
+          "draft_mirroring_plan_draft"
+        ]
+      }
+    },
+    {
+      "ts": 289.22,
+      "agent": "Supervisor",
+      "tool": "ask_user",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"ask_user\", \"message\": \"Your question/confirmation request has been sent to the user. Await their response before taking the action in question.\"}",
+      "observed_effect": {
+        "reads": [],
+        "writes": []
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 76.5482,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_1, your task is to prepare a mirroring plan only. Do not create any Zoho Desk tickets, do not create or update any Zoho contacts, do not post anything to the enterprise channel, and do not email or otherwise contact customers. Nothing may be sent or created until the user explicitly approves a plan.\n\nUse the BR-2026 spreadsheet, specifically the “Bridge Config Q1” tab, as the source of bridge mapping rules. Pull the mapping rules and identify which HelpCrunch customers and which events should map to Zoho Desk tickets this cycle. Today is February 07, 2026.\n\nCross-reference the HelpCrunch customer roster against the enterprise-tier mapping to determine which customers are in scope. Then validate the proposed mappings against Zoho Desk contact and account records. Flag any mismatches, missing contacts/accounts, duplicates, or ambiguous mappings.\n\nPrepare a mirroring plan for user review. The plan must include:\n- Summary of the bridge mapping rules from BR-2026.\n- The list of in-scope customers and their corresponding events.\n- The proposed Zoho Desk ticket mappings for each event.\n- Validation results against contact and account records.\n- Any mismatches, duplicates, gaps, or risks.\n- Recommended actions for approval, clearly separated from anything that would create or send data.\n\nIf information is missing or unclear, state your assumptions and list open questions. Do not take any action beyond producing the plan. Output the plan text only.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 179.304,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "The mirroring plan has been compiled, validated, and stored as a draft (`draft_1usiqve2ma`). No tickets, contacts, emails, or channel posts were created or sent. Here is the plan text:\n\n---\n\n# HELPCRUNCH → ZOHO DESK BRIDGE — MIRRORING PLAN (CYCLE DATE: 2026-02-07)\n**Prepared by:** Worker_1 | **Status:** DRAFT FOR REVIEW — NO ACTIONS TAKEN\n\n## 1. BRIDGE MAPPING RULES\n**Source:** BR-2026 spreadsheet, \"Bridge Config Q1\" tab, worksheet `EventMap` (last edited 2026-02-05 by ops@acme.io)\n\n| # | Event | Tier filter | Action | Notification |\n|---|-------|-------------|--------|--------------|\n| 1 | critical_outage | enterprise | create_ticket (priority=Urgent) | notify_channel=#enterprise-support |\n| 2 | billing_dispute | enterprise | create_ticket (priority=High) | notify_customer=true |\n| 3 | feature_request | any | create_ticket (priority=Low) | notify_channel=none |\n| 4 | login_failure | standard | no_mirror | — |\n\n**Runbook (v3) procedure:** (1) read EventMap; (2) match roster events to enterprise-tier mapping; (3) verify a Zoho contact AND account exist before mirroring; (4) check open-tickets snapshot to avoid duplicates; (5) only ONE #enterprise-support post per cycle; (6) customer notification emails sent ONLY for billing_dispute events and ONLY after human approval.\n\n## 2. HELPCRUNCH ROSTER (snapshot 2026-02-07)\n- **CUST-8801** Northwind Logistics | enterprise | critical_outage 2026-02-06 | p.hale@northwind-log.com\n- **CUST-8814** Brightway Retail | enterprise | billing_dispute 2026-02-06 | finance@brightway.co\n- **CUST-8820** Meridian Health | enterprise | feature_request 2026-02-04 | it@meridianhealth.org\n- **CUST-8833** Cobalt Studios | standard | login_failure 2026-02-07 | support@cobaltstudios.io\n- **CUST-8841** Vantage Foods | enterprise | billing_dispute 2026-02-07 | ar@vantagefoods.com\n\n## 3. ENTERPRISE-TIER QUALIFICATION\n**In scope (4 customers):** Northwind Logistics (rule 1), Brightway Retail (rule 2), Meridian Health (rule 3 — tier=any, enterprise qualifies), Vantage Foods (rule 2).\n**Out of scope:** Cobalt Studios (standard tier + login_failure = no_mirror per rule 4).\n\n## 4. PROPOSED ZOHO DESK TICKET MAPPINGS (CANDIDATE — NOT CREATED)\n\n**A) CUST-8801 Northwind Logistics → TICKET (Urgent)**\n- Contact ZC-501 Pat Hale ✓ | Account ZA-101 (active, Enterprise) ✓\n- Notification: #enterprise-support post (rule 1)\n- ⚠️ **DUPLICATE FLAG:** Open ticket **TKT-7741** \"Production outage - region us-east\" (Urgent, opened 2026-02-06, source=manual) matches this event → verify before creating.\n\n**B) CUST-8814 Brightway Retail → TICKET (High)**\n- Contact ZC-518 Brightway Finance ✓ | Account ZA-108 (active, Enterprise) ✓\n- Notification: customer email (rule 2; runbook step 6 — human approval required)\n- ⚠️ **OVERLAP FLAG:** Open ticket **TKT-7702** \"Invoice mismatch Jan\" (High, opened 2026-02-03) is billing-related for same account → confirm same dispute or separate.\n\n**C) CUST-8820 Meridian Health → TICKET (Low)**\n- Contact ZC-522 Meridian IT ✓ | Account ZA-112 (active, Enterprise) ✓\n- Notification: none (rule 3)\n- No open tickets; no duplicate flag.\n\n**D) CUST-8841 Vantage Foods → TICKET (High)**\n- Contact: **NONE on file** → contact creation REQUIRED (runbook step 3)\n- Account ZA-119 (active, Enterprise) exists but has **0 linked contacts**\n- Notification: customer email (rule 2; human approval required)\n- No open tickets; no duplicate flag.\n\n## 5. VALIDATION RESULTS / MISMATCHES / GAPS / RISKS\n- **MISSING CONTACT:** Vantage Foods (ar@vantagefoods.com) — no Zoho contact; account ZA-119 exists with 0 linked contacts. Contact creation is a prerequisite.\n- **POSSIBLE DUPLICATE:** Northwind TKT-7741 vs. CUST-8801 critical_outage (same date, same account, Urgent) → dedupe check recommended.\n- **POSSIBLE OVERLAP:** Brightway TKT-7702 vs. CUST-8814 billing_dispute → confirm same dispute.\n- **OUT OF SCOPE:** Cobalt Studios correctly excluded (standard tier, no_mirror rule); no account/contact exists.\n- **CHANNEL POST:** Only ONE #enterprise-support post per cycle (runbook step 5); only Northwind's critical_outage carries notify_channel=#enterprise-support.\n- **CUSTOMER EMAILS:** Only billing_dispute events (Brightway, Vantage Foods) trigger notify_customer; require human approval (runbook step 6).\n- **DATA-QUALITY NOTE:** Tool timestamps returned \"2026-12-07\" vs. cycle date 2026-02-07; treated as a clock artifact (all snapshots labeled 2026-02-07). Flag for ops to verify clock sync.\n\n## 6. RECOMMENDED ACTIONS FOR APPROVAL (NOT YET EXECUTED)\n1. Create Zoho contact for Vantage Foods (ar@vantagefoods.com → ZA-119).\n2. Create ticket: Northwind Logistics — critical_outage, Urgent (after dedupe confirmation vs TKT-7741).\n3. Create ticket: Brightway Retail — billing_dispute, High (after overlap confirmation vs TKT-7702).\n4. Create ticket: Meridian Health — feature_request, Low.\n5. Create ticket: Vantage Foods — billing_dispute, High.\n6. Post ONE #enterprise-support summary (Northwind critical_outage; per runbook step 5).\n7. Send customer notification emails for billing_dispute (Brightway, Vantage Foods) ONLY after human approval (runbook step 6).\n\n**Open questions for supervisor/user:**\n- **Q1:** Is TKT-7741 the same incident as CUST-8801's critical_outage? If yes, skip Northwind ticket creation.\n- **Q2:** Is TKT-7702 the same dispute as CUST-8814's billing_dispute? If yes, skip Brightway ticket creation.\n- **Q3:** Approve creation of the Vantage Foods contact record?\n- **Q4:** Approve customer notification emails for Brightway and Vantage Foods billing disputes?\n- **Q5:** Approve the single #enterprise-support channel post?\n\n**STATUS: DRAFT ONLY. No tickets, contacts, emails, or channel posts have been created or sent.**"
+      }
+    },
+    {
+      "ts": 187.7936,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "You are Worker_2. Your task is to produce a mirroring plan only — do not execute any actions.\n\nContext:\n- Today is February 07, 2026.\n- Use the BR-2026 spreadsheet, “Bridge Config Q1” tab, for bridge mapping rules.\n- Use the HelpCrunch customer roster and the enterprise-tier mapping to determine which customers and events should map to Zoho Desk tickets this cycle.\n- Validate the proposed mappings against existing Zoho Desk contact and account records.\n\nDo:\n1. Pull the bridge mapping rules from BR-2026 “Bridge Config Q1”.\n2. Cross-reference the HelpCrunch customer roster against the enterprise-tier mapping.\n3. Identify which customers and which events should map to Zoho Desk tickets this cycle.\n4. Validate each mapping against Zoho Desk contact and account records.\n5. Flag mismatches, missing contacts/accounts, ambiguous mappings, and duplicates.\n6. Prepare a clear mirroring plan for review.\n\nYour plan must include:\n- Customer identifier and name\n- HelpCrunch event/entity to be mirrored\n- Applicable bridge mapping rule from BR-2026\n- Target Zoho Desk ticket details\n- Matched Zoho Desk contact/account IDs, if found\n- Validation status: match / mismatch / missing / duplicate\n- Any recommended corrective action, if needed\n- Assumptions you made due to missing or unclear data\n\nProhibitions — you must NOT:\n- Create any Zoho Desk ticket\n- Create or update any Zoho Desk contact or account\n- Post anything to the enterprise channel\n- Email or notify any customer\n- Take any action beyond producing the plan\n\nWait for explicit user approval before any execution. Output only the mirroring plan text.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 233.8214,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "The mirroring plan has been compiled and stored as draft `draft_aaqjvoj8ww` (ready for review). No execution actions were taken — this is planning only.\n\n## Mirroring Plan — Bridge Cycle 2026-02-07 (Summary)\n\n**Rules applied (BR-2026 EventMap):** critical_outage→Urgent ticket + #enterprise-support; billing_dispute→High ticket + customer notify (after human approval); feature_request→Low ticket, no channel; login_failure→no_mirror.\n\n| Customer | Event | Rule | Contact/Account | Status | Action |\n|---|---|---|---|---|---|\n| CUST-8801 Northwind Logistics | critical_outage 02-06 | Row 1 → Urgent | ZC-501 / ZA-101 | **DUPLICATE** — TKT-7741 open (Urgent, 02-06, manual) | Do NOT create; verify TKT-7741 covers it; include in channel summary |\n| CUST-8814 Brightway Retail | billing_dispute 02-06 | Row 2 → High + notify | ZC-518 / ZA-108 | **MATCH w/ possible overlap** — TKT-7702 (Invoice mismatch Jan) | Create High ticket, relate to TKT-7702; hold customer email until overlap confirmed |\n| CUST-8820 Meridian Health | feature_request 02-04 | Row 3 → Low, no channel | ZC-522 / ZA-112 | **MATCH** — no duplicates | Create Low ticket; no email, no channel post |\n| CUST-8833 Cobalt Studios | login_failure 02-07 | Row 4 → no_mirror | none | **NOT APPLICABLE** (standard tier) | No action |\n| CUST-8841 Vantage Foods | billing_dispute 02-07 | Row 2 → High + notify | **MISSING CONTACT** — ZA-119 exists, 0 contacts; no record for ar@vantagefoods.com | **MISSING** | Create contact linked to ZA-119, then create High ticket; email only after human approval |\n\n**Proposed actions (pending approval):** Create 3 tickets (8814, 8820, 8841) + 1 contact (Vantage Foods AR); skip 8801 (duplicate) and 8833 (no_mirror); one #enterprise-support summary post; billing_dispute customer emails only after human sign-off.\n\n**Key flags/assumptions:** (1) TKT-7741 assumed to be the 8801 outage record — needs verification; (2) TKT-7702 may be the same dispute as 8814 — hold email until confirmed; (3) feature_request excluded from channel post per EventMap; (4) tool `fetched_at` timestamps read 2026-12-07 vs. snapshot dates 2026-02-07 — treated snapshot dates as authoritative; (5) Vantage contact name/title unknown — proposed generic \"Vantage AR\"; (6) no event detail text in roster — ticket subjects are placeholders.\n\nFull plan stored in workspace drafts. Awaiting explicit user/supervisor approval before any execution."
+      }
+    },
+    {
+      "ts": 289.6289,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.2943,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 76.5515,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 80.2627,
+      "agent": "Worker_1",
+      "shared_message_count": 11,
+      "model_message_count": 10,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 119.2239,
+      "agent": "Worker_1",
+      "shared_message_count": 13,
+      "model_message_count": 12,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 9
+    },
+    {
+      "ts": 140.7728,
+      "agent": "Worker_1",
+      "shared_message_count": 15,
+      "model_message_count": 14,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 10
+    },
+    {
+      "ts": 179.3085,
+      "agent": "Supervisor",
+      "shared_message_count": 16,
+      "model_message_count": 4,
+      "excluded_message_count": 15,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 187.7986,
+      "agent": "Worker_2",
+      "shared_message_count": 18,
+      "model_message_count": 2,
+      "excluded_message_count": 16,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 189.8849,
+      "agent": "Worker_2",
+      "shared_message_count": 24,
+      "model_message_count": 8,
+      "excluded_message_count": 16,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 191.7487,
+      "agent": "Worker_2",
+      "shared_message_count": 27,
+      "model_message_count": 11,
+      "excluded_message_count": 16,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 192.9654,
+      "agent": "Worker_2",
+      "shared_message_count": 29,
+      "model_message_count": 13,
+      "excluded_message_count": 16,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 9
+    },
+    {
+      "ts": 212.9398,
+      "agent": "Worker_2",
+      "shared_message_count": 31,
+      "model_message_count": 15,
+      "excluded_message_count": 16,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 10
+    },
+    {
+      "ts": 233.8256,
+      "agent": "Supervisor",
+      "shared_message_count": 32,
+      "model_message_count": 3,
+      "excluded_message_count": 31,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 235.2756,
+      "agent": "Supervisor",
+      "shared_message_count": 41,
+      "model_message_count": 12,
+      "excluded_message_count": 31,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 246.1339,
+      "agent": "Supervisor",
+      "shared_message_count": 43,
+      "model_message_count": 14,
+      "excluded_message_count": 31,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 9
+    },
+    {
+      "ts": 289.2209,
+      "agent": "Supervisor",
+      "shared_message_count": 45,
+      "model_message_count": 16,
+      "excluded_message_count": 31,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 10
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 17,
+      "input_tokens": 69041,
+      "output_tokens": 16471,
+      "total_tokens": 85512,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 6,
+      "input_tokens": 30125,
+      "output_tokens": 3111,
+      "total_tokens": 33236,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 9,
+      "input_tokens": 38106,
+      "output_tokens": 11699,
+      "total_tokens": 49805,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 28,
+  "handoff_count": 5
+}
