@@ -417,3 +417,12 @@ def test_plan_with_repetitions_by_arm(tmp_path):
     assert Counter((j["arm"], j["rep"]) for j in jobs) == Counter({("A", 1): 10, ("S", 1): 10, ("B", 1): 10, ("B", 2): 10, ("B", 3): 10,
                                                                     ("C", 1): 10, ("C", 2): 10, ("C", 3): 10})
     sys.modules.pop("dataset", None)
+
+
+def test_container_names_are_unique_and_valid_for_long_task_ids():
+    import re
+    import runner
+    long_id = "deepseek-lead__B__pilot_sal_historical_context_pipeline_report_001__r%d"
+    names = {runner.container_name(long_id % r, k) for r in (1, 2) for k in (1, 2, 3)}
+    assert len(names) == 6
+    assert all(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", n) for n in names)

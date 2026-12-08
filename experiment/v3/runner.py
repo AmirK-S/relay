@@ -123,6 +123,12 @@ def docker_command(ctx, job, attempt_dir, container):
     return cmd, env
 
 
+def container_name(rid, k):
+    """A readable prefix plus a hash of the whole run id: truncating the id alone made r1 and r2 of a long task id collide."""
+    return "relayv3-%s-%s-a%d" % (rid.replace("__", "-").replace("_", "")[:40].strip("-."),
+                                  hashlib.sha256(rid.encode()).hexdigest()[:10], k)
+
+
 def run_attempt(ctx, job, rid, k):
     attempt_dir = os.path.join(ctx.out, "runs", rid, "attempt%d" % k)
     os.makedirs(attempt_dir, exist_ok=True)
@@ -131,7 +137,7 @@ def run_attempt(ctx, job, rid, k):
     if job["arm"] in ("B", "C"):
         with open(os.path.join(ctx.compiled, job["task"] + ".json"), encoding="utf-8") as f:
             compiled = json.load(f)
-    container = "relayv3-%s-a%d" % (rid.replace("__", "-").replace("_", "")[:60], k)
+    container = container_name(rid, k)
     cmd, env = docker_command(ctx, job, attempt_dir, container)
     tw = TraceWriter(trace_path)
     lead_model = CONFIGS[job["config"]][0]
