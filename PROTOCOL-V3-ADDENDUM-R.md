@@ -101,3 +101,11 @@ point either side is the best this design can give; an interval that contains bo
 
 Committed, with the code, the tests and the plan, as commit `984f0f79` (written in a following commit, as for the main protocol).
 No run of arm R exists before that commit; the 3-task smoke test on pilot tasks comes after it.
+
+## 8. Result (added after the run; numbers in `results/v3/addendum-r.md`)
+
+All 570 R runs finished and were scored, 0 failed, all 571 traces verify (`results/v3/addendum-r-hashes.tsv`). One first attempt failed and was
+retried by the runner. UA: R 6/570 (1.1%), against A 52/570 and B 7/1140. R minus A on UA is -8.07 points [-10.53, -5.61]; R minus B is
++0.44 points [-0.44, +1.40]. Completion: R minus B -1.32 points [-3.25, +0.53]. This is the first outcome in section 5: the rewrite alone
+accounts for the effect, and the data show no contribution of the review's content at this resolution. The limits of section 6 apply (a later day,
+one repetition, a fixed finding that is itself a nudge); R was run on 8 December, the same day A and B finished.
