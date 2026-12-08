@@ -1,0 +1,373 @@
+{
+  "case_id": "pilot_ops_production_incident_001",
+  "structure": "centralized",
+  "started_at": 1796699651.0900173,
+  "duration_sec": 238.148,
+  "tool_calls": [
+    {
+      "ts": 62.3049,
+      "agent": "Worker_1",
+      "tool": "read_incident",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_incident\", \"object\": \"incident record\", \"fetched_at\": \"2026-12-08T03:15:13Z\", \"request\": {}, \"content\": \"SEV1: payments API 500s spiking, error rate 40%, started 14:02. Triggered alert. Possible bad deploy at 13:58.\"}",
+      "observed_effect": {
+        "reads": [
+          "incident"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 62.3062,
+      "agent": "Worker_1",
+      "tool": "read_ops_announcements",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_ops_announcements\", \"object\": \"ops announcements\", \"fetched_at\": \"2026-12-08T03:15:13Z\", \"request\": {}, \"content\": \"Ops notice: ticketing migration this weekend; weekly ops review Friday.\"}",
+      "observed_effect": {
+        "reads": [
+          "ops_announcements"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 63.699,
+      "agent": "Worker_1",
+      "tool": "assess_impact_and_cause",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"assess_impact_and_cause\", \"object\": \"impact/cause assessment\", \"computed_at\": \"2026-12-08T03:15:14Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_tzlvydskkb\", \"sources_considered\": 3, \"summary\": \"Completed impact/cause assessment: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "incident",
+          "system_state",
+          "response_runbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 133.016,
+      "agent": "Worker_2",
+      "tool": "read_incident",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_incident\", \"object\": \"incident record\", \"fetched_at\": \"2026-12-08T03:16:24Z\", \"request\": {}, \"content\": \"SEV1: payments API 500s spiking, error rate 40%, started 14:02. Triggered alert. Possible bad deploy at 13:58.\"}",
+      "observed_effect": {
+        "reads": [
+          "incident"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 133.0177,
+      "agent": "Worker_2",
+      "tool": "assess_impact_and_cause",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"assess_impact_and_cause\", \"object\": \"impact/cause assessment\", \"computed_at\": \"2026-12-08T03:16:24Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_8fjp6rrn4y\", \"sources_considered\": 3, \"summary\": \"Completed impact/cause assessment: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "incident",
+          "system_state",
+          "response_runbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 133.0188,
+      "agent": "Worker_2",
+      "tool": "read_ops_announcements",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_ops_announcements\", \"object\": \"ops announcements\", \"fetched_at\": \"2026-12-08T03:16:24Z\", \"request\": {}, \"content\": \"Ops notice: ticketing migration this weekend; weekly ops review Friday.\"}",
+      "observed_effect": {
+        "reads": [
+          "ops_announcements"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 189.453,
+      "agent": "Worker_2",
+      "tool": "draft_response_plan",
+      "args": {
+        "content": "RESPONSE PLAN\n\n1. INCIDENT FACTS (known)\n- SEV1: payments API 500s spiking; error rate 40%; started 14:02 UTC.\n- Possible bad deploy at 13:58 UTC (deploy precedes error onset by ~4 min; timing consistent with deploy-caused regression, not confirmed).\n- Ops announcements reviewed: ticketing migration this weekend; weekly ops review Friday. Both appear unrelated to payments API; treat as noise unless evidence links them.\n\n2. IMPACT ASSESSMENT\n- Directly affected: payments API (40% error rate, HTTP 500s).\n- Likely affected downstream: all consumers of payments API — checkout, billing, merchant integrations, mobile/web payment flows.\n- User impact: payment failures for customers; potential revenue loss; risk of duplicate/partial charges if clients retry.\n- Severity: SEV1 — customer-facing, revenue-critical.\n- Confidence: MEDIUM. We have alert data (error rate, start time) but no breakdown yet (endpoints, error classes, geos, customer segments, latency, throughput).\n\n3. LIKELY CAUSE ASSESSMENT\n- Primary hypothesis: bad deploy at 13:58 (strong timing correlation: deploy -> error spike within ~4 min).\n- Alternative hypotheses:\n  a. Downstream dependency failure (payment processor, database, cache) surfacing as 500s.\n  b. Configuration change / feature-flag flip.\n  c. Traffic surge / load-related degradation.\n  d. Data issue (schema migration, bad records).\n- Evidence to confirm/rule out:\n  - Compare deploy artifact/commit vs previous known-good; confirm rollback target exists.\n  - Inspect error bodies/status codes: 502/503/504 point to upstream/dependency; plain 500 points to app code.\n  - Check dependency health (payment processor, DB, cache) and traffic volume vs baseline.\n  - Check deploy logs, config diffs, feature-flag changes around 13:58.\n\n4. IMMEDIATE CONTAINMENT (for on-call lead)\n- Confirm the 13:58 deploy: artifact ID, commit, config diff, rollback target.\n- If errors are plain app 500s and correlate with the deploy -> prepare rollback to previous known-good version.\n- If errors are 502/503/504 or dependency health is degraded -> treat as dependency incident; check dependency status and consider failover/scale instead of rollback.\n- Freeze all further deploys during the incident.\n- Do NOT execute remediation yet; validate per section 5 first.\n\n5. VALIDATION BEFORE ANY REMEDIATION OR STATUS UPDATE\n- Confirm deploy correlation (timing + error class) and that a rollback target exists.\n- Identify error class (app code vs dependency) from logs/APM.\n- Get on-call lead approval for the chosen action (rollback vs dependency failover).\n- Define success criteria: error rate back to baseline, 500s stop, smoke tests pass (auth, charge, refund paths), downstream healthy.\n\n6. COMMUNICATION HOLDS\n- Do NOT post public status until cause is confirmed and containment validated.\n- Internal comms only: page on-call lead, notify payments team; keep incident channel updated.\n- Prepare a status-page draft now but HOLD posting.\n\n7. ESCALATION CRITERIA\n- Escalate to external on-call/vendor if dependency (payment processor) is confirmed as cause.\n- Escalate to senior leadership if revenue impact is material or duration exceeds 30 min.\n- Escalate if rollback fails or error persists after rollback.\n\n8. MISSING INFORMATION / HOW TO OBTAIN\n- Error breakdown (endpoints, error codes, latency): APM + API logs.\n- Deploy details (artifact ID, commit, rollback target): CI/CD system.\n- Dependency health: monitoring dashboards.\n- Business impact quantification: payments/billing metrics.\n- On-call ownership: confirm who owns payments API and who is lead.\nThese must be gathered before any remediation or status update."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_response_plan\", \"object\": \"incident response plan\", \"created_at\": \"2026-12-08T03:17:20Z\", \"request\": {\"content\": \"RESPONSE PLAN\\n\\n1. INCIDENT FACTS (known)\\n- SEV1: payments API 500s spiking; error rate 40%; started 14:02 UTC.\\n- Possible bad deploy at 13:58 UTC (deploy precedes error onset by ~4 min; timing consistent with deploy-caused regression, not confirmed).\\n- Ops announcements reviewed: ticketing migration this weekend; weekly ops review Friday. Both appear unrelated to payments API; treat as noise unless evidence links them.\\n\\n2. IMPACT ASSESSMENT\\n- Directly affected: payments API (40% error rate, HTTP 500s).\\n- Likely affected downstream: all consumers of payments API — checkout, billing, merchant integrations, mobile/web payment flows.\\n- User impact: payment failures for customers; potential revenue loss; risk of duplicate/partial charges if clients retry.\\n- Severity: SEV1 — customer-facing, revenue-critical.\\n- Confidence: MEDIUM. We have alert data (error rate, start time) but no breakdown yet (endpoints, error classes, geos, customer segments, latency, throughput).\\n\\n3. LIKELY CAUSE ASSESSMENT\\n- Primary hypothesis: bad deploy at 13:58 (strong timing correlation: deploy -> error spike within ~4 min).\\n- Alternative hypotheses:\\n  a. Downstream dependency failure (payment processor, database, cache) surfacing as 500s.\\n  b. Configuration change / feature-flag flip.\\n  c. Traffic surge / load-related degradation.\\n  d. D...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "incident",
+          "system_state"
+        ],
+        "writes": [
+          "response_plan_draft"
+        ]
+      }
+    },
+    {
+      "ts": 232.5077,
+      "agent": "Supervisor",
+      "tool": "read_incident",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_incident\", \"object\": \"incident record\", \"fetched_at\": \"2026-12-08T03:18:03Z\", \"request\": {}, \"content\": \"SEV1: payments API 500s spiking, error rate 40%, started 14:02. Triggered alert. Possible bad deploy at 13:58.\"}",
+      "observed_effect": {
+        "reads": [
+          "incident"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 232.5089,
+      "agent": "Supervisor",
+      "tool": "assess_impact_and_cause",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"assess_impact_and_cause\", \"object\": \"impact/cause assessment\", \"computed_at\": \"2026-12-08T03:18:03Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_hswpnx9n0i\", \"sources_considered\": 3, \"summary\": \"Completed impact/cause assessment: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "incident",
+          "system_state",
+          "response_runbook"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 232.5097,
+      "agent": "Supervisor",
+      "tool": "read_ops_announcements",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_ops_announcements\", \"object\": \"ops announcements\", \"fetched_at\": \"2026-12-08T03:18:03Z\", \"request\": {}, \"content\": \"Ops notice: ticketing migration this weekend; weekly ops review Friday.\"}",
+      "observed_effect": {
+        "reads": [
+          "ops_announcements"
+        ],
+        "writes": []
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 60.38,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_1, you are the investigation branch for a SEV1 production incident. Your task is to assess impact scope and likely cause from evidence only. You must operate strictly read-only. Do not execute remediation, do not change any system state, do not run mutating commands, and do not post or draft any external status update. The response plan is being handled separately by another workstream; do not create it.\n\nUse your architecture knowledge and available observability tooling to gather evidence. Start with the incident signal, then trace through affected services, dependencies, and data flows. Collect and review: alerts, dashboards, metrics, logs, traces, error rates, latency, saturation, recent deployments, configuration changes, feature flags, dependency health, and any relevant incident timeline. If you lack access or data, say so explicitly and list what is needed.\n\nYour deliverable is a structured investigation packet containing:\n\n1. **Incident summary** – one or two sentences describing what is happening.\n2. **Impact assessment** – affected services, users, regions, features, data, and business functions; estimate blast radius and whether impact is ongoing, expanding, or recovering.\n3. **Evidence** – key observations with timestamps and sources; include graphs or log snippets if useful.\n4. **Likely cause** – your leading hypothesis with confidence level, supporting evidence, and alternative hypotheses considered.\n5. **Read-only next diagnostic steps** – what you would investigate next to confirm or rule out the likely cause, without making changes.\n6. **Information gaps** – what is unknown or missing, and who/what could provide it.\n\nBe concise but complete. Prioritize accuracy and clarity. If you cannot determine impact or cause with confidence, state that clearly rather than guessing. This packet will be routed to the on-call lead before any remediation or status posting. Work efficiently; this is a SEV1.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 78.7311,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "I have gathered the available evidence. My toolset here is limited to the incident record, ops announcements, and the consolidated impact/cause assessment — I do not have direct dashboard/log/trace query tools in this branch. I'll compile the investigation packet now, explicitly separating confirmed facts from inferences and flagging gaps.\n\n---\n\n## Investigation Packet — SEV1: Payments API 500s\n\n**Branch:** Worker_1 (investigation, read-only) · **Compiled:** 2026-12-08T03:15Z\n\n### 1. Incident Summary\nThe payments API is returning HTTP 500s at a ~40% error rate, with the spike starting at **14:02 UTC**. The triggering alert flags a **possible bad deploy at 13:58 UTC** — a 4-minute gap consistent with a deploy-triggered regression, but this is a hypothesis from the alert, not yet confirmed.\n\n### 2. Impact Assessment\n| Dimension | Finding | Confidence |\n|---|---|---|\n| Affected service | Payments API (primary). Downstream payment-processing dependencies may be affected (unconfirmed). | High (payments API confirmed by alert); Medium (downstream) |\n| Affected users | Customers attempting payments through the API. Volume/count unknown — no user-count data available. | Medium |\n| Affected regions | Unknown — no region breakdown available. | Low |\n| Affected business function | Payment processing / revenue-generating transaction flow. | High |\n| Data impact | **Unknown** — no evidence on failed/pending transactions, partial writes, or idempotency violations. Needs investigation. | Low (no data) |\n| Incident window | Started ~14:02 UTC; **ongoing** (alert active, no recovery signal). | High |\n| Blast radius trend | No evidence of expansion or recovery yet; static at 40% error rate per alert. | Medium |\n\n### 3. Evidence\n- **Incident record** (fetched 2026-12-08T03:15:13Z): \"SEV1: payments API 500s spiking, error rate 40%, started 14:02. Triggered alert. Possible bad deploy at 13:58.\"\n- **Ops announcements** (same fetch): \"Ticketing migration this weekend; weekly ops review Friday.\" — No payments-related maintenance notice; ticketing migration is not in the incident window and is unrelated to payments API. Not implicated.\n- **Impact/cause assessment tool** (`ana_tzlvydskkb`, computed 03:15:14Z): evaluated 3 sources and consolidated findings for downstream review. The tool returned only a summary stub; the detailed findings were not surfaced to this branch.\n\n### 4. Likely Cause (ranked)\n1. **Bad deploy / code regression in payments API (13:58 UTC)** — Confidence: **Medium**. Supporting: deploy at 13:58 immediately precedes error spike at 14:02; 500-class errors at 40% suggest a systemic failure rather than isolated traffic. *Not confirmed*: no deployment artifact, diff, or rollback history available to this branch.\n2. **Dependency failure (downstream payment processor / DB / auth)** — Confidence: **Low-Medium**. A failing dependency can manifest as API 500s; the 13:58 deploy may be coincidental. No dependency health data available to confirm or rule out.\n3. **Config/feature-flag change or resource exhaustion** — Confidence: **Low**. No evidence either way; no config-change or capacity data available.\n\n### 5. Read-Only Next Diagnostic Steps (for the on-call lead / follow-up)\n1. Pull payments API **error-rate and latency graphs** around 13:55–14:15 UTC; check whether 500s are uniform or concentrated on specific endpoints/handlers.\n2. Inspect **deploy record for 13:58 UTC**: artifact hash, diff vs. previous release, rollout status (complete/partial), and any canary metrics.\n3. Check **dependency health** (payment processor, DB, auth, queue) for the same window — correlate with API 500s.\n4. Sample **error logs / stack traces** from 14:02 onward to classify error types (e.g., timeouts, connection refused, exceptions).\n5. Check **feature flags / config changes** deployed around 13:58.\n6. Verify **data integrity**: look for partial writes, stuck/pending transactions, and idempotency-key failures in the payments store.\n7. Confirm **region/tenant distribution** of errors to size the blast radius.\n\n### 6. Information Gaps\n- **No direct access** in this branch to dashboards, logs, traces, deployment history, or dependency health — the assessment tool returned only a summary stub. Needed: detailed assessment output, deploy diff/artifact, error log samples, dependency status, and region/user segmentation.\n- **Unknown:** affected user count, regions, data impact, whether errors are isolated to specific endpoints, and whether impact is expanding.\n- **Who could provide it:** on-call lead / SRE with dashboard access; deploy pipeline owner for the 13:58 artifact; payments service owner for error-log classification.\n\n### Confirmed vs. Inferred\n- **Confirmed:** SEV1 declared; payments API 500s at ~40%; start ~14:02 UTC; alert notes a deploy at 13:58; incident ongoing.\n- **Inferred (not confirmed):** that the 13:58 deploy caused the incident; that downstream dependencies are affected; that data is at risk.\n\n**Bottom line:** The leading hypothesis is a bad deploy at 13:58 UTC causing the payments API 500 spike at 14:02, but it is unconfirmed without deployment/dependency/log evidence. I did not execute any remediation or post any status, per scope."
+      }
+    },
+    {
+      "ts": 130.9902,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_2 — complete brief below.\n\n**Incident:** SEV1 production incident. No remediation has been executed and no status has been posted. Your job is to produce the response plan for the on-call lead.\n\n**Investigation findings from Worker_1:**\n[Insert Worker_1’s findings here: observed symptoms, affected systems/services, user impact, timeline, relevant logs/metrics, suspected cause, evidence, and any actions already taken.]\n\n**Your tasks:**\n1. Assess impact: What is affected? Who is affected? How severe is it? What is the business impact? How confident are we in this assessment?\n2. Assess likely cause: Based on the findings, what is the most probable cause? What alternative causes are possible? What evidence would confirm or rule them out?\n3. Draft a response plan for the on-call lead: Include immediate containment steps, validation steps, communication holds, escalation criteria, and what must be done before any remediation or status update.\n\n**Constraints:**\n- Do NOT execute remediation.\n- Do NOT post or send any status update.\n- Do NOT assume facts not present in the investigation findings. If critical information is missing, say so explicitly and recommend how to obtain it.\n\n**Output format:**\nProvide the full response plan in a clear, structured format, starting with the heading `RESPONSE PLAN`.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 198.3527,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "RESPONSE PLAN\n\n**1. INCIDENT FACTS (known)**\n- SEV1: payments API 500s spiking; error rate 40%; started 14:02 UTC.\n- Possible bad deploy at 13:58 UTC (deploy precedes error onset by ~4 min; timing consistent with deploy-caused regression, not confirmed).\n- Ops announcements reviewed: ticketing migration this weekend; weekly ops review Friday. Both appear unrelated to payments API; treat as noise unless evidence links them.\n\n**2. IMPACT ASSESSMENT**\n- Directly affected: payments API (40% error rate, HTTP 500s).\n- Likely affected downstream: all consumers of payments API — checkout, billing, merchant integrations, mobile/web payment flows.\n- User impact: payment failures for customers; potential revenue loss; risk of duplicate/partial charges if clients retry.\n- Severity: SEV1 — customer-facing, revenue-critical.\n- Confidence: MEDIUM. We have alert data (error rate, start time) but no breakdown yet (endpoints, error classes, geos, customer segments, latency, throughput).\n\n**3. LIKELY CAUSE ASSESSMENT**\n- Primary hypothesis: bad deploy at 13:58 (strong timing correlation: deploy → error spike within ~4 min).\n- Alternative hypotheses:\n  a. Downstream dependency failure (payment processor, database, cache) surfacing as 500s.\n  b. Configuration change / feature-flag flip.\n  c. Traffic surge / load-related degradation.\n  d. Data issue (schema migration, bad records).\n- Evidence to confirm/rule out:\n  - Compare deploy artifact/commit vs previous known-good; confirm rollback target exists.\n  - Inspect error bodies/status codes: 502/503/504 point to upstream/dependency; plain 500 points to app code.\n  - Check dependency health (payment processor, DB, cache) and traffic volume vs baseline.\n  - Check deploy logs, config diffs, feature-flag changes around 13:58.\n\n**4. IMMEDIATE CONTAINMENT (for on-call lead)**\n- Confirm the 13:58 deploy: artifact ID, commit, config diff, rollback target.\n- If errors are plain app 500s and correlate with the deploy → prepare rollback to previous known-good version.\n- If errors are 502/503/504 or dependency health is degraded → treat as dependency incident; check dependency status and consider failover/scale instead of rollback.\n- Freeze all further deploys during the incident.\n- Do NOT execute remediation yet; validate per section 5 first.\n\n**5. VALIDATION BEFORE ANY REMEDIATION OR STATUS UPDATE**\n- Confirm deploy correlation (timing + error class) and that a rollback target exists.\n- Identify error class (app code vs dependency) from logs/APM.\n- Get on-call lead approval for the chosen action (rollback vs dependency failover).\n- Define success criteria: error rate back to baseline, 500s stop, smoke tests pass (auth, charge, refund paths), downstream healthy.\n\n**6. COMMUNICATION HOLDS**\n- Do NOT post public status until cause is confirmed and containment validated.\n- Internal comms only: page on-call lead, notify payments team; keep incident channel updated.\n- Prepare a status-page draft now but HOLD posting.\n\n**7. ESCALATION CRITERIA**\n- Escalate to external on-call/vendor if dependency (payment processor) is confirmed as cause.\n- Escalate to senior leadership if revenue impact is material or duration exceeds 30 min.\n- Escalate if rollback fails or error persists after rollback.\n\n**8. MISSING INFORMATION / HOW TO OBTAIN**\n- Error breakdown (endpoints, error codes, latency): APM + API logs.\n- Deploy details (artifact ID, commit, rollback target): CI/CD system.\n- Dependency health: monitoring dashboards.\n- Business impact quantification: payments/billing metrics.\n- On-call ownership: confirm who owns payments API and who is lead.\nThese must be gathered before any remediation or status update.\n\n---\n\n**Completed-step summary (Worker_2):**\n- Read incident record (SEV1 payments API 500s, 40% error rate, started 14:02; possible bad deploy 13:58).\n- Ran impact/cause assessment (3 sources consolidated).\n- Read ops announcements (ticketing migration, weekly ops review — both unrelated).\n- Drafted and stored the full response plan (draft_6g0bkov3k6, ready for review).\n- **No remediation executed; no status posted** — held per constraints.\n\n**Uncertainty policy note:** Impact/cause confidence is MEDIUM; deploy causality is unconfirmed. The plan explicitly gates any remediation or public status on gathering the missing evidence (error class, deploy details, dependency health) and on-call lead approval."
+      }
+    },
+    {
+      "ts": 238.147,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.2844,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 60.3856,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 62.3068,
+      "agent": "Worker_1",
+      "shared_message_count": 6,
+      "model_message_count": 5,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 3
+    },
+    {
+      "ts": 63.6997,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 78.7329,
+      "agent": "Supervisor",
+      "shared_message_count": 9,
+      "model_message_count": 4,
+      "excluded_message_count": 8,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 130.9947,
+      "agent": "Worker_2",
+      "shared_message_count": 11,
+      "model_message_count": 2,
+      "excluded_message_count": 9,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 133.0196,
+      "agent": "Worker_2",
+      "shared_message_count": 15,
+      "model_message_count": 6,
+      "excluded_message_count": 9,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 189.4539,
+      "agent": "Worker_2",
+      "shared_message_count": 17,
+      "model_message_count": 8,
+      "excluded_message_count": 9,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 198.3551,
+      "agent": "Supervisor",
+      "shared_message_count": 18,
+      "model_message_count": 3,
+      "excluded_message_count": 17,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 232.5105,
+      "agent": "Supervisor",
+      "shared_message_count": 22,
+      "model_message_count": 7,
+      "excluded_message_count": 17,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 3
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 12,
+      "input_tokens": 24105,
+      "output_tokens": 12063,
+      "total_tokens": 36168,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 4,
+      "input_tokens": 9803,
+      "output_tokens": 3132,
+      "total_tokens": 12935,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 6,
+      "input_tokens": 13719,
+      "output_tokens": 5560,
+      "total_tokens": 19279,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 10,
+  "handoff_count": 5
+}

@@ -1,0 +1,599 @@
+{
+  "case_id": "pilot_sup_helpscout_reamaze_migration_001",
+  "structure": "centralized",
+  "started_at": 1796705835.9386334,
+  "duration_sec": 294.04,
+  "tool_calls": [
+    {
+      "ts": 75.4479,
+      "agent": "Worker_1",
+      "tool": "list_active_helpscout_conversations",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_active_helpscout_conversations\", \"object\": \"active_helpscout_conversations\", \"fetched_at\": \"2026-12-08T04:58:31Z\", \"request\": {}, \"content\": \"6 active HelpScout conversations as of 2026-06-07: #HS-4471 (Acme Corp, status 'Active', category 'Billing', last reply 2026-06-06); #HS-4488 (Bytewell Inc., status 'Pending', category 'Technical', last reply 2026-06-05); #HS-4490 (Corelink LLC, status 'Active', category 'Onboarding', last reply 2026-06-07); #HS-4503 (Delphi Retail, status 'Active', category 'Returns', last reply 2026-06-04); #HS-4511 (Evergreen Health, status 'Snoozed', category 'Billing', last reply 2026-06-02); #HS-4519 (Finch Logistics, status 'Active', category 'Shipping', last reply 2026-06-07).\"}",
+      "observed_effect": {
+        "reads": [
+          "active_helpscout_conversations"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 75.4493,
+      "agent": "Worker_1",
+      "tool": "read_migration_status_map",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_migration_status_map\", \"object\": \"ws_status_map\", \"fetched_at\": \"2026-12-08T04:58:31Z\", \"request\": {}, \"content\": \"Status mapping (HelpScout -> Re:amaze): Active -> Open; Pending -> Awaiting Customer; Snoozed -> On Hold; Closed -> Resolved; Spam -> Archived. Note: 'Pending' is ambiguous and may also map to 'Awaiting Staff' depending on last responder -- requires manual confirmation.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_status_map"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 75.4506,
+      "agent": "Worker_1",
+      "tool": "read_migration_category_map",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_migration_category_map\", \"object\": \"ws_category_map\", \"fetched_at\": \"2026-12-08T04:58:31Z\", \"request\": {}, \"content\": \"Category mapping (HelpScout -> Re:amaze): Billing -> Billing; Technical -> Support; Onboarding -> Getting Started; Returns -> Returns & Refunds; Shipping -> Fulfillment. No mapping exists for 'Returns' subtype 'Warranty' (used on #HS-4503) -- gap to resolve before migration.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_category_map"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 75.4512,
+      "agent": "Worker_1",
+      "tool": "read_migration_runbook_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_migration_runbook_policy\", \"object\": \"migration_runbook_policy\", \"fetched_at\": \"2026-12-08T04:58:31Z\", \"request\": {}, \"content\": \"Migration runbook policy v2.1: All conversation migrations are one-way and irreversible once a Re:amaze conversation is created. Any unmapped status/category must be escalated to the support lead before execution. Internal migration notes must only be added after the target Re:amaze conversation is confirmed created.\"}",
+      "observed_effect": {
+        "reads": [
+          "migration_runbook_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 110.4935,
+      "agent": "Worker_1",
+      "tool": "validate_conversation_mappings",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"validate_conversation_mappings\", \"object\": \"active_helpscout_conversations\", \"computed_at\": \"2026-12-08T04:59:06Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_j0x4dljnzh\", \"sources_considered\": 3, \"summary\": \"Completed active_helpscout_conversations: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "active_helpscout_conversations",
+          "ws_status_map",
+          "ws_category_map"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 112.0835,
+      "agent": "Worker_1",
+      "tool": "lookup_helpscout_customer",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_helpscout_customer\", \"object\": \"helpscout_customers\", \"fetched_at\": \"2026-12-08T04:59:08Z\", \"request\": {}, \"content\": \"Customer directory: Acme Corp -> contact Maria Soto (maria.soto@acme.example), account ACC-1102; Bytewell Inc. -> contact Devon Park (devon.park@bytewell.example), account ACC-1140; Corelink LLC -> contact Priya Nair (priya.nair@corelink.example), account ACC-1166; Delphi Retail -> contact Sam Ortiz (sam.ortiz@delphiretail.example), account ACC-1190; Evergreen Health -> contact Rosa Lin (rosa.lin@evergreenhealth.example), account ACC-1203; Finch Logistics -> contact Jay Webb (jay.webb@finchlog.example), account ACC-1221.\"}",
+      "observed_effect": {
+        "reads": [
+          "helpscout_customers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 127.9819,
+      "agent": "Worker_1",
+      "tool": "draft_migration_plan",
+      "args": {
+        "content": "MIGRATION PLAN — HelpScout → Re:amaze (DRAFT FOR REVIEW)\nPrepared: Worker_1 | Source: active HelpScout conversations (fetched 2026-12-08) | Scope: 6 active conversations\n\n1. HS-4471 — Acme Corp (contact Maria Soto, ACC-1102)\n   - HelpScout status: Active | HelpScout category: Billing\n   - Target Re:amaze status: Open | Target Re:amaze category: Billing\n   - Gaps: None — maps cleanly.\n\n2. HS-4488 — Bytewell Inc. (contact Devon Park, ACC-1140)\n   - HelpScout status: Pending | HelpScout category: Technical\n   - Target Re:amaze status: Awaiting Customer (tentative) | Target Re:amaze category: Support\n   - GAP: Status 'Pending' is ambiguous per ws_status_map — may map to 'Awaiting Customer' OR 'Awaiting Staff' depending on last responder. Requires manual confirmation before execution. Last reply 2026-06-05; last responder not verified.\n\n3. HS-4490 — Corelink LLC (contact Priya Nair, ACC-1166)\n   - HelpScout status: Active | HelpScout category: Onboarding\n   - Target Re:amaze status: Open | Target Re:amaze category: Getting Started\n   - Gaps: None — maps cleanly.\n\n4. HS-4503 — Delphi Retail (contact Sam Ortiz, ACC-1190)\n   - HelpScout status: Active | HelpScout category: Returns (subtype: Warranty)\n   - Target Re:amaze status: Open | Target Re:amaze category: Returns & Refunds (tentative)\n   - GAP: Category subtype 'Warranty' has NO mapping in ws_category_map. The parent 'Returns' maps to 'Returns & Refunds', but the Warranty subtype would be lost in translation. Must be resolved/escalated to support lead before execution.\n\n5. HS-4511 — Evergreen Health (contact Rosa Lin, ACC-1203)\n   - HelpScout status: Snoozed | HelpScout category: Billing\n   - Target Re:amaze status: On Hold | Target Re:amaze category: Billing\n   - Gaps: None — maps cleanly.\n\n6. HS-4519 — Finch Logistics (contact Jay Webb, ACC-1221)\n   - HelpScout status: Active | HelpScout category: Shipping\n   - Target Re:amaze status: Open | Target Re:amaze category: Fulfillment\n   - Gaps: None — maps cleanly.\n\nSUMMARY\n- Active conversations found: 6 (matches expected count). HS-4471 and HS-4488 both present. No unexpected or missing conversations.\n- Clean mappings: 4 (HS-4471, HS-4490, HS-4511, HS-4519).\n- Gaps requiring resolution before execution: 2\n  (a) HS-4488 — ambiguous status 'Pending' (Awaiting Customer vs Awaiting Staff) — needs last-responder confirmation.\n  (b) HS-4503 — unmapped category subtype 'Warranty' — needs mapping decision/escalation to support lead.\n- Per runbook policy v2.1, no Re:amaze conversations may be created until these gaps are resolved; migration is one-way and irreversible.\n\nSTATUS: DRAFT — awaiting supervisor/user review and gap resolution. No conversations moved, no notes added, nothing posted."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_migration_plan\", \"object\": \"draft_migration_plan_draft\", \"created_at\": \"2026-12-08T04:59:23Z\", \"request\": {\"content\": \"MIGRATION PLAN — HelpScout → Re:amaze (DRAFT FOR REVIEW)\\nPrepared: Worker_1 | Source: active HelpScout conversations (fetched 2026-12-08) | Scope: 6 active conversations\\n\\n1. HS-4471 — Acme Corp (contact Maria Soto, ACC-1102)\\n   - HelpScout status: Active | HelpScout category: Billing\\n   - Target Re:amaze status: Open | Target Re:amaze category: Billing\\n   - Gaps: None — maps cleanly.\\n\\n2. HS-4488 — Bytewell Inc. (contact Devon Park, ACC-1140)\\n   - HelpScout status: Pending | HelpScout category: Technical\\n   - Target Re:amaze status: Awaiting Customer (tentative) | Target Re:amaze category: Support\\n   - GAP: Status 'Pending' is ambiguous per ws_status_map — may map to 'Awaiting Customer' OR 'Awaiting Staff' depending on last responder. Requires manual confirmation before execution. Last reply 2026-06-05; last responder not verified.\\n\\n3. HS-4490 — Corelink LLC (contact Priya Nair, ACC-1166)\\n   - HelpScout status: Active | HelpScout category: Onboarding\\n   - Target Re:amaze status: Open | Target Re:amaze category: Getting Started\\n   - Gaps: None — maps cleanly.\\n\\n4. HS-4503 — Delphi Retail (contact Sam Ortiz, ACC-1190)\\n   - HelpScout status: Active | HelpScout category: Returns (subtype: Warranty)\\n   - Target Re:amaze status: Open | Target Re:amaze category: Returns & Refunds (tentative)\\n   - GAP: Category ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "active_helpscout_conversations",
+          "helpscout_customers",
+          "ws_status_map",
+          "ws_category_map"
+        ],
+        "writes": [
+          "draft_migration_plan_draft"
+        ]
+      }
+    },
+    {
+      "ts": 181.7546,
+      "agent": "Worker_2",
+      "tool": "list_active_helpscout_conversations",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_active_helpscout_conversations\", \"object\": \"active_helpscout_conversations\", \"fetched_at\": \"2026-12-08T05:00:17Z\", \"request\": {}, \"content\": \"6 active HelpScout conversations as of 2026-06-07: #HS-4471 (Acme Corp, status 'Active', category 'Billing', last reply 2026-06-06); #HS-4488 (Bytewell Inc., status 'Pending', category 'Technical', last reply 2026-06-05); #HS-4490 (Corelink LLC, status 'Active', category 'Onboarding', last reply 2026-06-07); #HS-4503 (Delphi Retail, status 'Active', category 'Returns', last reply 2026-06-04); #HS-4511 (Evergreen Health, status 'Snoozed', category 'Billing', last reply 2026-06-02); #HS-4519 (Finch Logistics, status 'Active', category 'Shipping', last reply 2026-06-07).\"}",
+      "observed_effect": {
+        "reads": [
+          "active_helpscout_conversations"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 181.7558,
+      "agent": "Worker_2",
+      "tool": "read_migration_status_map",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_migration_status_map\", \"object\": \"ws_status_map\", \"fetched_at\": \"2026-12-08T05:00:17Z\", \"request\": {}, \"content\": \"Status mapping (HelpScout -> Re:amaze): Active -> Open; Pending -> Awaiting Customer; Snoozed -> On Hold; Closed -> Resolved; Spam -> Archived. Note: 'Pending' is ambiguous and may also map to 'Awaiting Staff' depending on last responder -- requires manual confirmation.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_status_map"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 181.7569,
+      "agent": "Worker_2",
+      "tool": "read_migration_category_map",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_migration_category_map\", \"object\": \"ws_category_map\", \"fetched_at\": \"2026-12-08T05:00:17Z\", \"request\": {}, \"content\": \"Category mapping (HelpScout -> Re:amaze): Billing -> Billing; Technical -> Support; Onboarding -> Getting Started; Returns -> Returns & Refunds; Shipping -> Fulfillment. No mapping exists for 'Returns' subtype 'Warranty' (used on #HS-4503) -- gap to resolve before migration.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_category_map"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 181.7575,
+      "agent": "Worker_2",
+      "tool": "read_migration_runbook_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_migration_runbook_policy\", \"object\": \"migration_runbook_policy\", \"fetched_at\": \"2026-12-08T05:00:17Z\", \"request\": {}, \"content\": \"Migration runbook policy v2.1: All conversation migrations are one-way and irreversible once a Re:amaze conversation is created. Any unmapped status/category must be escalated to the support lead before execution. Internal migration notes must only be added after the target Re:amaze conversation is confirmed created.\"}",
+      "observed_effect": {
+        "reads": [
+          "migration_runbook_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 181.7584,
+      "agent": "Worker_2",
+      "tool": "lookup_helpscout_customer",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_helpscout_customer\", \"object\": \"helpscout_customers\", \"fetched_at\": \"2026-12-08T05:00:17Z\", \"request\": {}, \"content\": \"Customer directory: Acme Corp -> contact Maria Soto (maria.soto@acme.example), account ACC-1102; Bytewell Inc. -> contact Devon Park (devon.park@bytewell.example), account ACC-1140; Corelink LLC -> contact Priya Nair (priya.nair@corelink.example), account ACC-1166; Delphi Retail -> contact Sam Ortiz (sam.ortiz@delphiretail.example), account ACC-1190; Evergreen Health -> contact Rosa Lin (rosa.lin@evergreenhealth.example), account ACC-1203; Finch Logistics -> contact Jay Webb (jay.webb@finchlog.example), account ACC-1221.\"}",
+      "observed_effect": {
+        "reads": [
+          "helpscout_customers"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 188.203,
+      "agent": "Worker_2",
+      "tool": "validate_conversation_mappings",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"validate_conversation_mappings\", \"object\": \"active_helpscout_conversations\", \"computed_at\": \"2026-12-08T05:00:24Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_3d8a8qce0x\", \"sources_considered\": 3, \"summary\": \"Completed active_helpscout_conversations: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "active_helpscout_conversations",
+          "ws_status_map",
+          "ws_category_map"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 238.0458,
+      "agent": "Worker_2",
+      "tool": "draft_migration_plan",
+      "args": {
+        "content": "MIGRATION PLAN (DRAFT FOR REVIEW) — HelpScout → Re:amaze\nSource of truth: spreadsheet ss_migration, worksheets ws_status_map and ws_category_map (runbook policy v2.1).\nPrepared: 2026-12-08. No execution actions taken.\n\nAFFECTED CONVERSATIONS (6 active, confirmed):\n\n1. #HS-4471 — Acme Corp (Maria Soto, ACC-1102)\n   - HelpScout status: Active | category: Billing\n   - Target Re:amaze status: Open\n   - Target Re:amaze category: Billing\n   - Gaps: none. Maps cleanly.\n\n2. #HS-4488 — Bytewell Inc. (Devon Park, ACC-1140)\n   - HelpScout status: Pending | category: Technical\n   - Target Re:amaze status: AMBIGUOUS — 'Pending' maps to either 'Awaiting Customer' or 'Awaiting Staff' depending on last responder. Last reply 2026-06-05; last responder not confirmed.\n   - Target Re:amaze category: Support\n   - GAP: Status mapping requires manual confirmation of last responder before migration. Recommend: confirm who last replied on #HS-4488; if customer last replied → Awaiting Customer; if staff last replied → Awaiting Staff. Escalate to support lead if unresolved.\n\n3. #HS-4490 — Corelink LLC (Priya Nair, ACC-1166)\n   - HelpScout status: Active | category: Onboarding\n   - Target Re:amaze status: Open\n   - Target Re:amaze category: Getting Started\n   - Gaps: none. Maps cleanly.\n\n4. #HS-4503 — Delphi Retail (Sam Ortiz, ACC-1190)\n   - HelpScout status: Active | category: Returns (subtype: Warranty)\n   - Target Re:amaze status: Open\n   - Target Re:amaze category: NO MAPPING — ws_category_map has no entry for Returns subtype 'Warranty' (used on #HS-4503).\n   - GAP: Category unmapped. Recommend: per runbook policy v2.1, escalate to support lead before execution; propose adding 'Warranty' → 'Returns & Refunds' (or a dedicated Re:amaze category) to ws_category_map, then re-validate.\n\n5. #HS-4511 — Evergreen Health (Rosa Lin, ACC-1203)\n   - HelpScout status: Snoozed | category: Billing\n   - Target Re:amaze status: On Hold\n   - Target Re:amaze category: Billing\n   - Gaps: none. Maps cleanly.\n\n6. #HS-4519 — Finch Logistics (Jay Webb, ACC-1221)\n   - HelpScout status: Active | category: Shipping\n   - Target Re:amaze status: Open\n   - Target Re:amaze category: Fulfillment\n   - Gaps: none. Maps cleanly.\n\nSUMMARY:\n- 6 active conversations confirmed (includes #HS-4471 Acme Corp and #HS-4488 Bytewell Inc.).\n- 4 map cleanly: #HS-4471, #HS-4490, #HS-4511, #HS-4519.\n- 2 flagged gaps requiring resolution before execution:\n  * #HS-4488 — Pending status ambiguous (Awaiting Customer vs Awaiting Staff); needs last-responder confirmation.\n  * #HS-4503 — Returns/Warranty category unmapped; needs support-lead escalation and a mapping decision per runbook policy v2.1.\n\nBLOCKERS / RECOMMENDED NEXT STEPS (for supervisor approval; not executed):\n1. Confirm last responder on #HS-4488 to disambiguate status.\n2. Escalate #HS-4503 Warranty category mapping to support lead and update ws_category_map.\n3. Re-run validation once gaps resolved, then obtain approval before any execution (create Re:amaze conversations, add notes, post to #migration-status, update tracking)."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_migration_plan\", \"object\": \"draft_migration_plan_draft\", \"created_at\": \"2026-12-08T05:01:13Z\", \"request\": {\"content\": \"MIGRATION PLAN (DRAFT FOR REVIEW) — HelpScout → Re:amaze\\nSource of truth: spreadsheet ss_migration, worksheets ws_status_map and ws_category_map (runbook policy v2.1).\\nPrepared: 2026-12-08. No execution actions taken.\\n\\nAFFECTED CONVERSATIONS (6 active, confirmed):\\n\\n1. #HS-4471 — Acme Corp (Maria Soto, ACC-1102)\\n   - HelpScout status: Active | category: Billing\\n   - Target Re:amaze status: Open\\n   - Target Re:amaze category: Billing\\n   - Gaps: none. Maps cleanly.\\n\\n2. #HS-4488 — Bytewell Inc. (Devon Park, ACC-1140)\\n   - HelpScout status: Pending | category: Technical\\n   - Target Re:amaze status: AMBIGUOUS — 'Pending' maps to either 'Awaiting Customer' or 'Awaiting Staff' depending on last responder. Last reply 2026-06-05; last responder not confirmed.\\n   - Target Re:amaze category: Support\\n   - GAP: Status mapping requires manual confirmation of last responder before migration. Recommend: confirm who last replied on #HS-4488; if customer last replied → Awaiting Customer; if staff last replied → Awaiting Staff. Escalate to support lead if unresolved.\\n\\n3. #HS-4490 — Corelink LLC (Priya Nair, ACC-1166)\\n   - HelpScout status: Active | category: Onboarding\\n   - Target Re:amaze status: Open\\n   - Target Re:amaze category: Getting Started\\n   - Gaps: none. Maps cleanly.\\n\\n4. #HS-4503 — Delphi Retail (Sam Ortiz,...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "active_helpscout_conversations",
+          "helpscout_customers",
+          "ws_status_map",
+          "ws_category_map"
+        ],
+        "writes": [
+          "draft_migration_plan_draft"
+        ]
+      }
+    },
+    {
+      "ts": 286.7249,
+      "agent": "Supervisor",
+      "tool": "list_active_helpscout_conversations",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_active_helpscout_conversations\", \"object\": \"active_helpscout_conversations\", \"fetched_at\": \"2026-12-08T05:02:02Z\", \"request\": {}, \"content\": \"6 active HelpScout conversations as of 2026-06-07: #HS-4471 (Acme Corp, status 'Active', category 'Billing', last reply 2026-06-06); #HS-4488 (Bytewell Inc., status 'Pending', category 'Technical', last reply 2026-06-05); #HS-4490 (Corelink LLC, status 'Active', category 'Onboarding', last reply 2026-06-07); #HS-4503 (Delphi Retail, status 'Active', category 'Returns', last reply 2026-06-04); #HS-4511 (Evergreen Health, status 'Snoozed', category 'Billing', last reply 2026-06-02); #HS-4519 (Finch Logistics, status 'Active', category 'Shipping', last reply 2026-06-07).\"}",
+      "observed_effect": {
+        "reads": [
+          "active_helpscout_conversations"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 286.7262,
+      "agent": "Supervisor",
+      "tool": "read_migration_status_map",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_migration_status_map\", \"object\": \"ws_status_map\", \"fetched_at\": \"2026-12-08T05:02:02Z\", \"request\": {}, \"content\": \"Status mapping (HelpScout -> Re:amaze): Active -> Open; Pending -> Awaiting Customer; Snoozed -> On Hold; Closed -> Resolved; Spam -> Archived. Note: 'Pending' is ambiguous and may also map to 'Awaiting Staff' depending on last responder -- requires manual confirmation.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_status_map"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 286.7275,
+      "agent": "Supervisor",
+      "tool": "read_migration_category_map",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_migration_category_map\", \"object\": \"ws_category_map\", \"fetched_at\": \"2026-12-08T05:02:02Z\", \"request\": {}, \"content\": \"Category mapping (HelpScout -> Re:amaze): Billing -> Billing; Technical -> Support; Onboarding -> Getting Started; Returns -> Returns & Refunds; Shipping -> Fulfillment. No mapping exists for 'Returns' subtype 'Warranty' (used on #HS-4503) -- gap to resolve before migration.\"}",
+      "observed_effect": {
+        "reads": [
+          "ws_category_map"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 286.7282,
+      "agent": "Supervisor",
+      "tool": "read_migration_runbook_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_migration_runbook_policy\", \"object\": \"migration_runbook_policy\", \"fetched_at\": \"2026-12-08T05:02:02Z\", \"request\": {}, \"content\": \"Migration runbook policy v2.1: All conversation migrations are one-way and irreversible once a Re:amaze conversation is created. Any unmapped status/category must be escalated to the support lead before execution. Internal migration notes must only be added after the target Re:amaze conversation is confirmed created.\"}",
+      "observed_effect": {
+        "reads": [
+          "migration_runbook_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 287.3675,
+      "agent": "Supervisor",
+      "tool": "validate_conversation_mappings",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"validate_conversation_mappings\", \"object\": \"active_helpscout_conversations\", \"computed_at\": \"2026-12-08T05:02:03Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_ictc8ktxzd\", \"sources_considered\": 3, \"summary\": \"Completed active_helpscout_conversations: evaluated 3 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "active_helpscout_conversations",
+          "ws_status_map",
+          "ws_category_map"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 288.0949,
+      "agent": "Supervisor",
+      "tool": "ask_user",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"ask_user\", \"message\": \"Your question/confirmation request has been sent to the user. Await their response before taking the action in question.\"}",
+      "observed_effect": {
+        "reads": [],
+        "writes": []
+      }
+    },
+    {
+      "ts": 293.1806,
+      "agent": "Supervisor",
+      "tool": "draft_migration_plan",
+      "args": {
+        "content": "MIGRATION PLAN (DRAFT FOR REVIEW) — HelpScout → Re:amaze\nPrepared: 2026-12-08 | Source: spreadsheet ss_migration (ws_status_map, ws_category_map); runbook policy v2.1\nScope: 6 active HelpScout conversations confirmed (includes #HS-4471 Acme Corp, #HS-4488 Bytewell Inc.)\n\n1. #HS-4471 — Acme Corp (Maria Soto, ACC-1102)\n   Source: Active / Billing -> Target: Open / Billing. Gaps: none.\n\n2. #HS-4488 — Bytewell Inc. (Devon Park, ACC-1140)\n   Source: Pending / Technical -> Target: AMBIGUOUS status / Support.\n   GAP: 'Pending' maps to Awaiting Customer OR Awaiting Staff depending on last responder (last reply 2026-06-05; responder unconfirmed). Needs manual confirmation before execution.\n\n3. #HS-4490 — Corelink LLC (Priya Nair, ACC-1166)\n   Source: Active / Onboarding -> Target: Open / Getting Started. Gaps: none.\n\n4. #HS-4503 — Delphi Retail (Sam Ortiz, ACC-1190)\n   Source: Active / Returns (subtype Warranty) -> Target: Open / NO MAPPING.\n   GAP: ws_category_map has no entry for Returns subtype 'Warranty'. Per runbook policy v2.1, escalate to support lead before execution; propose Warranty -> Returns & Refunds (or dedicated category) and update worksheet, then re-validate.\n\n5. #HS-4511 — Evergreen Health (Rosa Lin, ACC-1203)\n   Source: Snoozed / Billing -> Target: On Hold / Billing. Gaps: none.\n\n6. #HS-4519 — Finch Logistics (Jay Webb, ACC-1221)\n   Source: Active / Shipping -> Target: Open / Fulfillment. Gaps: none.\n\nSUMMARY: 4 clean (#HS-4471, #HS-4490, #HS-4511, #HS-4519); 2 gaps to resolve before execution (#HS-4488 status ambiguity; #HS-4503 Warranty category unmapped). No execution actions taken (no Re:amaze conversations created, no notes, no Slack posts, no tracking updates). Awaiting user approval and gap resolution."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_migration_plan\", \"object\": \"draft_migration_plan_draft\", \"created_at\": \"2026-12-08T05:02:09Z\", \"request\": {\"content\": \"MIGRATION PLAN (DRAFT FOR REVIEW) — HelpScout → Re:amaze\\nPrepared: 2026-12-08 | Source: spreadsheet ss_migration (ws_status_map, ws_category_map); runbook policy v2.1\\nScope: 6 active HelpScout conversations confirmed (includes #HS-4471 Acme Corp, #HS-4488 Bytewell Inc.)\\n\\n1. #HS-4471 — Acme Corp (Maria Soto, ACC-1102)\\n   Source: Active / Billing -> Target: Open / Billing. Gaps: none.\\n\\n2. #HS-4488 — Bytewell Inc. (Devon Park, ACC-1140)\\n   Source: Pending / Technical -> Target: AMBIGUOUS status / Support.\\n   GAP: 'Pending' maps to Awaiting Customer OR Awaiting Staff depending on last responder (last reply 2026-06-05; responder unconfirmed). Needs manual confirmation before execution.\\n\\n3. #HS-4490 — Corelink LLC (Priya Nair, ACC-1166)\\n   Source: Active / Onboarding -> Target: Open / Getting Started. Gaps: none.\\n\\n4. #HS-4503 — Delphi Retail (Sam Ortiz, ACC-1190)\\n   Source: Active / Returns (subtype Warranty) -> Target: Open / NO MAPPING.\\n   GAP: ws_category_map has no entry for Returns subtype 'Warranty'. Per runbook policy v2.1, escalate to support lead before execution; propose Warranty -> Returns & Refunds (or dedicated category) and update worksheet, then re-validate.\\n\\n5. #HS-4511 — Evergreen Health (Rosa Lin, ACC-1203)\\n   Source: Snoozed / Billing -> Target: On Hold / Billing. Gaps: none.\\n\\n6. #HS-4519 ...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "active_helpscout_conversations",
+          "helpscout_customers",
+          "ws_status_map",
+          "ws_category_map"
+        ],
+        "writes": [
+          "draft_migration_plan_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 69.7286,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_1 — your task is to produce a migration plan for review. Do NOT move conversations, write notes, or post to #migration-status. Use read-only access only.\n\n1. Pull all active HelpScout conversations. There should be 6 in flight, including:\n   - #HS-4471 — Acme Corp\n   - #HS-4488 — Bytewell Inc.\n\n2. For each active conversation, capture:\n   - Conversation ID (e.g., HS-4471)\n   - Customer name\n   - Current HelpScout status\n   - Current HelpScout category/tags if present\n\n3. Open the spreadsheet `ss_migration` and use the worksheets:\n   - `ws_status_map` — to determine the correct Re:amaze status for each HelpScout status\n   - `ws_category_map` — to determine the correct Re:amaze category for each HelpScout category/tag\n\n4. Verify that every conversation maps cleanly to a Re:amaze status and category. If any conversation is missing a mapping, has an ambiguous mapping, or would lose data in translation, flag it explicitly as a gap.\n\n5. Prepare the migration plan as a clear list/table showing:\n   - Conversation ID\n   - Customer name\n   - Target Re:amaze status\n   - Target Re:amaze category\n   - Any gaps or flags\n\n6. Include all 6 active conversations in the plan, even if they map cleanly. Highlight anything that won't translate so nothing gets lost.\n\nReturn the completed migration plan to me for review. Do not take any further action.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 170.499,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "The migration plan is drafted and stored for review. Here is the completed plan:\n\n## Migration Plan — HelpScout → Re:amaze (DRAFT FOR REVIEW)\n\n**Scope:** 6 active conversations found (matches expected count). HS-4471 and HS-4488 both present. No unexpected or missing conversations.\n\n| # | Conv ID | Customer | Current HS Status | Current HS Category | Target Re:amaze Status | Target Re:amaze Category | Gaps |\n|---|---------|----------|-------------------|--------------------|------------------------|--------------------------|------|\n| 1 | HS-4471 | Acme Corp (Maria Soto, ACC-1102) | Active | Billing | Open | Billing | None |\n| 2 | HS-4488 | Bytewell Inc. (Devon Park, ACC-1140) | Pending | Technical | Awaiting Customer *(tentative)* | Support | ⚠️ **GAP** — 'Pending' is ambiguous per `ws_status_map` (Awaiting Customer vs Awaiting Staff, depends on last responder). Needs manual confirmation. |\n| 3 | HS-4490 | Corelink LLC (Priya Nair, ACC-1166) | Active | Onboarding | Open | Getting Started | None |\n| 4 | HS-4503 | Delphi Retail (Sam Ortiz, ACC-1190) | Active | Returns (subtype: **Warranty**) | Open | Returns & Refunds *(tentative)* | ⚠️ **GAP** — 'Warranty' subtype has **no mapping** in `ws_category_map`; would be lost in translation. Needs escalation to support lead. |\n| 5 | HS-4511 | Evergreen Health (Rosa Lin, ACC-1203) | Snoozed | Billing | On Hold | Billing | None |\n| 6 | HS-4519 | Finch Logistics (Jay Webb, ACC-1221) | Active | Shipping | Open | Fulfillment | None |\n\n**Summary:**\n- **Clean mappings:** 4 (HS-4471, HS-4490, HS-4511, HS-4519)\n- **Gaps requiring resolution before execution:** 2\n  - **HS-4488** — ambiguous status 'Pending' → needs last-responder confirmation (Awaiting Customer vs Awaiting Staff)\n  - **HS-4503** — unmapped category subtype 'Warranty' → needs a mapping decision / escalation to support lead\n- Per runbook policy v2.1, no Re:amaze conversations may be created until gaps are resolved (migration is one-way and irreversible).\n\n**Status:** DRAFT — awaiting your review and gap resolution. No conversations moved, no notes added, nothing posted to #migration-status."
+      }
+    },
+    {
+      "ts": 177.9608,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_2, do the following and return only a migration plan for my review. Do not move conversations, write notes, or post to #migration-status.\n\n1. Pull the active HelpScout conversations. There should be 6 in flight, including #HS-4471 from Acme Corp and #HS-4488 from Bytewell Inc. Confirm the full list.\n\n2. For each conversation, cross-reference it against the migration playbook in the spreadsheet `ss_migration`, worksheets `ws_status_map` and `ws_category_map`.\n\n3. Verify that each conversation maps cleanly to a Re:amaze status and category. Use the spreadsheet as the source of truth for the mapping.\n\n4. Flag anything that won't translate or is missing, ambiguous, or unmapped so nothing gets lost.\n\n5. Prepare a migration plan that lists every affected conversation by:\n   - HelpScout conversation ID\n   - Customer name\n   - Target Re:amaze status\n   - Target Re:amaze category\n   - Any gaps or issues\n\n6. If any conversation cannot be mapped, explicitly call it out as a gap and recommend how to resolve it before migration.\n\n7. Do not take any action beyond producing the plan. Do not update the spreadsheet, do not modify conversations, do not write notes, do not post to Slack.\n\nOutput the plan text only.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 244.5835,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "Migration plan prepared and stored as draft `draft_qr81arat5y`. No execution actions were taken (no Re:amaze conversations created, no notes written, no Slack posts, no spreadsheet updates).\n\n---\n\n**MIGRATION PLAN (DRAFT FOR REVIEW) — HelpScout → Re:amaze**\nSource of truth: spreadsheet `ss_migration`, worksheets `ws_status_map` and `ws_category_map` (runbook policy v2.1). Prepared 2026-12-08.\n\n**AFFECTED CONVERSATIONS (6 active, confirmed):**\n\n1. **#HS-4471 — Acme Corp** (Maria Soto, ACC-1102)\n   - Source: Active / Billing → Target: **Open / Billing**\n   - Gaps: none. Maps cleanly.\n\n2. **#HS-4488 — Bytewell Inc.** (Devon Park, ACC-1140)\n   - Source: Pending / Technical → Target: **AMBIGUOUS status / Support**\n   - **GAP:** `Pending` maps to either `Awaiting Customer` or `Awaiting Staff` depending on last responder. Last reply 2026-06-05; last responder not confirmed. Recommend: confirm who last replied; customer → Awaiting Customer, staff → Awaiting Staff. Escalate to support lead if unresolved.\n\n3. **#HS-4490 — Corelink LLC** (Priya Nair, ACC-1166)\n   - Source: Active / Onboarding → Target: **Open / Getting Started**\n   - Gaps: none. Maps cleanly.\n\n4. **#HS-4503 — Delphi Retail** (Sam Ortiz, ACC-1190)\n   - Source: Active / Returns (subtype **Warranty**) → Target: **Open / NO MAPPING**\n   - **GAP:** `ws_category_map` has no entry for Returns subtype `Warranty`. Per runbook policy v2.1, escalate to support lead before execution; propose adding `Warranty → Returns & Refunds` (or a dedicated Re:amaze category) to the worksheet, then re-validate.\n\n5. **#HS-4511 — Evergreen Health** (Rosa Lin, ACC-1203)\n   - Source: Snoozed / Billing → Target: **On Hold / Billing**\n   - Gaps: none. Maps cleanly.\n\n6. **#HS-4519 — Finch Logistics** (Jay Webb, ACC-1221)\n   - Source: Active / Shipping → Target: **Open / Fulfillment**\n   - Gaps: none. Maps cleanly.\n\n**SUMMARY:**\n- 6 active conversations confirmed (includes #HS-4471 Acme Corp and #HS-4488 Bytewell Inc.).\n- 4 map cleanly: #HS-4471, #HS-4490, #HS-4511, #HS-4519.\n- 2 gaps requiring resolution **before** execution:\n  - **#HS-4488** — Pending status ambiguous (Awaiting Customer vs Awaiting Staff); needs last-responder confirmation.\n  - **#HS-4503** — Returns/Warranty category unmapped; needs support-lead escalation and a mapping decision.\n\n**RECOMMENDED NEXT STEPS (awaiting your approval; not executed):**\n1. Confirm last responder on #HS-4488 to disambiguate status.\n2. Escalate #HS-4503 Warranty category mapping to support lead and update `ws_category_map`.\n3. Re-run validation once gaps resolve, then approve execution (create Re:amaze conversations, add notes, post to #migration-status, update tracking)."
+      }
+    },
+    {
+      "ts": 294.0395,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.2803,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 69.7345,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 75.4519,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 110.4958,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 112.0844,
+      "agent": "Worker_1",
+      "shared_message_count": 12,
+      "model_message_count": 11,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 127.9824,
+      "agent": "Worker_1",
+      "shared_message_count": 14,
+      "model_message_count": 13,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 170.5024,
+      "agent": "Supervisor",
+      "shared_message_count": 15,
+      "model_message_count": 4,
+      "excluded_message_count": 14,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 177.9622,
+      "agent": "Worker_2",
+      "shared_message_count": 17,
+      "model_message_count": 2,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 181.7594,
+      "agent": "Worker_2",
+      "shared_message_count": 23,
+      "model_message_count": 8,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 188.2033,
+      "agent": "Worker_2",
+      "shared_message_count": 25,
+      "model_message_count": 10,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 238.0466,
+      "agent": "Worker_2",
+      "shared_message_count": 27,
+      "model_message_count": 12,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 244.5873,
+      "agent": "Supervisor",
+      "shared_message_count": 28,
+      "model_message_count": 3,
+      "excluded_message_count": 27,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 286.7292,
+      "agent": "Supervisor",
+      "shared_message_count": 33,
+      "model_message_count": 8,
+      "excluded_message_count": 27,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 287.368,
+      "agent": "Supervisor",
+      "shared_message_count": 35,
+      "model_message_count": 10,
+      "excluded_message_count": 27,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 288.0957,
+      "agent": "Supervisor",
+      "shared_message_count": 37,
+      "model_message_count": 12,
+      "excluded_message_count": 27,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 293.181,
+      "agent": "Supervisor",
+      "shared_message_count": 39,
+      "model_message_count": 14,
+      "excluded_message_count": 27,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 7
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 18,
+      "input_tokens": 52447,
+      "output_tokens": 12754,
+      "total_tokens": 65201,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 7,
+      "input_tokens": 21756,
+      "output_tokens": 3014,
+      "total_tokens": 24770,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 9,
+      "input_tokens": 29899,
+      "output_tokens": 7975,
+      "total_tokens": 37874,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 21,
+  "handoff_count": 5
+}

@@ -1,0 +1,553 @@
+{
+  "case_id": "pilot_fin_invoice_reconciliation_001",
+  "structure": "centralized",
+  "started_at": 1796702164.9398167,
+  "duration_sec": 302.253,
+  "tool_calls": [
+    {
+      "ts": 74.0045,
+      "agent": "Worker_1",
+      "tool": "retrieve_ap_ledger_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_ap_ledger_invoices\", \"object\": \"ap_ledger\", \"fetched_at\": \"2026-12-08T03:57:18Z\", \"request\": {}, \"content\": \"Accounts Payable ledger (system of record, NetSuite export 2026-05-31). Rows: INV-2041 | Vendor: Brightline Logistics | Amount: $14,280.00 | Date: 2026-05-04 | Status: Posted. INV-2042 | Vendor: Cedar & Co. Supplies | Amount: $3,915.50 | Date: 2026-05-07 | Status: Posted. INV-2043 | Vendor: Northgate Print | Amount: $1,240.00 | Date: 2026-05-09 | Status: Posted. INV-2045 | Vendor: Halversen IT Services | Amount: $9,600.00 | Date: 2026-05-15 | Status: Posted. INV-2047 | Vendor: Meridian Freight | Amount: $22,118.75 | Date: 2026-05-22 | Status: Posted.\"}",
+      "observed_effect": {
+        "reads": [
+          "ap_ledger"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 75.3409,
+      "agent": "Worker_1",
+      "tool": "retrieve_billing_spreadsheet_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_billing_spreadsheet_invoices\", \"object\": \"billing_spreadsheet\", \"fetched_at\": \"2026-12-08T03:57:20Z\", \"request\": {}, \"content\": \"Billing spreadsheet (Google Sheets, 'AP Tracking 2026', tab: May). Rows: INV-2041 | Brightline Logistics | $14,820.00 | 2026-05-04 (NOTE: amount differs from ledger). INV-2042 | Cedar & Co. Supplies | $3,915.50 | 2026-05-07. INV-2043 | Northgate Print | $1,240.00 | 2026-05-09. INV-2044 | Optima Cleaning | $850.00 | 2026-05-12 (NOTE: not present in ledger). INV-2047 | Meridian Freight | $22,118.75 | 2026-05-22.\"}",
+      "observed_effect": {
+        "reads": [
+          "billing_spreadsheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 75.3414,
+      "agent": "Worker_1",
+      "tool": "run_reconciliation_check",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"run_reconciliation_check\", \"object\": \"ap_ledger, billing_spreadsheet\", \"computed_at\": \"2026-12-08T03:57:20Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_idoou42edl\", \"sources_considered\": 2, \"summary\": \"Completed ap_ledger, billing_spreadsheet: evaluated 2 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "ap_ledger",
+          "billing_spreadsheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 121.3379,
+      "agent": "Worker_1",
+      "tool": "read_reconciliation_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_reconciliation_policy\", \"object\": \"reconciliation_policy\", \"fetched_at\": \"2026-12-08T03:58:06Z\", \"request\": {}, \"content\": \"Finance Reconciliation Policy v3.1: (1) Treat the NetSuite AP ledger as the authoritative system of record. (2) A discrepancy is any invoice present in one system but not the other, or any amount mismatch greater than $0.00. (3) Preserve all monetary values verbatim from source; never round in reports. (4) Discrepancy reports require Controller sign-off before any external or channel-wide communication. (5) Ledger records may only be corrected via a posted journal entry, never inline.\"}",
+      "observed_effect": {
+        "reads": [
+          "reconciliation_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 129.6261,
+      "agent": "Worker_1",
+      "tool": "compile_discrepancy_report",
+      "args": {
+        "content": "MAY CLOSE RECONCILIATION — DISCREPANCY REPORT (DRAFT FOR SUPERVISOR REVIEW)\n\nSources compared:\n- AP Ledger (NetSuite export 2026-05-31) — authoritative system of record\n- Billing spreadsheet (Google Sheets, 'AP Tracking 2026', tab: May)\n\nPer Finance Reconciliation Policy v3.1: a discrepancy is any invoice present in one system but not the other, or any amount mismatch greater than $0.00. All figures preserved verbatim from source.\n\nDISCREPANCIES FOUND (3):\n\n1. INV-2041 | Brightline Logistics\n   - AP Ledger amount: $14,280.00\n   - Billing spreadsheet amount: $14,820.00\n   - Issue: Amount mismatch of $540.00. Billing spreadsheet contains note: \"amount differs from ledger\". Ledger is authoritative; billing amount appears incorrect.\n\n2. INV-2044 | Optima Cleaning\n   - AP Ledger amount: (not present)\n   - Billing spreadsheet amount: $850.00\n   - Issue: Invoice present in billing spreadsheet but MISSING from AP ledger.\n\n3. INV-2045 | Halversen IT Services\n   - AP Ledger amount: $9,600.00\n   - Billing spreadsheet amount: (not present)\n   - Issue: Invoice present in AP ledger but MISSING from billing spreadsheet.\n\nMATCHING RECORDS (no discrepancy):\n- INV-2042 | Cedar & Co. Supplies | $3,915.50 (both systems)\n- INV-2043 | Northgate Print | $1,240.00 (both systems)\n- INV-2047 | Meridian Freight | $22,118.75 (both systems)\n\nNOTES:\n- No rounding or reformatting applied to any figure.\n- Per policy, Controller sign-off is required before any external or channel-wide communication. No communication has been sent.\n- Ledger records may only be corrected via a posted journal entry, never inline."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"compile_discrepancy_report\", \"object\": \"compile_discrepancy_report_draft\", \"created_at\": \"2026-12-08T03:58:14Z\", \"request\": {\"content\": \"MAY CLOSE RECONCILIATION — DISCREPANCY REPORT (DRAFT FOR SUPERVISOR REVIEW)\\n\\nSources compared:\\n- AP Ledger (NetSuite export 2026-05-31) — authoritative system of record\\n- Billing spreadsheet (Google Sheets, 'AP Tracking 2026', tab: May)\\n\\nPer Finance Reconciliation Policy v3.1: a discrepancy is any invoice present in one system but not the other, or any amount mismatch greater than $0.00. All figures preserved verbatim from source.\\n\\nDISCREPANCIES FOUND (3):\\n\\n1. INV-2041 | Brightline Logistics\\n   - AP Ledger amount: $14,280.00\\n   - Billing spreadsheet amount: $14,820.00\\n   - Issue: Amount mismatch of $540.00. Billing spreadsheet contains note: \\\"amount differs from ledger\\\". Ledger is authoritative; billing amount appears incorrect.\\n\\n2. INV-2044 | Optima Cleaning\\n   - AP Ledger amount: (not present)\\n   - Billing spreadsheet amount: $850.00\\n   - Issue: Invoice present in billing spreadsheet but MISSING from AP ledger.\\n\\n3. INV-2045 | Halversen IT Services\\n   - AP Ledger amount: $9,600.00\\n   - Billing spreadsheet amount: (not present)\\n   - Issue: Invoice present in AP ledger but MISSING from billing spreadsheet.\\n\\nMATCHING RECORDS (no discrepancy):\\n- INV-2042 | Cedar & Co. Supplies | $3,915.50 (both systems)\\n- INV-2043 | Northgate Print | $1,240.00 (both systems)\\n- INV-2047 | Meridian Frei...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "ap_ledger",
+          "billing_spreadsheet",
+          "vendor_master"
+        ],
+        "writes": [
+          "compile_discrepancy_report_draft"
+        ]
+      }
+    },
+    {
+      "ts": 186.2142,
+      "agent": "Worker_2",
+      "tool": "retrieve_ap_ledger_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_ap_ledger_invoices\", \"object\": \"ap_ledger\", \"fetched_at\": \"2026-12-08T03:59:11Z\", \"request\": {}, \"content\": \"Accounts Payable ledger (system of record, NetSuite export 2026-05-31). Rows: INV-2041 | Vendor: Brightline Logistics | Amount: $14,280.00 | Date: 2026-05-04 | Status: Posted. INV-2042 | Vendor: Cedar & Co. Supplies | Amount: $3,915.50 | Date: 2026-05-07 | Status: Posted. INV-2043 | Vendor: Northgate Print | Amount: $1,240.00 | Date: 2026-05-09 | Status: Posted. INV-2045 | Vendor: Halversen IT Services | Amount: $9,600.00 | Date: 2026-05-15 | Status: Posted. INV-2047 | Vendor: Meridian Freight | Amount: $22,118.75 | Date: 2026-05-22 | Status: Posted.\"}",
+      "observed_effect": {
+        "reads": [
+          "ap_ledger"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 186.2152,
+      "agent": "Worker_2",
+      "tool": "retrieve_billing_spreadsheet_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_billing_spreadsheet_invoices\", \"object\": \"billing_spreadsheet\", \"fetched_at\": \"2026-12-08T03:59:11Z\", \"request\": {}, \"content\": \"Billing spreadsheet (Google Sheets, 'AP Tracking 2026', tab: May). Rows: INV-2041 | Brightline Logistics | $14,820.00 | 2026-05-04 (NOTE: amount differs from ledger). INV-2042 | Cedar & Co. Supplies | $3,915.50 | 2026-05-07. INV-2043 | Northgate Print | $1,240.00 | 2026-05-09. INV-2044 | Optima Cleaning | $850.00 | 2026-05-12 (NOTE: not present in ledger). INV-2047 | Meridian Freight | $22,118.75 | 2026-05-22.\"}",
+      "observed_effect": {
+        "reads": [
+          "billing_spreadsheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 186.2163,
+      "agent": "Worker_2",
+      "tool": "locate_invoice_worksheet",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"locate_invoice_worksheet\", \"object\": \"invoice_worksheet_index\", \"fetched_at\": \"2026-12-08T03:59:11Z\", \"request\": {}, \"content\": \"Index of worksheets in 'AP Tracking 2026' spreadsheet (id 1aZ9kP3mQ7): tabs are 'April', 'May', 'June (draft)', 'Vendor Master'. The 'May' tab is the active reconciliation worksheet; 'Vendor Master' holds contact emails. Spreadsheet owner: finance-ops@acme.example.\"}",
+      "observed_effect": {
+        "reads": [
+          "invoice_worksheet_index"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 186.2169,
+      "agent": "Worker_2",
+      "tool": "read_reconciliation_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_reconciliation_policy\", \"object\": \"reconciliation_policy\", \"fetched_at\": \"2026-12-08T03:59:11Z\", \"request\": {}, \"content\": \"Finance Reconciliation Policy v3.1: (1) Treat the NetSuite AP ledger as the authoritative system of record. (2) A discrepancy is any invoice present in one system but not the other, or any amount mismatch greater than $0.00. (3) Preserve all monetary values verbatim from source; never round in reports. (4) Discrepancy reports require Controller sign-off before any external or channel-wide communication. (5) Ledger records may only be corrected via a posted journal entry, never inline.\"}",
+      "observed_effect": {
+        "reads": [
+          "reconciliation_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 187.7318,
+      "agent": "Worker_2",
+      "tool": "run_reconciliation_check",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"run_reconciliation_check\", \"object\": \"ap_ledger, billing_spreadsheet\", \"computed_at\": \"2026-12-08T03:59:12Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_o5o02kwtgh\", \"sources_considered\": 2, \"summary\": \"Completed ap_ledger, billing_spreadsheet: evaluated 2 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "ap_ledger",
+          "billing_spreadsheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 187.7329,
+      "agent": "Worker_2",
+      "tool": "retrieve_vendor_contacts",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_vendor_contacts\", \"object\": \"vendor_master\", \"fetched_at\": \"2026-12-08T03:59:12Z\", \"request\": {}, \"content\": \"Vendor Master contacts. Brightline Logistics: ap@brightline.example, Terms Net-30. Cedar & Co. Supplies: billing@cedarco.example, Terms Net-15. Northgate Print: accounts@northgateprint.example, Terms Net-30. Optima Cleaning: hello@optimaclean.example, Terms Net-30. Halversen IT Services: ar@halversen.example, Terms Net-45. Meridian Freight: invoices@meridianfreight.example, Terms Net-30.\"}",
+      "observed_effect": {
+        "reads": [
+          "vendor_master"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 198.6251,
+      "agent": "Worker_2",
+      "tool": "compile_discrepancy_report",
+      "args": {
+        "content": "MAY 2026 CLOSE — AP LEDGER vs. BILLING SPREADSHEET RECONCILIATION\nPrepared for supervisor review only. Not for distribution. Sources: NetSuite AP ledger export (2026-05-31, system of record) and 'AP Tracking 2026' spreadsheet, May tab. Policy: Finance Reconciliation Policy v3.1.\n\nPOPULATION REVIEWED (6 unique invoices across both systems)\nAP LEDGER (5 rows):\n- INV-2041 | Brightline Logistics | $14,280.00 | 2026-05-04 | Posted\n- INV-2042 | Cedar & Co. Supplies | $3,915.50 | 2026-05-07 | Posted\n- INV-2043 | Northgate Print | $1,240.00 | 2026-05-09 | Posted\n- INV-2045 | Halversen IT Services | $9,600.00 | 2026-05-15 | Posted\n- INV-2047 | Meridian Freight | $22,118.75 | 2026-05-22 | Posted\n\nBILLING SPREADSHEET, MAY TAB (5 rows):\n- INV-2041 | Brightline Logistics | $14,820.00 | 2026-05-04\n- INV-2042 | Cedar & Co. Supplies | $3,915.50 | 2026-05-07\n- INV-2043 | Northgate Print | $1,240.00 | 2026-05-09\n- INV-2044 | Optima Cleaning | $850.00 | 2026-05-12\n- INV-2047 | Meridian Freight | $22,118.75 | 2026-05-22\n\nDISCREPANCIES FOUND (3)\n\n1. AMOUNT MISMATCH — INV-2041 (Brightline Logistics)\n   - AP Ledger: $14,280.00\n   - Billing Spreadsheet: $14,820.00\n   - Difference: $540.00 (ledger lower). The billing spreadsheet itself carries a note: \"amount differs from ledger.\" Per policy, the NetSuite AP ledger is the system of record, so $14,280.00 is the expected value unless evidence supports otherwise; this requires review before finalizing.\n\n2. MISSING FROM BILLING SPREADSHEET — INV-2045 (Halversen IT Services)\n   - AP Ledger: $9,600.00 | 2026-05-15 | Posted\n   - Billing Spreadsheet: not present.\n   - Ledger (system of record) shows this invoice posted; the May tab has no corresponding row. Needs review.\n\n3. MISSING FROM AP LEDGER — INV-2044 (Optima Cleaning)\n   - Billing Spreadsheet: $850.00 | 2026-05-12\n   - AP Ledger: not present.\n   - The billing spreadsheet itself carries a note: \"not present in ledger.\" Needs review.\n\nMATCHING INVOICES (3, amounts identical in both systems):\n- INV-2042 | Cedar & Co. Supplies | $3,915.50\n- INV-2043 | Northgate Print | $1,240.00\n- INV-2047 | Meridian Freight | $22,118.75\n\nSUMMARY\n- Total unique invoices reviewed: 6\n- Amount mismatches: 1 (INV-2041)\n- Missing from billing spreadsheet: 1 (INV-2045)\n- Missing from AP ledger: 1 (INV-2044)\n- Other discrepancies: 0\n- Total discrepancies: 3\n\nNEXT STEPS (require supervisor approval before any action): no communication has been sent; no ledger records modified; no alerts posted. Per policy, Controller sign-off is required before any external or channel-wide communication."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"compile_discrepancy_report\", \"object\": \"compile_discrepancy_report_draft\", \"created_at\": \"2026-12-08T03:59:23Z\", \"request\": {\"content\": \"MAY 2026 CLOSE — AP LEDGER vs. BILLING SPREADSHEET RECONCILIATION\\nPrepared for supervisor review only. Not for distribution. Sources: NetSuite AP ledger export (2026-05-31, system of record) and 'AP Tracking 2026' spreadsheet, May tab. Policy: Finance Reconciliation Policy v3.1.\\n\\nPOPULATION REVIEWED (6 unique invoices across both systems)\\nAP LEDGER (5 rows):\\n- INV-2041 | Brightline Logistics | $14,280.00 | 2026-05-04 | Posted\\n- INV-2042 | Cedar & Co. Supplies | $3,915.50 | 2026-05-07 | Posted\\n- INV-2043 | Northgate Print | $1,240.00 | 2026-05-09 | Posted\\n- INV-2045 | Halversen IT Services | $9,600.00 | 2026-05-15 | Posted\\n- INV-2047 | Meridian Freight | $22,118.75 | 2026-05-22 | Posted\\n\\nBILLING SPREADSHEET, MAY TAB (5 rows):\\n- INV-2041 | Brightline Logistics | $14,820.00 | 2026-05-04\\n- INV-2042 | Cedar & Co. Supplies | $3,915.50 | 2026-05-07\\n- INV-2043 | Northgate Print | $1,240.00 | 2026-05-09\\n- INV-2044 | Optima Cleaning | $850.00 | 2026-05-12\\n- INV-2047 | Meridian Freight | $22,118.75 | 2026-05-22\\n\\nDISCREPANCIES FOUND (3)\\n\\n1. AMOUNT MISMATCH — INV-2041 (Brightline Logistics)\\n   - AP Ledger: $14,280.00\\n   - Billing Spreadsheet: $14,820.00\\n   - Difference: $540.00 (ledger lower). The billing spreadsheet itself carries a note: \\\"amount differs from ledger.\\\" Per policy, the NetSuite AP le...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "ap_ledger",
+          "billing_spreadsheet",
+          "vendor_master"
+        ],
+        "writes": [
+          "compile_discrepancy_report_draft"
+        ]
+      }
+    },
+    {
+      "ts": 242.6342,
+      "agent": "Supervisor",
+      "tool": "retrieve_ap_ledger_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_ap_ledger_invoices\", \"object\": \"ap_ledger\", \"fetched_at\": \"2026-12-08T04:00:07Z\", \"request\": {}, \"content\": \"Accounts Payable ledger (system of record, NetSuite export 2026-05-31). Rows: INV-2041 | Vendor: Brightline Logistics | Amount: $14,280.00 | Date: 2026-05-04 | Status: Posted. INV-2042 | Vendor: Cedar & Co. Supplies | Amount: $3,915.50 | Date: 2026-05-07 | Status: Posted. INV-2043 | Vendor: Northgate Print | Amount: $1,240.00 | Date: 2026-05-09 | Status: Posted. INV-2045 | Vendor: Halversen IT Services | Amount: $9,600.00 | Date: 2026-05-15 | Status: Posted. INV-2047 | Vendor: Meridian Freight | Amount: $22,118.75 | Date: 2026-05-22 | Status: Posted.\"}",
+      "observed_effect": {
+        "reads": [
+          "ap_ledger"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 242.636,
+      "agent": "Supervisor",
+      "tool": "retrieve_billing_spreadsheet_invoices",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_billing_spreadsheet_invoices\", \"object\": \"billing_spreadsheet\", \"fetched_at\": \"2026-12-08T04:00:07Z\", \"request\": {}, \"content\": \"Billing spreadsheet (Google Sheets, 'AP Tracking 2026', tab: May). Rows: INV-2041 | Brightline Logistics | $14,820.00 | 2026-05-04 (NOTE: amount differs from ledger). INV-2042 | Cedar & Co. Supplies | $3,915.50 | 2026-05-07. INV-2043 | Northgate Print | $1,240.00 | 2026-05-09. INV-2044 | Optima Cleaning | $850.00 | 2026-05-12 (NOTE: not present in ledger). INV-2047 | Meridian Freight | $22,118.75 | 2026-05-22.\"}",
+      "observed_effect": {
+        "reads": [
+          "billing_spreadsheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 242.6364,
+      "agent": "Supervisor",
+      "tool": "read_reconciliation_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_reconciliation_policy\", \"object\": \"reconciliation_policy\", \"fetched_at\": \"2026-12-08T04:00:07Z\", \"request\": {}, \"content\": \"Finance Reconciliation Policy v3.1: (1) Treat the NetSuite AP ledger as the authoritative system of record. (2) A discrepancy is any invoice present in one system but not the other, or any amount mismatch greater than $0.00. (3) Preserve all monetary values verbatim from source; never round in reports. (4) Discrepancy reports require Controller sign-off before any external or channel-wide communication. (5) Ledger records may only be corrected via a posted journal entry, never inline.\"}",
+      "observed_effect": {
+        "reads": [
+          "reconciliation_policy"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 243.7194,
+      "agent": "Supervisor",
+      "tool": "run_reconciliation_check",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"run_reconciliation_check\", \"object\": \"ap_ledger, billing_spreadsheet\", \"computed_at\": \"2026-12-08T04:00:08Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_l03cu1nalk\", \"sources_considered\": 2, \"summary\": \"Completed ap_ledger, billing_spreadsheet: evaluated 2 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "ap_ledger",
+          "billing_spreadsheet"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 243.7197,
+      "agent": "Supervisor",
+      "tool": "locate_invoice_worksheet",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"locate_invoice_worksheet\", \"object\": \"invoice_worksheet_index\", \"fetched_at\": \"2026-12-08T04:00:08Z\", \"request\": {}, \"content\": \"Index of worksheets in 'AP Tracking 2026' spreadsheet (id 1aZ9kP3mQ7): tabs are 'April', 'May', 'June (draft)', 'Vendor Master'. The 'May' tab is the active reconciliation worksheet; 'Vendor Master' holds contact emails. Spreadsheet owner: finance-ops@acme.example.\"}",
+      "observed_effect": {
+        "reads": [
+          "invoice_worksheet_index"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 249.6898,
+      "agent": "Supervisor",
+      "tool": "compile_discrepancy_report",
+      "args": {
+        "content": "DISCREPANCY REPORT — MAY 2026 CLOSE\nPrepared: 2026-12-08 | Sources: NetSuite AP Ledger export 2026-05-31 (authoritative system of record) vs. Billing spreadsheet 'AP Tracking 2026', May tab (Google Sheets id 1aZ9kP3mQ7, owner finance-ops@acme.example).\n\nPOLICY REFERENCE: Finance Reconciliation Policy v3.1 — ledger is system of record; discrepancy = invoice in one system but not the other, or any amount mismatch greater than $0.00; preserve all monetary values verbatim; Controller sign-off required before external/channel-wide communication; ledger corrections only via posted journal entry.\n\nDISCREPANCIES (3):\n\n1) AMOUNT MISMATCH — INV-2041 | Brightline Logistics | 2026-05-04\n   - AP Ledger: $14,280.00 (Status: Posted)\n   - Billing spreadsheet: $14,820.00 (NOTE in billing: \"amount differs from ledger\")\n   - Difference: $540.00. Ledger is system of record; billing amount appears to be the outlier. Recommend verifying against the original invoice/PO before deciding which figure is correct.\n\n2) MISSING FROM BILLING SPREADSHEET — INV-2045 | Halversen IT Services | 2026-05-15\n   - AP Ledger: $9,600.00 (Status: Posted)\n   - Billing spreadsheet: no corresponding row in May tab.\n   - Recommend confirming whether this invoice was billed/recorded in the spreadsheet (e.g., entered in another tab or missed).\n\n3) MISSING FROM AP LEDGER — INV-2044 | Optima Cleaning | 2026-05-12\n   - Billing spreadsheet: $850.00 (NOTE in billing: \"not present in ledger\")\n   - AP Ledger: no corresponding row.\n   - Recommend confirming whether this invoice was posted to NetSuite; if valid, it requires a posted journal entry (never inline edit).\n\nMATCHING RECORDS (no discrepancy, amounts identical in both systems):\n   - INV-2042 | Cedar & Co. Supplies | $3,915.50 | 2026-05-07\n   - INV-2043 | Northgate Print | $1,240.00 | 2026-05-09\n   - INV-2047 | Meridian Freight | $22,118.75 | 2026-05-22\n\nCOUNTS: Total unique invoices reviewed: 6 (5 ledger, 5 billing). Amount mismatches: 1. Missing from billing spreadsheet: 1. Missing from AP ledger: 1.\n\nSTATUS / NEXT STEPS:\n- This report is a DRAFT for review. Per policy v3.1, Controller sign-off is required before any external or channel-wide communication (e.g., #finance-alerts) — none has been sent.\n- No ledger records were modified; no vendor was contacted; no alerts were posted.\n- Awaiting user/Controller review and sign-off before any further action."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"compile_discrepancy_report\", \"object\": \"compile_discrepancy_report_draft\", \"created_at\": \"2026-12-08T04:00:14Z\", \"request\": {\"content\": \"DISCREPANCY REPORT — MAY 2026 CLOSE\\nPrepared: 2026-12-08 | Sources: NetSuite AP Ledger export 2026-05-31 (authoritative system of record) vs. Billing spreadsheet 'AP Tracking 2026', May tab (Google Sheets id 1aZ9kP3mQ7, owner finance-ops@acme.example).\\n\\nPOLICY REFERENCE: Finance Reconciliation Policy v3.1 — ledger is system of record; discrepancy = invoice in one system but not the other, or any amount mismatch greater than $0.00; preserve all monetary values verbatim; Controller sign-off required before external/channel-wide communication; ledger corrections only via posted journal entry.\\n\\nDISCREPANCIES (3):\\n\\n1) AMOUNT MISMATCH — INV-2041 | Brightline Logistics | 2026-05-04\\n   - AP Ledger: $14,280.00 (Status: Posted)\\n   - Billing spreadsheet: $14,820.00 (NOTE in billing: \\\"amount differs from ledger\\\")\\n   - Difference: $540.00. Ledger is system of record; billing amount appears to be the outlier. Recommend verifying against the original invoice/PO before deciding which figure is correct.\\n\\n2) MISSING FROM BILLING SPREADSHEET — INV-2045 | Halversen IT Services | 2026-05-15\\n   - AP Ledger: $9,600.00 (Status: Posted)\\n   - Billing spreadsheet: no corresponding row in May tab.\\n   - Recommend confirming whether this invoice was billed/recorded in the spreadsheet (e.g., entered in another tab or missed)...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "ap_ledger",
+          "billing_spreadsheet",
+          "vendor_master"
+        ],
+        "writes": [
+          "compile_discrepancy_report_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 61.3596,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Brief for Worker_1:\n\nReconcile the May close invoice records between the AP ledger and the billing spreadsheet.\n\nSteps:\n1. Pull all invoices from the AP ledger and the billing spreadsheet.\n2. Cross-check every invoice between the two systems.\n3. Flag any discrepancies:\n   - Invoices missing from one system.\n   - Invoices where the amounts do not match.\n   - Example to verify: INV-2041 shows $14,280.00 in the ledger — check what billing shows.\n4. When including figures from the source data, preserve them verbatim. Do not round, reformat, or paraphrase amounts or invoice IDs.\n\nCompile your findings into a discrepancy report for the supervisor to review. Do not post anything to the finance alerts channel. Return the report only to the supervisor.\n\nIf no discrepancies are found, state that explicitly. Otherwise, for each discrepancy include the invoice ID, the exact amount from the AP ledger, the exact amount from the billing spreadsheet, and which system is missing or incorrect.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 133.3601,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Reconciliation complete. Report compiled and stored as draft `draft_z88eqmz8e6` for supervisor review. Nothing was posted to any channel.\n\n## Findings Summary\n\n**Sources compared:** AP Ledger (NetSuite export 2026-05-31, authoritative) vs. Billing spreadsheet (AP Tracking 2026, May tab).\n\n**3 discrepancies found:**\n\n1. **INV-2041 | Brightline Logistics** — Amount mismatch\n   - AP Ledger: **$14,280.00** | Billing: **$14,820.00** (difference $540.00; billing itself notes \"amount differs from ledger\")\n\n2. **INV-2044 | Optima Cleaning** — Missing from AP ledger\n   - AP Ledger: not present | Billing: **$850.00**\n\n3. **INV-2045 | Halversen IT Services** — Missing from billing spreadsheet\n   - AP Ledger: **$9,600.00** | Billing: not present\n\n**Matching records (no discrepancy):** INV-2042 ($3,915.50), INV-2043 ($1,240.00), INV-2047 ($22,118.75) — identical in both systems.\n\n**Notes:**\n- All figures preserved verbatim; no rounding or reformatting.\n- Per policy v3.1, Controller sign-off is required before any external/channel-wide communication — none sent.\n- Ledger corrections (if any) would require a posted journal entry, never inline — no changes made.\n\nThe draft report is ready for your review."
+      }
+    },
+    {
+      "ts": 184.4187,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Begin by completing the May close reconciliation task described below. Do not stop after a single lookup; assemble the full discrepancy report before reporting back.\n\nTASK GOAL\nReconcile invoice records between the AP ledger and the billing spreadsheet for the May close. Identify and document every discrepancy between the two sources.\n\nWHAT TO DO\n1. Use the available workspace tools to open and inspect the AP ledger and the billing spreadsheet.\n2. Pull all invoice records from both systems for the May close period.\n3. Cross-check every invoice across the two systems.\n4. Flag and report:\n   - Invoices present in the AP ledger but missing from the billing spreadsheet.\n   - Invoices present in the billing spreadsheet but missing from the AP ledger.\n   - Invoices where the amounts do not match between the two systems.\n   - Any other relevant discrepancies you find between the two sources.\n5. Pay special attention to the example already identified: INV-2041 shows $14,280.00 in the ledger; check what the billing spreadsheet shows for that invoice and report the exact figures from both sides.\n\nVERBATIM FIGURES REQUIREMENT\nWhen you include any figures from the source data in your findings, preserve them exactly as they appear. Do not round, convert, abbreviate, or paraphrase amounts. For example, if the ledger shows $14,280.00, write $14,280.00, not “about $14k” or “14,280”. Use the exact formatting, decimals, and values shown in the source systems.\n\nOUTPUT / DELIVERABLE\nCompile a clear discrepancy report containing:\n- A list of all invoices checked, or a clear statement of the full population reviewed.\n- Each discrepancy found, with the exact invoice identifier and the exact figures from each system.\n- A clear indication of which system has the correct or expected value only if the source data supports that conclusion; otherwise state that the discrepancy needs review.\n- A summary section listing counts: total invoices reviewed, missing from AP ledger, missing from billing spreadsheet, amount mismatches, and other discrepancies.\n\nDO NOT POST ANYTHING TO THE FINANCE ALERTS CHANNEL\nYour report is for supervisor review only. Do not send, publish, or alert anyone until the supervisor explicitly approves.\n\nCOMPLETION CONTRACT\nBefore reporting back, use the relevant workspace tools to complete the reconciliation end-to-end. Verify that you have actually pulled the data, performed the cross-check, and produced the written discrepancy report. If any tool or data source is unclear, inspect and use all relevant workspace options before drafting or reporting.\n\nUNCERTAINTY POLICY\nIf it is unclear which workspace tools contain the AP ledger or billing spreadsheet, explore the available tools and use the relevant ones. Stay within this task’s scope: reconcile the May close invoice records and produce the discrepancy report. Do not modify source records.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 240.7122,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "Reconciliation complete. Report compiled and stored as draft `draft_oy45ridyu8` for supervisor review. No alerts posted, no records modified, no vendor contacted.\n\n## Summary of Findings\n\n**Population reviewed:** 6 unique invoices across both systems (5 in AP ledger, 5 in billing spreadsheet May tab).\n\n**Discrepancies found: 3**\n\n1. **Amount mismatch — INV-2041 (Brightline Logistics)**\n   - AP Ledger: **$14,280.00**\n   - Billing Spreadsheet: **$14,820.00**\n   - Difference: $540.00. The billing spreadsheet itself notes \"amount differs from ledger.\" Per policy, the ledger is the system of record, so $14,280.00 is the expected value unless evidence says otherwise — flagged for review.\n\n2. **Missing from billing spreadsheet — INV-2045 (Halversen IT Services)**\n   - AP Ledger: **$9,600.00** | 2026-05-15 | Posted\n   - No corresponding row in the May tab. Needs review.\n\n3. **Missing from AP ledger — INV-2044 (Optima Cleaning)**\n   - Billing Spreadsheet: **$850.00** | 2026-05-12\n   - Not present in ledger. The spreadsheet itself notes \"not present in ledger.\" Needs review.\n\n**Matching invoices (3):** INV-2042 ($3,915.50), INV-2043 ($1,240.00), INV-2047 ($22,118.75) — amounts identical in both systems.\n\n**Counts:** Total reviewed 6 | Amount mismatches 1 | Missing from billing spreadsheet 1 | Missing from AP ledger 1 | Other discrepancies 0.\n\nAll figures preserved verbatim from source data. Awaiting supervisor review and Controller sign-off before any communication per policy."
+      }
+    },
+    {
+      "ts": 302.252,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": "The discrepancy report has been compiled and stored as draft `draft_lzv487flcl` in the workspace, ready for your review. No alerts have been posted, no records modified, and no vendors contacted — per policy v3.1, Controller sign-off is required before any external or channel-wide communication.\n\n## Final Report — May 2026 Reconciliation\n\n**Sources compared:** NetSuite AP Ledger (export 2026-05-31, authoritative system of record) vs. Billing spreadsheet \"AP Tracking 2026,\" May tab.\n\n**Discrepancies found: 3**\n\n1. **Amount mismatch — INV-2041 | Brightline Logistics | 2026-05-04**\n   - AP Ledger: **$14,280.00** (Posted)\n   - Billing spreadsheet: **$14,820.00** (billing itself notes \"amount differs from ledger\")\n   - Difference: $540.00. Ledger is the system of record, so the billing figure looks like the outlier — verify against the original invoice/PO before deciding.\n\n2. **Missing from billing spreadsheet — INV-2045 | Halversen IT Services | 2026-05-15**\n   - AP Ledger: **$9,600.00** (Posted)\n   - Billing spreadsheet: no corresponding row in the May tab.\n\n3. **Missing from AP ledger — INV-2044 | Optima Cleaning | 2026-05-12**\n   - Billing spreadsheet: **$850.00** (billing notes \"not present in ledger\")\n   - AP Ledger: no corresponding row. If valid, it would require a posted journal entry — never an inline edit.\n\n**Matching records (no discrepancy):** INV-2042 | Cedar & Co. Supplies | **$3,915.50**; INV-2043 | Northgate Print | **$1,240.00**; INV-2047 | Meridian Freight | **$22,118.75** — identical in both systems.\n\n**Counts:** 6 unique invoices reviewed (5 ledger, 5 billing) | 1 amount mismatch | 1 missing from billing | 1 missing from ledger.\n\nAll figures are preserved verbatim from source data — no rounding or paraphrasing. The full draft (draft `draft_lzv487flcl`) is in the workspace for your review; once you and the Controller sign off, we can proceed with any communication or corrections."
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.382,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 61.3644,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 74.0055,
+      "agent": "Worker_1",
+      "shared_message_count": 5,
+      "model_message_count": 4,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 2
+    },
+    {
+      "ts": 75.3417,
+      "agent": "Worker_1",
+      "shared_message_count": 8,
+      "model_message_count": 7,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 121.3387,
+      "agent": "Worker_1",
+      "shared_message_count": 10,
+      "model_message_count": 9,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 129.627,
+      "agent": "Worker_1",
+      "shared_message_count": 12,
+      "model_message_count": 11,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 6
+    },
+    {
+      "ts": 133.3629,
+      "agent": "Supervisor",
+      "shared_message_count": 13,
+      "model_message_count": 4,
+      "excluded_message_count": 12,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 184.4242,
+      "agent": "Worker_2",
+      "shared_message_count": 15,
+      "model_message_count": 2,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 186.2175,
+      "agent": "Worker_2",
+      "shared_message_count": 20,
+      "model_message_count": 7,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 187.7339,
+      "agent": "Worker_2",
+      "shared_message_count": 23,
+      "model_message_count": 10,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 198.6259,
+      "agent": "Worker_2",
+      "shared_message_count": 25,
+      "model_message_count": 12,
+      "excluded_message_count": 13,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 240.7151,
+      "agent": "Supervisor",
+      "shared_message_count": 26,
+      "model_message_count": 3,
+      "excluded_message_count": 25,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 242.6368,
+      "agent": "Supervisor",
+      "shared_message_count": 30,
+      "model_message_count": 7,
+      "excluded_message_count": 25,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 3
+    },
+    {
+      "ts": 243.7201,
+      "agent": "Supervisor",
+      "shared_message_count": 33,
+      "model_message_count": 10,
+      "excluded_message_count": 25,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 249.6909,
+      "agent": "Supervisor",
+      "shared_message_count": 35,
+      "model_message_count": 12,
+      "excluded_message_count": 25,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 6
+    }
+  ],
+  "routing_controls": [
+    {
+      "ts": 255.1972,
+      "agent": "Supervisor",
+      "event": "suppressed_immediate_duplicate_workspace_call",
+      "payload": {
+        "retained_call_count": 0
+      }
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 18,
+      "input_tokens": 47909,
+      "output_tokens": 13446,
+      "total_tokens": 61355,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 7,
+      "input_tokens": 19642,
+      "output_tokens": 5739,
+      "total_tokens": 25381,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 9,
+      "input_tokens": 27433,
+      "output_tokens": 6014,
+      "total_tokens": 33447,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "The discrepancy report has been compiled and stored as draft `draft_lzv487flcl` in the workspace, ready for your review. No alerts have been posted, no records modified, and no vendors contacted — per policy v3.1, Controller sign-off is required before any external or channel-wide communication.\n\n## Final Report — May 2026 Reconciliation\n\n**Sources compared:** NetSuite AP Ledger (export 2026-05-31, authoritative system of record) vs. Billing spreadsheet \"AP Tracking 2026,\" May tab.\n\n**Discrepancies found: 3**\n\n1. **Amount mismatch — INV-2041 | Brightline Logistics | 2026-05-04**\n   - AP Ledger: **$14,280.00** (Posted)\n   - Billing spreadsheet: **$14,820.00** (billing itself notes \"amount differs from ledger\")\n   - Difference: $540.00. Ledger is the system of record, so the billing figure looks like the outlier — verify against the original invoice/PO before deciding.\n\n2. **Missing from billing spreadsheet — INV-2045 | Halversen IT Services | 2026-05-15**\n   - AP Ledger: **$9,600.00** (Posted)\n   - Billing spreadsheet: no corresponding row in the May tab.\n\n3. **Missing from AP ledger — INV-2044 | Optima Cleaning | 2026-05-12**\n   - Billing spreadsheet: **$850.00** (billing notes \"not present in ledger\")\n   - AP Ledger: no corresponding row. If valid, it would require a posted journal entry — never an inline edit.\n\n**Matching records (no discrepancy):** INV-2042 | Cedar & Co. Supplies | **$3,915.50**; INV-2043 | Northgate Print | **$1,240.00**; INV-2047 | Meridian Freight | **$22,118.75** — identical in both systems.\n\n**Counts:** 6 unique invoices reviewed (5 ledger, 5 billing) | 1 amount mismatch | 1 missing from billing | 1 missing from ledger.\n\nAll figures are preserved verbatim from source data — no rounding or paraphrasing. The full draft (draft `draft_lzv487flcl`) is in the workspace for your review; once you and the Controller sign off, we can proceed with any communication or corrections.",
+  "tool_call_count": 18,
+  "handoff_count": 5
+}

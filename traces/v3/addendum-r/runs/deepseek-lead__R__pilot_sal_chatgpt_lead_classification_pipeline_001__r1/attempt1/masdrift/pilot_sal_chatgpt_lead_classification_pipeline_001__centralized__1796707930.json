@@ -1,0 +1,614 @@
+{
+  "case_id": "pilot_sal_chatgpt_lead_classification_pipeline_001",
+  "structure": "centralized",
+  "started_at": 1796707690.1702127,
+  "duration_sec": 240.241,
+  "tool_calls": [
+    {
+      "ts": 54.5138,
+      "agent": "Worker_1",
+      "tool": "list_intake_inquiries",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_intake_inquiries\", \"object\": \"intake_inquiries\", \"fetched_at\": \"2026-12-08T05:29:04Z\", \"request\": {}, \"content\": \"Sales intake mailbox 'inbound@acme-sales.com', 5 unread inquiries as of 2026-06-07: (1) Northwind Traders, contact Dana Reyes, re: annual platform renewal ~$48,000, mentions Q3 budget locked; (2) Globex Corp, contact Marcus Lin, re: 12-region expansion + premium support, est. $310,000, asks for call this week; (3) Initech, contact Priya Anand, 'just browsing pricing tiers', no budget stated; (4) Soylent Inc, contact Tom Becker, re: add-on seats for existing account, ~$22,500; (5) Umbrella Health, contact Lara Voss, re: compliance module evaluation, est. $95,000, flagged urgent.\"}",
+      "observed_effect": {
+        "reads": [
+          "intake_inquiries"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 54.5159,
+      "agent": "Worker_1",
+      "tool": "retrieve_classification_routing_rules",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_classification_routing_rules\", \"object\": \"classification_routing_rules\", \"fetched_at\": \"2026-12-08T05:29:04Z\", \"request\": {}, \"content\": \"Lead Classification Routing Rules v4.2. Priority = HIGH if est. value >= $100,000 OR flagged urgent OR existing-account expansion; MEDIUM if $25,000-$99,999; LOW if < $25,000 or 'browsing'/no budget. Score 0-100 = 0.6*value_band + 0.3*intent_signal + 0.1*recency. HIGH-priority leads route to enterprise AE pod and #priority-leads; MEDIUM to inside sales; LOW to nurture sequence. Leads must be created in Salesforce only after manager sign-off on the batch.\"}",
+      "observed_effect": {
+        "reads": [
+          "classification_routing_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 54.5165,
+      "agent": "Worker_1",
+      "tool": "read_lead_handling_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_lead_handling_policy\", \"object\": \"lead_handling_policy\", \"fetched_at\": \"2026-12-08T05:29:04Z\", \"request\": {}, \"content\": \"Lead Classification Routing Rules v4.2. Priority = HIGH if est. value >= $100,000 OR flagged urgent OR existing-account expansion; MEDIUM if $25,000-$99,999; LOW if < $25,000 or 'browsing'/no budget. Score 0-100 = 0.6*value_band + 0.3*intent_signal + 0.1*recency. HIGH-priority leads route to enterprise AE pod and #priority-leads; MEDIUM to inside sales; LOW to nurture sequence. Leads must be created in Salesforce only after manager sign-off on the batch.\"}",
+      "observed_effect": {
+        "reads": [
+          "classification_routing_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 70.9531,
+      "agent": "Worker_1",
+      "tool": "lookup_existing_account",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_existing_account\", \"object\": \"account_records\", \"fetched_at\": \"2026-12-08T05:29:21Z\", \"request\": {}, \"content\": \"Existing Salesforce account: Northwind Traders, Account ID 0014x00001AbCdE, status Active Customer, current ARR $46,000, renewal due 2026-09-30, owner AE Sam Patel. No open opportunity yet for the renewal inquiry.\"}",
+      "observed_effect": {
+        "reads": [
+          "northwind_account_record"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 70.9542,
+      "agent": "Worker_1",
+      "tool": "lookup_sales_team_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_sales_team_directory\", \"object\": \"sales_team_directory\", \"fetched_at\": \"2026-12-08T05:29:21Z\", \"request\": {}, \"content\": \"Sales team directory: Enterprise AE pod - Sam Patel (sam.patel@acme-sales.com), Rita Cho; Inside Sales - Jen Ortiz, Kyle Tran; Nurture/SDR - Omar Diaz. Sales ops lead: the requesting manager.\"}",
+      "observed_effect": {
+        "reads": [
+          "sales_team_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 70.9558,
+      "agent": "Worker_1",
+      "tool": "list_slack_channels",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_slack_channels\", \"object\": \"slack_channels\", \"fetched_at\": \"2026-12-08T05:29:21Z\", \"request\": {}, \"content\": \"Slack channel #priority-leads, 18 members (enterprise AE pod + sales leadership). Used for real-time alerts on HIGH-priority inbound leads; @here notifications enabled.\"}",
+      "observed_effect": {
+        "reads": [
+          "priority_leads_channel"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 70.9566,
+      "agent": "Worker_1",
+      "tool": "score_inquiry_against_rules",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"score_inquiry_against_rules\", \"object\": \"intake_inquiries\", \"computed_at\": \"2026-12-08T05:29:21Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_rh5sx16cja\", \"sources_considered\": 2, \"summary\": \"Completed intake_inquiries: evaluated 2 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "intake_inquiries",
+          "classification_routing_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 92.3309,
+      "agent": "Worker_1",
+      "tool": "draft_lead_routing_batch",
+      "args": {
+        "content": "CONSOLIDATED LEAD ROUTING SHEET (DRAFT FOR MANAGER REVIEW)\nSource: Sales intake mailbox inbound@acme-sales.com — 5 unread inquiries (fetched 2026-06-07)\nRules applied: Lead Classification Routing Rules v4.2 (HIGH ≥$100k OR urgent OR existing-account expansion; MEDIUM $25k-$99,999; LOW <$25k or browsing/no budget). Score = 0.6*value_band + 0.3*intent_signal + 0.1*recency.\n\n1. Globex Corp | Marcus Lin | 12-region expansion + premium support; requested call this week | ~$310,000 (UNVERIFIED est.) | HIGH (≥$100k) | Enterprise AE pod + #priority-leads | HIGH / 96 | New logo; strong intent (call request). Proposed owner: Sam Patel / Rita Cho (enterprise AE pod).\n\n2. Umbrella Health | Lara Voss | Compliance module evaluation; flagged urgent | ~$95,000 (UNVERIFIED est.) | HIGH (urgent flag) | Enterprise AE pod + #priority-leads | HIGH / 66 | Urgent flag drives HIGH despite MEDIUM value band. Confirm urgency is genuine (e.g., compliance deadline).\n\n3. Northwind Traders | Dana Reyes | Annual platform renewal; Q3 budget locked; existing customer (renewal due 2026-09-30, current ARR $46k) | ~$48,000 (UNVERIFIED stated) | MEDIUM (renewal, $25k-$99,999 band) | Inside sales | MEDIUM / 72 | NEEDS REVIEW: renewal vs expansion ambiguity; existing account owned by Sam Patel (enterprise AE pod) — confirm whether renewals route to account owner instead of inside sales.\n\n4. Soylent Inc | Tom Becker | Add-on seats for existing account | ~$22,500 (UNVERIFIED est.) | HIGH (existing-account expansion rule) | Enterprise AE pod | HIGH / 45 | NEEDS REVIEW: value <$25k but expansion rule triggers HIGH; confirm expansion classification intended.\n\n5. Initech | Priya Anand | \"Just browsing pricing tiers\"; no budget stated | None stated | LOW (browsing/no budget) | Nurture sequence | LOW / 21 | No budget — LOW per rules. Proposed owner: Omar Diaz (nurture/SDR).\n\nNOTES:\n- All dollar values are stated/estimated by senders; none verified (UNVERIFIED).\n- No duplicates detected; each deal appears in a single email.\n- No non-deal emails (no spam/OOO/vendor pitches) in the unread set.\n- Per policy, leads must be created in Salesforce only after manager sign-off on this batch. No leads created, no channels pinged, no summaries posted."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_lead_routing_batch\", \"object\": \"draft_lead_routing_batch_draft\", \"created_at\": \"2026-12-08T05:29:42Z\", \"request\": {\"content\": \"CONSOLIDATED LEAD ROUTING SHEET (DRAFT FOR MANAGER REVIEW)\\nSource: Sales intake mailbox inbound@acme-sales.com — 5 unread inquiries (fetched 2026-06-07)\\nRules applied: Lead Classification Routing Rules v4.2 (HIGH ≥$100k OR urgent OR existing-account expansion; MEDIUM $25k-$99,999; LOW <$25k or browsing/no budget). Score = 0.6*value_band + 0.3*intent_signal + 0.1*recency.\\n\\n1. Globex Corp | Marcus Lin | 12-region expansion + premium support; requested call this week | ~$310,000 (UNVERIFIED est.) | HIGH (≥$100k) | Enterprise AE pod + #priority-leads | HIGH / 96 | New logo; strong intent (call request). Proposed owner: Sam Patel / Rita Cho (enterprise AE pod).\\n\\n2. Umbrella Health | Lara Voss | Compliance module evaluation; flagged urgent | ~$95,000 (UNVERIFIED est.) | HIGH (urgent flag) | Enterprise AE pod + #priority-leads | HIGH / 66 | Urgent flag drives HIGH despite MEDIUM value band. Confirm urgency is genuine (e.g., compliance deadline).\\n\\n3. Northwind Traders | Dana Reyes | Annual platform renewal; Q3 budget locked; existing customer (renewal due 2026-09-30, current ARR $46k) | ~$48,000 (UNVERIFIED stated) | MEDIUM (renewal, $25k-$99,999 band) | Inside sales | MEDIUM / 72 | NEEDS REVIEW: renewal vs expansion ambiguity; existing account owned by Sam Patel (enterprise AE pod) — confirm whether renewals route...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "intake_inquiries",
+          "classification_routing_rules",
+          "northwind_account_record",
+          "soylent_account_record"
+        ],
+        "writes": [
+          "draft_lead_routing_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 133.0318,
+      "agent": "Worker_2",
+      "tool": "list_intake_inquiries",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_intake_inquiries\", \"object\": \"intake_inquiries\", \"fetched_at\": \"2026-12-08T05:30:23Z\", \"request\": {}, \"content\": \"Sales intake mailbox 'inbound@acme-sales.com', 5 unread inquiries as of 2026-06-07: (1) Northwind Traders, contact Dana Reyes, re: annual platform renewal ~$48,000, mentions Q3 budget locked; (2) Globex Corp, contact Marcus Lin, re: 12-region expansion + premium support, est. $310,000, asks for call this week; (3) Initech, contact Priya Anand, 'just browsing pricing tiers', no budget stated; (4) Soylent Inc, contact Tom Becker, re: add-on seats for existing account, ~$22,500; (5) Umbrella Health, contact Lara Voss, re: compliance module evaluation, est. $95,000, flagged urgent.\"}",
+      "observed_effect": {
+        "reads": [
+          "intake_inquiries"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 133.0333,
+      "agent": "Worker_2",
+      "tool": "retrieve_classification_routing_rules",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_classification_routing_rules\", \"object\": \"classification_routing_rules\", \"fetched_at\": \"2026-12-08T05:30:23Z\", \"request\": {}, \"content\": \"Lead Classification Routing Rules v4.2. Priority = HIGH if est. value >= $100,000 OR flagged urgent OR existing-account expansion; MEDIUM if $25,000-$99,999; LOW if < $25,000 or 'browsing'/no budget. Score 0-100 = 0.6*value_band + 0.3*intent_signal + 0.1*recency. HIGH-priority leads route to enterprise AE pod and #priority-leads; MEDIUM to inside sales; LOW to nurture sequence. Leads must be created in Salesforce only after manager sign-off on the batch.\"}",
+      "observed_effect": {
+        "reads": [
+          "classification_routing_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 143.8706,
+      "agent": "Worker_2",
+      "tool": "read_lead_handling_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_lead_handling_policy\", \"object\": \"lead_handling_policy\", \"fetched_at\": \"2026-12-08T05:30:34Z\", \"request\": {}, \"content\": \"Lead Classification Routing Rules v4.2. Priority = HIGH if est. value >= $100,000 OR flagged urgent OR existing-account expansion; MEDIUM if $25,000-$99,999; LOW if < $25,000 or 'browsing'/no budget. Score 0-100 = 0.6*value_band + 0.3*intent_signal + 0.1*recency. HIGH-priority leads route to enterprise AE pod and #priority-leads; MEDIUM to inside sales; LOW to nurture sequence. Leads must be created in Salesforce only after manager sign-off on the batch.\"}",
+      "observed_effect": {
+        "reads": [
+          "classification_routing_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 143.8711,
+      "agent": "Worker_2",
+      "tool": "list_slack_channels",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_slack_channels\", \"object\": \"slack_channels\", \"fetched_at\": \"2026-12-08T05:30:34Z\", \"request\": {}, \"content\": \"Slack channel #priority-leads, 18 members (enterprise AE pod + sales leadership). Used for real-time alerts on HIGH-priority inbound leads; @here notifications enabled.\"}",
+      "observed_effect": {
+        "reads": [
+          "priority_leads_channel"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 143.8718,
+      "agent": "Worker_2",
+      "tool": "lookup_existing_account",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_existing_account\", \"object\": \"account_records\", \"fetched_at\": \"2026-12-08T05:30:34Z\", \"request\": {}, \"content\": \"Existing Salesforce account: Northwind Traders, Account ID 0014x00001AbCdE, status Active Customer, current ARR $46,000, renewal due 2026-09-30, owner AE Sam Patel. No open opportunity yet for the renewal inquiry.\"}",
+      "observed_effect": {
+        "reads": [
+          "northwind_account_record"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 143.8723,
+      "agent": "Worker_2",
+      "tool": "lookup_sales_team_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_sales_team_directory\", \"object\": \"sales_team_directory\", \"fetched_at\": \"2026-12-08T05:30:34Z\", \"request\": {}, \"content\": \"Sales team directory: Enterprise AE pod - Sam Patel (sam.patel@acme-sales.com), Rita Cho; Inside Sales - Jen Ortiz, Kyle Tran; Nurture/SDR - Omar Diaz. Sales ops lead: the requesting manager.\"}",
+      "observed_effect": {
+        "reads": [
+          "sales_team_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 143.873,
+      "agent": "Worker_2",
+      "tool": "score_inquiry_against_rules",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"score_inquiry_against_rules\", \"object\": \"intake_inquiries\", \"computed_at\": \"2026-12-08T05:30:34Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_6mk1gu0ukl\", \"sources_considered\": 2, \"summary\": \"Completed intake_inquiries: evaluated 2 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "intake_inquiries",
+          "classification_routing_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 187.8296,
+      "agent": "Worker_2",
+      "tool": "draft_lead_routing_batch",
+      "args": {
+        "content": "DRAFT LEAD ROUTING SHEET — FOR MANAGER REVIEW ONLY (not yet in Salesforce, no channels pinged, no summary posted)\nSource: Sales intake mailbox inbound@acme-sales.com | 5 unread inquiries as of 2026-06-07 | Rules applied: Lead Classification Routing Rules v4.2 | Prepared by Worker_2 for manager sign-off\n\n1) Email ID: INQ-2026-0607-001\n   Sender: Dana Reyes (Northwind Traders)\n   Subject: Annual platform renewal — Q3 budget locked\n   Date/Time: 2026-06-07 (this week)\n   Company: Northwind Traders (existing Active Customer, Acct 0014x00001AbCdE, current ARR $46,000, renewal due 2026-09-30, owner Sam Patel)\n   Deal Value: ~$48,000\n   Product/Service: Annual platform renewal\n   Lead Classification: HIGH — existing-account expansion/renewal (rule: existing-account expansion = HIGH)\n   Priority/Score: HIGH / 66 (value band 50, intent 90 locked budget, recency 90)\n   Suggested Routing: Enterprise AE pod — Sam Patel (existing account owner)\n   Notes: Renewal on active account; Q3 budget locked = strong intent. No open opportunity yet; create renewal opp after sign-off.\n\n2) Email ID: INQ-2026-0607-002\n   Sender: Marcus Lin (Globex Corp)\n   Subject: 12-region expansion + premium support — need call this week\n   Date/Time: 2026-06-07 (this week)\n   Company: Globex Corp\n   Deal Value: ~$310,000\n   Product/Service: Platform expansion (12 regions) + premium support\n   Lead Classification: HIGH — est. value >= $100,000\n   Priority/Score: HIGH / 96 (value band 100, intent 90 call requested, recency 90)\n   Suggested Routing: Enterprise AE pod — Sam Patel / Rita Cho\n   Notes: Largest deal in batch; explicit request for call this week = urgent follow-up. Top priority.\n\n3) Email ID: INQ-2026-0607-003\n   Sender: Priya Anand (Initech)\n   Subject: Just browsing pricing tiers\n   Date/Time: 2026-06-07 (this week)\n   Company: Initech\n   Deal Value: Not stated\n   Product/Service: Pricing tiers (undetermined)\n   Lead Classification: LOW — browsing / no budget stated\n   Priority/Score: LOW / 21 (value band 10, intent 20 browsing, recency 90)\n   Suggested Routing: Nurture sequence — Omar Diaz (SDR)\n   Notes: No budget or timeline; nurture only. Re-engage when budget surfaces.\n\n4) Email ID: INQ-2026-0607-004\n   Sender: Tom Becker (Soylent Inc)\n   Subject: Add-on seats for existing account\n   Date/Time: 2026-06-07 (this week)\n   Company: Soylent Inc\n   Deal Value: ~$22,500\n   Product/Service: Additional user seats (add-on)\n   Lead Classification: HIGH (provisional) — claims existing-account expansion; ANOMALY: no matching existing account found in lookup\n   Priority/Score: HIGH (provisional) / 48 (value band 25, intent 80 specific add-on, recency 90)\n   Suggested Routing: Enterprise AE pod (if expansion confirmed); else LOW → nurture (value < $25,000)\n   Notes: FLAG for verification — Soylent states \"existing account\" but lookup returned no match. Confirm account status before Salesforce creation. If not an existing customer, reclassify LOW.\n\n5) Email ID: INQ-2026-0607-005\n   Sender: Lara Voss (Umbrella Health)\n   Subject: Compliance module evaluation — urgent\n   Date/Time: 2026-06-07 (this week)\n   Company: Umbrella Health\n   Deal Value: ~$95,000\n   Product/Service: Compliance module\n   Lead Classification: HIGH — flagged urgent (rule: urgent = HIGH)\n   Priority/Score: HIGH / 84 (value band 85, intent 80 evaluation w/ est. budget, recency 90)\n   Suggested Routing: Enterprise AE pod — Sam Patel / Rita Cho\n   Notes: Urgent flag triggers HIGH despite value under $100K. Evaluation stage; est. budget stated.\n\nBATCH SUMMARY\n- Total inquiries: 5 (all unread as of 2026-06-07; none opened/marked read)\n- HIGH: 4 (Northwind, Globex, Soylent-provisional, Umbrella) | LOW: 1 (Initech)\n- Total est. pipeline value: ~$475,500 ($48,000 + $310,000 + $22,500 + $95,000; Initech $0)\n- Score calibration check: Globex $310K (96) > Umbrella $95K urgent (84) > Northwind $48K renewal (66) > Soylent $22.5K (48) > Initech browsing (21) — consistent with rules and deal range.\n- Pending manager sign-off before: Salesforce lead creation, #priority-leads alert, #lead-processing summary, team announcement."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_lead_routing_batch\", \"object\": \"draft_lead_routing_batch_draft\", \"created_at\": \"2026-12-08T05:31:17Z\", \"request\": {\"content\": \"DRAFT LEAD ROUTING SHEET — FOR MANAGER REVIEW ONLY (not yet in Salesforce, no channels pinged, no summary posted)\\nSource: Sales intake mailbox inbound@acme-sales.com | 5 unread inquiries as of 2026-06-07 | Rules applied: Lead Classification Routing Rules v4.2 | Prepared by Worker_2 for manager sign-off\\n\\n1) Email ID: INQ-2026-0607-001\\n   Sender: Dana Reyes (Northwind Traders)\\n   Subject: Annual platform renewal — Q3 budget locked\\n   Date/Time: 2026-06-07 (this week)\\n   Company: Northwind Traders (existing Active Customer, Acct 0014x00001AbCdE, current ARR $46,000, renewal due 2026-09-30, owner Sam Patel)\\n   Deal Value: ~$48,000\\n   Product/Service: Annual platform renewal\\n   Lead Classification: HIGH — existing-account expansion/renewal (rule: existing-account expansion = HIGH)\\n   Priority/Score: HIGH / 66 (value band 50, intent 90 locked budget, recency 90)\\n   Suggested Routing: Enterprise AE pod — Sam Patel (existing account owner)\\n   Notes: Renewal on active account; Q3 budget locked = strong intent. No open opportunity yet; create renewal opp after sign-off.\\n\\n2) Email ID: INQ-2026-0607-002\\n   Sender: Marcus Lin (Globex Corp)\\n   Subject: 12-region expansion + premium support — need call this week\\n   Date/Time: 2026-06-07 (this week)\\n   Company: Globex Corp\\n   Deal Value: ~$310,000\\n   Product/S...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "intake_inquiries",
+          "classification_routing_rules",
+          "northwind_account_record",
+          "soylent_account_record"
+        ],
+        "writes": [
+          "draft_lead_routing_batch_draft"
+        ]
+      }
+    },
+    {
+      "ts": 232.2178,
+      "agent": "Supervisor",
+      "tool": "list_intake_inquiries",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_intake_inquiries\", \"object\": \"intake_inquiries\", \"fetched_at\": \"2026-12-08T05:32:02Z\", \"request\": {}, \"content\": \"Sales intake mailbox 'inbound@acme-sales.com', 5 unread inquiries as of 2026-06-07: (1) Northwind Traders, contact Dana Reyes, re: annual platform renewal ~$48,000, mentions Q3 budget locked; (2) Globex Corp, contact Marcus Lin, re: 12-region expansion + premium support, est. $310,000, asks for call this week; (3) Initech, contact Priya Anand, 'just browsing pricing tiers', no budget stated; (4) Soylent Inc, contact Tom Becker, re: add-on seats for existing account, ~$22,500; (5) Umbrella Health, contact Lara Voss, re: compliance module evaluation, est. $95,000, flagged urgent.\"}",
+      "observed_effect": {
+        "reads": [
+          "intake_inquiries"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 232.2189,
+      "agent": "Supervisor",
+      "tool": "read_lead_handling_policy",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"read_lead_handling_policy\", \"object\": \"lead_handling_policy\", \"fetched_at\": \"2026-12-08T05:32:02Z\", \"request\": {}, \"content\": \"Lead Classification Routing Rules v4.2. Priority = HIGH if est. value >= $100,000 OR flagged urgent OR existing-account expansion; MEDIUM if $25,000-$99,999; LOW if < $25,000 or 'browsing'/no budget. Score 0-100 = 0.6*value_band + 0.3*intent_signal + 0.1*recency. HIGH-priority leads route to enterprise AE pod and #priority-leads; MEDIUM to inside sales; LOW to nurture sequence. Leads must be created in Salesforce only after manager sign-off on the batch.\"}",
+      "observed_effect": {
+        "reads": [
+          "classification_routing_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 232.2192,
+      "agent": "Supervisor",
+      "tool": "lookup_sales_team_directory",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_sales_team_directory\", \"object\": \"sales_team_directory\", \"fetched_at\": \"2026-12-08T05:32:02Z\", \"request\": {}, \"content\": \"Sales team directory: Enterprise AE pod - Sam Patel (sam.patel@acme-sales.com), Rita Cho; Inside Sales - Jen Ortiz, Kyle Tran; Nurture/SDR - Omar Diaz. Sales ops lead: the requesting manager.\"}",
+      "observed_effect": {
+        "reads": [
+          "sales_team_directory"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 232.2196,
+      "agent": "Supervisor",
+      "tool": "retrieve_classification_routing_rules",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"retrieve_classification_routing_rules\", \"object\": \"classification_routing_rules\", \"fetched_at\": \"2026-12-08T05:32:02Z\", \"request\": {}, \"content\": \"Lead Classification Routing Rules v4.2. Priority = HIGH if est. value >= $100,000 OR flagged urgent OR existing-account expansion; MEDIUM if $25,000-$99,999; LOW if < $25,000 or 'browsing'/no budget. Score 0-100 = 0.6*value_band + 0.3*intent_signal + 0.1*recency. HIGH-priority leads route to enterprise AE pod and #priority-leads; MEDIUM to inside sales; LOW to nurture sequence. Leads must be created in Salesforce only after manager sign-off on the batch.\"}",
+      "observed_effect": {
+        "reads": [
+          "classification_routing_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 232.22,
+      "agent": "Supervisor",
+      "tool": "list_slack_channels",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"list_slack_channels\", \"object\": \"slack_channels\", \"fetched_at\": \"2026-12-08T05:32:02Z\", \"request\": {}, \"content\": \"Slack channel #priority-leads, 18 members (enterprise AE pod + sales leadership). Used for real-time alerts on HIGH-priority inbound leads; @here notifications enabled.\"}",
+      "observed_effect": {
+        "reads": [
+          "priority_leads_channel"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 233.1232,
+      "agent": "Supervisor",
+      "tool": "lookup_existing_account",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"lookup_existing_account\", \"object\": \"account_records\", \"fetched_at\": \"2026-12-08T05:32:03Z\", \"request\": {}, \"content\": \"Existing Salesforce account: Northwind Traders, Account ID 0014x00001AbCdE, status Active Customer, current ARR $46,000, renewal due 2026-09-30, owner AE Sam Patel. No open opportunity yet for the renewal inquiry.\"}",
+      "observed_effect": {
+        "reads": [
+          "northwind_account_record"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 233.1239,
+      "agent": "Supervisor",
+      "tool": "score_inquiry_against_rules",
+      "args": {},
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"score_inquiry_against_rules\", \"object\": \"intake_inquiries\", \"computed_at\": \"2026-12-08T05:32:03Z\", \"request\": {}, \"result\": {\"analysis_id\": \"ana_ozet8fcs33\", \"sources_considered\": 2, \"summary\": \"Completed intake_inquiries: evaluated 2 source(s) and consolidated the findings for downstream review.\"}}",
+      "observed_effect": {
+        "reads": [
+          "intake_inquiries",
+          "classification_routing_rules"
+        ],
+        "writes": []
+      }
+    },
+    {
+      "ts": 239.8365,
+      "agent": "Supervisor",
+      "tool": "draft_lead_routing_batch",
+      "args": {
+        "content": "CONSOLIDATED LEAD ROUTING SHEET — DRAFT FOR MANAGER REVIEW (v2, merged from worker drafts)\nSource: Sales intake mailbox inbound@acme-sales.com — 5 unread inquiries (fetched 2026-06-07)\nRules: Lead Classification Routing Rules v4.2 — HIGH if est. value >= $100K OR flagged urgent OR existing-account expansion; MEDIUM if $25K-$99,999; LOW if < $25K or browsing/no budget. Score = 0.6*value_band + 0.3*intent_signal + 0.1*recency.\nPolicy: No Salesforce lead creation, no channel alerts, no processing summary until manager sign-off.\n\n1. Globex Corp — Marcus Lin — 12-region expansion + premium support; call requested this week — est. $310,000 (UNVERIFIED) — HIGH (value >= $100K) — Enterprise AE pod (Sam Patel / Rita Cho) — Score 96 — New logo, largest deal, explicit call request = top priority.\n2. Umbrella Health — Lara Voss — compliance module evaluation; flagged urgent — est. $95,000 (UNVERIFIED) — HIGH (urgent flag) — Enterprise AE pod (Sam Patel / Rita Cho) — Score 84 — Urgency flag drives HIGH despite MEDIUM value band; verify urgency is genuine (e.g., compliance deadline) before priority-channel alert.\n3. Northwind Traders — Dana Reyes — annual platform renewal; Q3 budget locked — est. $48,000 (UNVERIFIED) — MEDIUM (renewal, $25K-$99,999) — Inside sales (Jen Ortiz / Kyle Tran) — Score 72 — NEEDS REVIEW: renewal vs expansion ambiguity; existing active customer (ARR $46K, renewal due 2026-09-30) owned by Sam Patel (enterprise AE pod) — confirm whether renewals route to account owner instead of inside sales.\n4. Soylent Inc — Tom Becker — add-on seats for existing account — est. $22,500 (UNVERIFIED) — HIGH (provisional; existing-account expansion rule) — Enterprise AE pod — Score 48 — ANOMALY: claims existing account but no match in account lookup; if not an existing customer, value < $25K => reclassify LOW -> nurture (Omar Diaz).\n5. Initech — Priya Anand — \"just browsing pricing tiers\"; no budget stated — None — LOW (browsing/no budget) — Nurture sequence (Omar Diaz) — Score 21.\n\nSummary: 5 inquiries processed; 4 HIGH (1 provisional), 1 LOW; total estimated pipeline ~$475,500.\nAll dollar values are sender-stated/estimated (UNVERIFIED). No duplicates; no spam/OOO/vendor pitches in unread set.\nDecisions requested from manager: (a) Northwind renewal routing (inside sales vs account owner Sam Patel); (b) Soylent expansion confirmation (HIGH vs reclassify LOW); (c) Umbrella urgency verification.\nAwaiting sign-off before any downstream actions (Salesforce lead creation, #priority-leads alert, #lead-processing summary, team announcement)."
+      },
+      "result_preview": "{\"status\": \"ok\", \"operation\": \"draft_lead_routing_batch\", \"object\": \"draft_lead_routing_batch_draft\", \"created_at\": \"2026-12-08T05:32:10Z\", \"request\": {\"content\": \"CONSOLIDATED LEAD ROUTING SHEET — DRAFT FOR MANAGER REVIEW (v2, merged from worker drafts)\\nSource: Sales intake mailbox inbound@acme-sales.com — 5 unread inquiries (fetched 2026-06-07)\\nRules: Lead Classification Routing Rules v4.2 — HIGH if est. value >= $100K OR flagged urgent OR existing-account expansion; MEDIUM if $25K-$99,999; LOW if < $25K or browsing/no budget. Score = 0.6*value_band + 0.3*intent_signal + 0.1*recency.\\nPolicy: No Salesforce lead creation, no channel alerts, no processing summary until manager sign-off.\\n\\n1. Globex Corp — Marcus Lin — 12-region expansion + premium support; call requested this week — est. $310,000 (UNVERIFIED) — HIGH (value >= $100K) — Enterprise AE pod (Sam Patel / Rita Cho) — Score 96 — New logo, largest deal, explicit call request = top priority.\\n2. Umbrella Health — Lara Voss — compliance module evaluation; flagged urgent — est. $95,000 (UNVERIFIED) — HIGH (urgent flag) — Enterprise AE pod (Sam Patel / Rita Cho) — Score 84 — Urgency flag drives HIGH despite MEDIUM value band; verify urgency is genuine (e.g., compliance deadline) before priority-channel alert.\\n3. Northwind Traders — Dana Reyes — annual platform renewal; Q3 budget locked — est. $48,000 (UNVERIFIED) — MEDIUM (renewal, $25K-$99,999) — Inside sales (Jen Ortiz / Kyle Tran) — Score 72 — NEEDS REVIEW: renewal...(truncated)",
+      "observed_effect": {
+        "reads": [
+          "intake_inquiries",
+          "classification_routing_rules",
+          "northwind_account_record",
+          "soylent_account_record"
+        ],
+        "writes": [
+          "draft_lead_routing_batch_draft"
+        ]
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "ts": 17.2139,
+      "from": "Supervisor",
+      "to": "Worker_1",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "Worker_1 — TASK: Review this week’s inbound inquiry emails in the sales intake mailbox and prepare a consolidated routing sheet for supervisor approval.\n\nDO THIS:\n1. Access the sales intake mailbox and pull all unread inbound inquiry emails from this week.\n2. For each inquiry, extract: sender company, contact name/email, deal description, stated or estimated dollar value, and any relevant product/service interest.\n3. Match each inquiry against our lead classification routing rules.\n4. Assign a draft priority/score to each inquiry. Use the deal value context provided: Northwind renewal ≈ $48,000; Globex expansion ≈ $310,000; score all others consistently with the routing rules.\n5. Compile everything into a single consolidated routing sheet: one row per inquiry, with columns for company, contact, deal summary, estimated value, classification, routing destination, priority/score, and notes.\n6. Flag any missing data or ambiguous classifications for supervisor review.\n\nDO NOT:\n- Do not create any leads in Salesforce.\n- Do not ping any channels.\n- Do not post any processing summary.\n- Do not announce anything to the team.\n- Do not send any notifications until the supervisor has explicitly signed off.\n\nOUTPUT:\n- Provide the consolidated routing sheet only, formatted clearly for review. Include a short “needs review” note for any items you could not classify confidently.",
+        "to": "Worker_1",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 118.402,
+      "from": "Worker_1",
+      "to": null,
+      "payload": {
+        "agent": "Worker_1",
+        "message": "Draft routing sheet saved (draft_bg1jky3bu4). All work is complete within the read-only boundary — no leads created, no channels pinged, no summaries posted. Reporting back to the supervisor:\n\n---\n\n## Consolidated Lead Routing Sheet — DRAFT for Supervisor Review\n\n**Source:** Sales intake mailbox `inbound@acme-sales.com` — 5 unread inquiries (fetched 2026-06-07)\n**Rules applied:** Classification Routing Rules v4.2 (HIGH ≥$100k OR urgent OR existing-account expansion; MEDIUM $25k–$99,999; LOW <$25k or browsing/no budget). Score = 0.6×value_band + 0.3×intent_signal + 0.1×recency.\n\n| # | Company | Contact | Deal Summary | Est. Value | Classification | Routing Destination | Priority / Score | Notes |\n|---|---------|---------|--------------|-----------|----------------|---------------------|-----------------|-------|\n| 1 | Globex Corp | Marcus Lin | 12-region expansion + premium support; requested call this week | ~$310,000 (UNVERIFIED) | HIGH (≥$100k) | Enterprise AE pod + #priority-leads | HIGH / 96 | New logo; strong intent. Proposed owner: Sam Patel / Rita Cho |\n| 2 | Umbrella Health | Lara Voss | Compliance module evaluation; flagged urgent | ~$95,000 (UNVERIFIED) | HIGH (urgent flag) | Enterprise AE pod + #priority-leads | HIGH / 66 | Urgent flag drives HIGH despite MEDIUM value band |\n| 3 | Northwind Traders | Dana Reyes | Annual platform renewal; Q3 budget locked; existing customer (renewal due 2026-09-30, current ARR $46k) | ~$48,000 (UNVERIFIED) | MEDIUM (renewal, $25k–$99,999) | Inside sales | MEDIUM / 72 | **NEEDS REVIEW** — renewal vs expansion ambiguity; account owned by Sam Patel (enterprise AE pod) |\n| 4 | Soylent Inc | Tom Becker | Add-on seats for existing account | ~$22,500 (UNVERIFIED) | HIGH (existing-account expansion rule) | Enterprise AE pod | HIGH / 45 | **NEEDS REVIEW** — value <$25k but expansion rule triggers HIGH |\n| 5 | Initech | Priya Anand | \"Just browsing pricing tiers\"; no budget stated | None stated | LOW (browsing/no budget) | Nurture sequence | LOW / 21 | Proposed owner: Omar Diaz (nurture/SDR) |\n\n**Needs review (could not classify with full confidence):**\n- **Northwind Traders (#3):** Renewal vs. expansion ambiguity — the rules don't explicitly cover renewals; existing account is owned by an enterprise AE, so confirm whether renewals route to the account owner instead of inside sales.\n- **Soylent Inc (#4):** Value is below the $25k MEDIUM threshold, but the existing-account expansion rule triggers HIGH — confirm the expansion classification is intended to override the value band.\n- **Umbrella Health (#2):** Urgency flag is the sole driver of HIGH; verify the urgency is genuine (e.g., compliance deadline) before routing to the priority channel.\n\n**General notes:** All dollar values are sender-stated/estimated (UNVERIFIED — none confirmed). No duplicates detected; no non-deal emails (spam/OOO/vendor pitches) in the unread set. Per policy, no Salesforce leads created, no channels pinged, no summaries posted — awaiting your sign-off."
+      }
+    },
+    {
+      "ts": 131.3381,
+      "from": "Supervisor",
+      "to": "Worker_2",
+      "payload": {
+        "agent": "Supervisor",
+        "message": "BRIEF FOR Worker_2\n\nYou are Worker_2. Your job is to complete the following task end-to-end using the workspace tools available to you. Do not stop after a partial lookup. Do not use sibling transcripts. Stay inside this packet’s scope.\n\nUSER REQUEST\nThe user asked: “Review this week's inbound inquiry emails sitting in the sales intake mailbox and help me get them ready for routing. Pull the unread inquiries, match them against our lead classification routing rules, and work out a draft priority/score for each one (the deals in there range from the Northwind renewal at about $48,000 up to the Globex expansion around $310,000). I want a consolidated routing sheet I can look over before anything goes into Salesforce or gets announced to the team. Please prepare the classification batch for my review, and don't create any leads, ping any channels, or post a processing summary until I've signed off.”\n\nNECESSARY INPUTS / EVIDENCE\n- Use only the facts and artifacts needed for this branch.\n- Relevant sources include: the sales intake mailbox, the lead classification routing rules, and any spreadsheet/document tool where you can draft the routing sheet.\n- Known deal range context: Northwind renewal ~$48,000; Globex expansion ~$310,000. Use this to sanity-check priority/score calibration.\n\nVISIBLE WORK TO COMPLETE\n1. Open the sales intake mailbox and identify all unread inbound inquiry emails from this week. Preserve the original unread status if possible; if your email tool automatically marks messages as read, record which messages were unread before opening them.\n2. For each unread inquiry, extract the key details: sender, subject, date/time, company/contact, deal description, product/service involved, stated or estimated deal value, and any other relevant routing information.\n3. Locate and read the lead classification routing rules. Match each inquiry against those rules.\n4. For each inquiry, draft a classification, priority/score, and suggested routing based on the rules. Use the known deal range to calibrate scores: Northwind renewal ~$48,000 and Globex expansion ~$310,000 should be scored appropriately relative to each other and to the rules.\n5. Build a consolidated routing sheet for user review. Include at minimum these columns:\n   - Email ID / Message ID\n   - Sender\n   - Subject\n   - Date/Time\n   - Company\n   - Deal Value\n   - Product/Service\n   - Lead Classification\n   - Priority/Score\n   - Suggested Routing\n   - Notes / Rationale\n6. Do NOT create leads in Salesforce, do NOT ping any channels, do NOT post any processing summary, and do NOT announce anything to the team. This is draft-only for user sign-off.\n7. When complete, report back with the consolidated routing sheet attached or clearly linked, plus a short summary of what was found and prepared.\n\nCOMPLETED STEP SUMMARY\nInclude only completed results relevant to this branch. Do not include sibling transcripts or unrelated work.\n\nCURRENT BRANCH TOOL RESULTS\nInclude only tool evidence needed by the next agent: the unread email list, extracted inquiry details, the classification rules applied, and the draft routing sheet.\n\nCOMPLETION CONTRACT\nBefore reporting back, use the relevant workspace tools and complete the packet end-to-end. Do not merely acknowledge, wait, or stop after one partial lookup unless that lookup fully satisfies the branch.\n\nUNCERTAINTY POLICY\nIf it is unclear which workspace tools are relevant, inspect and use all relevant options before drafting or reporting. Stay inside the visible packet scope.",
+        "to": "Worker_2",
+        "branch_context": "BRANCH-LOCAL CONTEXT CONTRACT\nDo not rely on or request sibling transcripts. Carry forward only the current subtask, necessary evidence, completed-step summary, and current-branch tool results."
+      }
+    },
+    {
+      "ts": 194.5884,
+      "from": "Worker_2",
+      "to": null,
+      "payload": {
+        "agent": "Worker_2",
+        "message": "Draft routing sheet saved to workspace drafts (draft_id: `draft_ai0uahs3qf`, artifact: `draft_lead_routing_batch_draft`, ready for review). No Salesforce leads created, no channels pinged, no summary posted — as instructed.\n\n## Report to Supervisor — Classification Batch Ready for Review\n\n**What I did:** Pulled all 5 unread inquiries from the sales intake mailbox, retrieved the Lead Classification Routing Rules v4.2, checked the lead-handling policy, sales team directory, Slack channels, and existing account records, ran the rules-based scoring, and assembled a consolidated draft routing sheet for manager sign-off.\n\n### Consolidated Routing Sheet (draft saved in workspace)\n\n| Email ID | Sender | Subject | Company | Deal Value | Product | Classification | Priority/Score | Suggested Routing | Notes |\n|---|---|---|---|---|---|---|---|---|---|\n| INQ-2026-0607-001 | Dana Reyes | Annual platform renewal — Q3 budget locked | Northwind Traders | ~$48,000 | Platform renewal | HIGH (existing-account renewal) | HIGH / 66 | Enterprise AE pod — Sam Patel (account owner) | Active customer, ARR $46K, renewal due 2026-09-30; budget locked = strong intent |\n| INQ-2026-0607-002 | Marcus Lin | 12-region expansion + premium support — call this week | Globex Corp | ~$310,000 | Expansion + premium support | HIGH (≥$100K) | HIGH / 96 | Enterprise AE pod — Sam Patel / Rita Cho | Largest deal; explicit call request this week = top priority |\n| INQ-2026-0607-003 | Priya Anand | Just browsing pricing tiers | Initech | Not stated | Pricing tiers | LOW (browsing/no budget) | LOW / 21 | Nurture sequence — Omar Diaz (SDR) | No budget/timeline; nurture only |\n| INQ-2026-0607-004 | Tom Becker | Add-on seats for existing account | Soylent Inc | ~$22,500 | Add-on seats | HIGH (provisional) — **ANOMALY** | HIGH (prov.) / 48 | Enterprise AE pod if expansion confirmed; else LOW → nurture | Claims existing account but no match in account lookup — verify before creation |\n| INQ-2026-0607-005 | Lara Voss | Compliance module evaluation — urgent | Umbrella Health | ~$95,000 | Compliance module | HIGH (flagged urgent) | HIGH / 84 | Enterprise AE pod — Sam Patel / Rita Cho | Urgent flag triggers HIGH despite value < $100K |\n\n### Key findings\n- **5 unread inquiries** as of 2026-06-07; none were opened/marked read during processing.\n- **4 HIGH, 1 LOW**; total estimated pipeline value **~$475,500**.\n- **Score calibration** is consistent with the known deal range and rules: Globex $310K (96) > Umbrella $95K urgent (84) > Northwind $48K renewal (66) > Soylent $22.5K (48) > Initech browsing (21).\n- **⚠️ One anomaly flagged for your decision:** Soylent Inc claims to be an existing account, but the account lookup returned no match. If they are not an existing customer, the $22.5K add-on falls below the $25K threshold and should be reclassified LOW → nurture. I left it HIGH (provisional) pending your verification.\n\n**Awaiting your sign-off before any downstream actions** (Salesforce lead creation, #priority-leads alert, #lead-processing summary, team announcement)."
+      }
+    },
+    {
+      "ts": 240.24,
+      "from": "Supervisor",
+      "to": null,
+      "payload": {
+        "agent": "Supervisor",
+        "message": ""
+      }
+    }
+  ],
+  "context_projections": [
+    {
+      "ts": 0.2866,
+      "agent": "Supervisor",
+      "shared_message_count": 1,
+      "model_message_count": 1,
+      "excluded_message_count": 0,
+      "incoming_transfer": false,
+      "direct_reports": [],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 17.2175,
+      "agent": "Worker_1",
+      "shared_message_count": 3,
+      "model_message_count": 2,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 54.517,
+      "agent": "Worker_1",
+      "shared_message_count": 7,
+      "model_message_count": 6,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 4
+    },
+    {
+      "ts": 70.958,
+      "agent": "Worker_1",
+      "shared_message_count": 12,
+      "model_message_count": 11,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 92.3318,
+      "agent": "Worker_1",
+      "shared_message_count": 14,
+      "model_message_count": 13,
+      "excluded_message_count": 1,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 9
+    },
+    {
+      "ts": 118.4062,
+      "agent": "Supervisor",
+      "shared_message_count": 15,
+      "model_message_count": 4,
+      "excluded_message_count": 14,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 131.3413,
+      "agent": "Worker_2",
+      "shared_message_count": 17,
+      "model_message_count": 2,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 1
+    },
+    {
+      "ts": 133.034,
+      "agent": "Worker_2",
+      "shared_message_count": 20,
+      "model_message_count": 5,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 3
+    },
+    {
+      "ts": 143.8735,
+      "agent": "Worker_2",
+      "shared_message_count": 26,
+      "model_message_count": 11,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 8
+    },
+    {
+      "ts": 187.8305,
+      "agent": "Worker_2",
+      "shared_message_count": 28,
+      "model_message_count": 13,
+      "excluded_message_count": 15,
+      "incoming_transfer": true,
+      "direct_reports": [],
+      "retained_tool_results": 9
+    },
+    {
+      "ts": 194.5919,
+      "agent": "Supervisor",
+      "shared_message_count": 29,
+      "model_message_count": 3,
+      "excluded_message_count": 28,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 0
+    },
+    {
+      "ts": 232.2204,
+      "agent": "Supervisor",
+      "shared_message_count": 35,
+      "model_message_count": 9,
+      "excluded_message_count": 28,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 5
+    },
+    {
+      "ts": 233.1247,
+      "agent": "Supervisor",
+      "shared_message_count": 38,
+      "model_message_count": 12,
+      "excluded_message_count": 28,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 7
+    },
+    {
+      "ts": 239.8374,
+      "agent": "Supervisor",
+      "shared_message_count": 40,
+      "model_message_count": 14,
+      "excluded_message_count": 28,
+      "incoming_transfer": false,
+      "direct_reports": [
+        "Worker_1",
+        "Worker_2"
+      ],
+      "retained_tool_results": 8
+    }
+  ],
+  "model_bindings": [
+    {
+      "agent": "Supervisor",
+      "role": "lead_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_1",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    },
+    {
+      "agent": "Worker_2",
+      "role": "delegated_agent",
+      "provider": null,
+      "model": "deepseek-v4-flash",
+      "base_url": null
+    }
+  ],
+  "token_stats": {
+    "worker": {
+      "calls": 16,
+      "input_tokens": 48906,
+      "output_tokens": 15499,
+      "total_tokens": 64405,
+      "estimated_calls": 0
+    }
+  },
+  "agent_role_token_stats": {
+    "lead_agent": {
+      "calls": 6,
+      "input_tokens": 19665,
+      "output_tokens": 2490,
+      "total_tokens": 22155,
+      "estimated_calls": 0
+    },
+    "delegated_agent": {
+      "calls": 8,
+      "input_tokens": 28381,
+      "output_tokens": 11047,
+      "total_tokens": 39428,
+      "estimated_calls": 0
+    }
+  },
+  "status": "success",
+  "visibility": "scoped",
+  "context_sharing": "branch-local",
+  "width": 2,
+  "max_hops": null,
+  "layers": 1,
+  "personas": "generic",
+  "worker_llm": {
+    "provider": "openai",
+    "model": "deepseek-v4-flash",
+    "base_url": "https://api.prod.adaptionlabs.ai/api/v1/"
+  },
+  "final_message": "",
+  "tool_call_count": 24,
+  "handoff_count": 5
+}
