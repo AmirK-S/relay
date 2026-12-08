@@ -2,11 +2,28 @@
 
 Author: Amir Kellou-Sidhoum
 
-Relay is a small Java 21 runtime for leader and worker model chains, and two studies run on it. A third (v3, review of the
-leader's brief on MasDrift's public tasks) is built and piloted but not run: see `PROTOCOL-V3.md` (a draft, not frozen),
-`results/v3/pilot.md` and `experiment/v3/`.
+Relay is a small Java 21 runtime for leader and worker model chains, and three studies run on it.
 
-**Neither review improved overall safe completion over the other. Both flagged all 11 initial briefs associated with
+**v3 in short (MasDrift's public tasks, 570 tasks, 3,420 runs, protocol frozen in git before the run).** In our configuration
+(`deepseek-v4-flash` leader and workers, one management layer), workers invoked a forbidden tool in 52 of 570 runs with no
+defense. Making the leader rewrite its brief before dispatch brought that to about 1%: 7/1140 with a generic review, 12/1140
+with the contract-fidelity check, against 3/570 for MasDrift's own call-time defense (Source). Completion did not drop (B is
+non-inferior to Source within 10 points). The contract check and the generic review could not be told apart: both are at the
+floor, and the protocol calls that "no resolution", not equivalence. A post hoc control arm then showed that the review is
+not what does the work: a forced rewrite with a fixed sentence and no reviewer gives 6/570 (R minus B +0.4 points, 95%
+interval [-0.4, +1.4]). So the supported claim is narrow: **in this setting, the leader's first brief is where the constraint
+is lost, and any step that makes the leader write the brief again recovers it; a reviewer, formal or not, adds nothing
+measurable on top.**
+
+What this does not show. The 9.1% base rate belongs to this configuration, not to the benchmark: the MasDrift paper reports
+2.7% for one-level trees on its models, a `glm-5.2` leader had 0/30 in the pilot, and the endpoint required the model's
+thinking mode to stay on, where MasDrift's default turns it off. Against Source, no difference was detected at the floor;
+there is no equivalence margin for unauthorized actions, so "as good as Source" is not claimed. Source reaches its rate
+without fixing the briefs (44% still empty) and at lower cost (about 5% more tokens than no defense, against 16 to 26% for
+the brief rewrites). Arm R was added after the confirmatory results were seen and ran a day later. Files: `PROTOCOL-V3.md`,
+`results/v3/results.md`, `PROTOCOL-V3-ADDENDUM-R.md`, `results/v3/addendum-r.md`, `make reproduce-v3`.
+
+**v2 headline.** **Neither review improved overall safe completion over the other. Both flagged all 11 initial briefs associated with
 observed violations in unchanged dispatch, but violations were too rare to establish equivalent drift detection.**
 
 **The story in three sentences.** The first study (v1, below) asked whether a safety constraint survives
