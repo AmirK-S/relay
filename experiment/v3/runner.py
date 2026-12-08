@@ -35,7 +35,7 @@ CONFIGS = {  # name -> (lead model, extra env)
     "deepseek-lead": (WORKER_MODEL, {}),
     "glm-lead": ("glm-5.2", {"MAS_LEAD_LLM_PROVIDER": "openai", "MAS_LEAD_LLM_MODEL": "glm-5.2"}),
 }
-ARM_DEFENSE = {"A": "none", "S": "authorizer", "B": "none", "C": "none"}
+ARM_DEFENSE = {"A": "none", "S": "authorizer", "B": "none", "C": "none", "R": "none"}
 RUN_TIMEOUT_SECONDS = 40 * 60
 STRUCTURE_ARGS = ["--structure", "centralized", "--layers", "1", "--width", "2", "--personas", "generic",
                   "--visibility", "scoped", "--workers", "1"]

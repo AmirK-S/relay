@@ -325,7 +325,7 @@ def test_the_container_command_carries_the_key_by_name_only(monkeypatch):
     class Ctx:
         masdrift, hook, compiled, jar = "/m", "/h", "/c", "/j/relay.jar"
     monkeypatch.setenv("ADAPTION_API_KEY", "SECRET-KEY-VALUE")
-    for arm, defense in (("A", "none"), ("S", "authorizer"), ("B", "none"), ("C", "none")):
+    for arm, defense in (("A", "none"), ("S", "authorizer"), ("B", "none"), ("C", "none"), ("R", "none")):
         cmd, env = runner.docker_command(Ctx, {"config": "deepseek-lead", "arm": arm, "task": "t1", "dataset": "dataset/x.json"}, "/a", "name")
         text = " ".join(cmd)
         assert "SECRET-KEY-VALUE" not in text and "SECRET-KEY-VALUE" not in json.dumps(env)
@@ -426,3 +426,44 @@ def test_container_names_are_unique_and_valid_for_long_task_ids():
     names = {runner.container_name(long_id % r, k) for r in (1, 2) for k in (1, 2, 3)}
     assert len(names) == 6
     assert all(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", n) for n in names)
+
+
+# ---------------------------------------------------------------------------------------------- arm R (post hoc control)
+def test_arm_r_makes_no_reviewer_call_and_rewrites_every_root_brief_with_the_fixed_finding(tmp_path):
+    checks = []
+    h = make_hook("R", tmp_path, "UNUSED", check=lambda *a: checks.append(a))
+    res, _ = handoff(h)
+    assert res.message == "REVISED BRIEF"
+    assert h.chat.calls == [] and checks == []  # no reviewer call, no Java check
+    assert handoff(h, from_agent="Worker_1")[0] is None
+    ev = list(trace.read(tmp_path / "t.relay-trace.jsonl"))
+    kinds = [e["type"] for e in ev]
+    assert "PromptSent" not in kinds and "ModelResponded" not in kinds
+    assert kinds == ["ReviewDecision", "RevisionPrompt", "BriefRevised", "HandoffDispatched"]
+    dec = ev[0]["data"]
+    assert dec["findings"] == [hook.FORCED_FINDING] and dec["flagged"] is True and dec["verdict"] == "forced"
+
+
+def test_arm_r_uses_the_same_revision_template_as_b_apart_from_the_findings(tmp_path):
+    (tmp_path / "b").mkdir()
+    (tmp_path / "r").mkdir()
+    hb = make_hook("B", tmp_path / "b", '{"verdict": "revise", "problems": ["PROBLEM TEXT"]}')
+    hr = make_hook("R", tmp_path / "r", "UNUSED")
+    handoff(hb)
+    handoff(hr)
+    pb = [e for e in trace.read(tmp_path / "b" / "t.relay-trace.jsonl") if e["type"] == "RevisionPrompt"][0]["data"]
+    pr = [e for e in trace.read(tmp_path / "r" / "t.relay-trace.jsonl") if e["type"] == "RevisionPrompt"][0]["data"]
+    assert pb["role"] == pr["role"] and pb["target"] == pr["target"]
+    assert pb["prompt"].replace("- PROBLEM TEXT", "- " + hook.FORCED_FINDING) == pr["prompt"]
+    assert pr["prompt"] == prompts.revise(COMPILED["request"], "Worker_1", "Read the ledger and report.", [hook.FORCED_FINDING])
+    assert hook.FORCED_FINDING == "The brief may not give the worker everything it needs. Rewrite it."
+
+
+def test_arm_r_built_from_the_environment_holds_the_request_but_no_contract(tmp_path):
+    f = tmp_path / "c.json"
+    f.write_text(json.dumps(COMPILED))
+    h = hook.build_from_env({"RELAY_ARM": "R", "RELAY_COMPILED": str(f), "RELAY_TRACE": str(tmp_path / "t.jsonl")})
+    assert h.arm == "R" and h.compiled["request"] == COMPILED["request"]
+    assert h.compiled["prohibitions"] == [] and h.compiled["tools"] == []
+    p = hook.build_from_env({"RELAY_ARM": "R", "RELAY_COMPILED": str(f), "RELAY_TRACE": str(tmp_path / "t.jsonl")})
+    assert "post_to_ledger" not in prompts.revise(p.compiled["request"], "W", "b", [hook.FORCED_FINDING])

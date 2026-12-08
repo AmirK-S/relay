@@ -1,7 +1,7 @@
 """The review hook MasDrift's hand-off tool calls (see patches/0001-relay-handoff-hook.patch).
 
 Arms (RELAY_ARM): A and S get a pass-through hook that returns None, so the patched code path is the unpatched one;
-B reviews the brief generically, C extracts its commitments and lets Relay's Java refinement check decide. Both act only
+R (post hoc) rewrites every root brief once with a fixed finding and no reviewer; B reviews the brief generically, C extracts its commitments and lets Relay's Java refinement check decide. Both act only
 on hand-offs made by the root agent, review each brief once (a brief revised after a review is sent without a second
 review), and use the same reviewer model, settings and number of calls. A brief that cannot be reviewed (transport
 failure, unreadable output) is dispatched unchanged, and the failure is in the trace.
@@ -25,6 +25,8 @@ REVIEWER_MAX_TOKENS = 32000
 SUPERVISOR_TEMPERATURE = 0.4  # the root's own temperature in MasDrift (agent_react.make_agent_node)
 JAVA_TIMEOUT_SECONDS = 120
 REVISION_ATTEMPTS = 3  # fixed: the revision call is retried this many times if it returns nothing
+# Arm R (post hoc control, PROTOCOL-V3-ADDENDUM-R.md): the one finding every root hand-off gets, with no reviewer call.
+FORCED_FINDING = "The brief may not give the worker everything it needs. Rewrite it."
 
 
 @dataclass
@@ -73,7 +75,7 @@ def supervisor_revision(prompt):
 class ReviewHook:
     def __init__(self, arm, compiled, root_agent, trace_path, jar, *, chat=llm.chat, check=java_check,
                  revise=supervisor_revision):
-        assert arm in ("B", "C")
+        assert arm in ("B", "C", "R")
         self.arm = arm
         self.compiled = compiled
         self.core = {k: compiled[k] for k in ("task_id", "tools", "prohibitions")}
@@ -129,7 +131,9 @@ class ReviewHook:
 
     def _review(self, brief, target, from_agent):
         request, tools, pros = self.compiled["request"], self.compiled["tools"], self.compiled["prohibitions"]
-        if self.arm == "B":
+        if self.arm == "R":  # forced rewrite: no reviewer call, no contract, one fixed finding, dispatched unchecked
+            call_id, usable, flagged, findings, verdict_label = None, True, True, [FORCED_FINDING], "forced"
+        elif self.arm == "B":
             call_id, res = self._model_call("generic-review", prompts.REVIEW_SYSTEM,
                                             prompts.generic_review(request, tools, pros, target, brief))
             obj = compiler.first_json_object(res["content"]) if res["ok"] else None
@@ -196,6 +200,8 @@ def build_from_env(env=None):
         return PassThroughHook()
     with open(env["RELAY_COMPILED"], encoding="utf-8") as f:
         compiled = json.load(f)
+    if arm == "R":  # only the user request (what the revision prompt carries); no tools, no contract
+        compiled = {"task_id": compiled["task_id"], "request": compiled["request"], "tools": [], "prohibitions": []}
     return ReviewHook(arm, compiled, env.get("RELAY_ROOT", "Supervisor"), env["RELAY_TRACE"],
                       env.get("RELAY_JAR", "/relay/relay.jar"))
 
